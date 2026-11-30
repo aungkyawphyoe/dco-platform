@@ -8,6 +8,7 @@ import { and, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import type { FastifyPluginAsync } from "fastify";
 import { z } from "zod";
 import {
+  auditEvents,
   drivingLicenses,
   driverAssignments,
   maintenanceCatalog,
@@ -28,7 +29,7 @@ import {
   workOrders,
 } from "../db/schema.js";
 import type { Db } from "../db/client.js";
-import { newId } from "../lib/crypto.js";
+import { hashPassword, newId, randomToken } from "../lib/crypto.js";
 import { provisionOwnerAccount } from "../lib/account-provisioning.js";
 import { dueFrom } from "../lib/catalog.js";
 import { slugify } from "../lib/slug.js";
@@ -309,6 +310,51 @@ export const fleetPlugin: FastifyPluginAsync = async (app) => {
       }
     });
     return { status: body.status, user_id: memberId };
+  });
+
+  app.post("/organizations/:id/members/:userId/reset-password", async (request) => {
+    requireFleetPortal(request);
+    const { id: orgId, userId } = z.object({ id: uuid, userId: uuid }).parse(request.params);
+    const actor = uid(request);
+    await assertPasswordChangeClear(app.db, actor);
+    await getOrganizationAccess(app.db, actor, orgId, ["org_admin"]);
+
+    const temporaryPassword = randomToken();
+    const passwordHash = await hashPassword(temporaryPassword);
+    await app.db.transaction(async (tx) => {
+      const [member] = await tx.select().from(organizationMembers).where(and(
+        eq(organizationMembers.orgId, orgId),
+        eq(organizationMembers.userId, userId),
+        eq(organizationMembers.status, "active"),
+      )).for("update");
+      if (!member) throw new AppError(404, "member_not_found", "Active organization member not found");
+      if (member.role === "org_admin") {
+        throw new AppError(403, "org_admin_reset_forbidden", "Use account recovery for an organization admin");
+      }
+
+      const [updated] = await tx.update(users).set({
+        passwordHash,
+        mustChangePassword: true,
+        authVersion: sql`${users.authVersion} + 1`,
+      }).where(and(
+        eq(users.id, userId),
+        eq(users.role, "owner"),
+        eq(users.status, "active"),
+      )).returning();
+      if (!updated) throw new AppError(404, "member_not_found", "Active organization member not found");
+      const now = new Date();
+      await tx.update(refreshTokens).set({ revokedAt: now }).where(and(
+        eq(refreshTokens.userId, userId),
+        isNull(refreshTokens.revokedAt),
+      ));
+      await recordChange(tx, { userId, entityType: "user", entityId: userId, op: "upsert", payload: publicUser(updated) });
+      await tx.insert(auditEvents).values({
+        adminUserId: actor,
+        action: "fleet.member.reset_password",
+        detail: { orgId, userId },
+      });
+    });
+    return { temporary_password: temporaryPassword };
   });
 
   app.get("/organizations/:id/workshops", async (request) => {

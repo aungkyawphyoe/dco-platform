@@ -1,6 +1,6 @@
 "use client";
 
-import { apiPut } from "@/lib/api/client";
+import Link from "next/link";
 import { useState } from "react";
 import { PageHeader } from "@dco/ui/components/page-header";
 import { Card } from "@dco/ui/components/card";
@@ -22,7 +22,7 @@ import {
   TableHeadCell,
   TableRow,
 } from "@dco/ui/components/table";
-import { useInviteMember, useMembers, useUpdateMember } from "@/lib/api/hooks";
+import { useInviteMember, useMembers } from "@/lib/api/hooks";
 import { orgRoleLabel } from "@/lib/api/types";
 import { useOrgId, useOrgRole, useSession } from "@/lib/auth/session-context";
 
@@ -38,20 +38,13 @@ export default function MembersPage() {
   const { user } = useSession();
   const isAdmin = role === "org_admin";
 
-  const { data, isLoading, refetch } = useMembers(orgId);
+  const { data, isLoading, isError } = useMembers(orgId);
   const invite = useInviteMember(orgId);
-  const updateMember = useUpdateMember(orgId);
-
-  const [editing, setEditing] = useState<{id:string; name:string} | null>(null);
-  const [expiry,setExpiry] = useState("");
-  const [number,setNumber] = useState("");
-  const [saving,setSaving] = useState(false);
   const [showInvite, setShowInvite] = useState(false);
   const [email, setEmail] = useState("");
   const [memberRole, setMemberRole] = useState("org_driver");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [teamError, setTeamError] = useState<string | null>(null);
   const [inviteResult, setInviteResult] = useState<string | null>(null);
   const [provisioned, setProvisioned] = useState<{ email: string; password: string } | null>(null);
 
@@ -83,41 +76,6 @@ export default function MembersPage() {
     }
   }
 
-  async function onRoleChange(userId: string, nextRole: string) {
-    setTeamError(null);
-    try {
-      await updateMember.mutateAsync({ userId, role: nextRole });
-    } catch (err) {
-      setTeamError(
-        err instanceof Error ? err.message : "Could not change this member’s role.",
-      );
-    }
-  }
-
-  async function onHandoverPermission(userId: string, allowed: boolean) {
-    setTeamError(null);
-    try {
-      await updateMember.mutateAsync({
-        userId,
-        can_complete_handover: allowed,
-      });
-    } catch (err) {
-      setTeamError(
-        err instanceof Error
-          ? err.message
-          : "Could not update handover permission.",
-      );
-    }
-  }
-
-  async function onRemove(userId: string) {
-    try {
-      await updateMember.mutateAsync({ userId, remove: true });
-    } catch {
-      // ignore
-    }
-  }
-
   const members = data?.items ?? [];
   const countByRole = (target: string) => members.filter((m) => m.role === target).length;
 
@@ -126,18 +84,11 @@ export default function MembersPage() {
       <PageHeader
         title="Members"
         meta={members.length ? `${members.length} people in this organization` : undefined}
-        description="Add managers, mechanics, and drivers; manage roles and handover completion permission"
         actions={isAdmin ? <Button onClick={() => setShowInvite(true)}>Add member</Button> : null}
       />
 
       {inviteResult ? (
         <Card className="p-4 text-sm text-success">{inviteResult}</Card>
-      ) : null}
-
-      {teamError ? (
-        <Card className="p-4 text-sm text-danger" role="alert">
-          {teamError}
-        </Card>
       ) : null}
 
       <InstrumentBand>
@@ -153,8 +104,10 @@ export default function MembersPage() {
         <SectionHeading title="Team" count={members.length} />
         {isLoading ? (
           <div className="p-5">
-            <SkeletonTable rows={4} cols={5} />
+            <SkeletonTable rows={4} cols={4} />
           </div>
+        ) : isError ? (
+          <p role="alert" className="p-5 text-sm text-danger">Could not load members.</p>
         ) : members.length === 0 ? (
           <EmptyState title="No members" description="Invite your organization team." />
         ) : (
@@ -162,10 +115,9 @@ export default function MembersPage() {
             <TableHead>
               <TableRow>
                 <TableHeadCell>Member</TableHeadCell>
-                <TableHeadCell>Driving license</TableHeadCell>
+                <TableHeadCell>Status</TableHeadCell>
                 <TableHeadCell>Role</TableHeadCell>
                 <TableHeadCell>Handover</TableHeadCell>
-                <TableHeadCell />
               </TableRow>
             </TableHead>
             <TableBody>
@@ -173,82 +125,25 @@ export default function MembersPage() {
                 <TableRow key={member.user_id}>
                   <TableCell>
                     <p className="text-ink">
-                      {member.display_name || "—"}
+                      <Link href={`/members/${member.user_id}`} className="text-focus hover:underline">
+                        {member.display_name || member.email || "Member details"}
+                      </Link>
                       {member.user_id === user?.id ? (
                         <span className="ml-2 text-xs text-ink-caption">You</span>
                       ) : null}
                     </p>
-                    <p className="text-xs text-ink-caption">{member.email}</p>
+                    {member.display_name && <p className="text-xs text-ink-caption">{member.email}</p>}
                   </TableCell>
                   <TableCell>
-                    {member.role === "org_driver" ? <>
-                      <Badge tone={member.license_status === "expired" ? "danger" : member.license_status === "expiring_soon" ? "warning" : "neutral"}>
-                        {member.license_status === "expired" ? "Expired" : member.license_status === "expiring_soon" ? "Expires within 30 days" : member.license_status === "valid" ? "Valid" : "Missing credentials"}
-                      </Badge>
-                      <Button size="sm" variant="secondary" onClick={()=>{
-                        setEditing({id:member.user_id,name:member.email});setExpiry(member.license_expiry_date ?? "");setNumber("");setError(null);
-                      }}>{member.license_expiry_date ?? "Enter details"}</Button>
-                    </> : "—"}
+                    <Badge tone={member.status === "active" ? "success" : "neutral"}>
+                      {member.status === "active" ? "Active" : "Inactive"}
+                    </Badge>
                   </TableCell>
+                  <TableCell>{orgRoleLabel[member.role] ?? member.role}</TableCell>
                   <TableCell>
-                    {isAdmin && member.role !== "org_admin" ? (
-                      <select
-                        aria-label={`Role for ${member.email}`}
-                        className="h-8 rounded-sm border border-line-strong bg-field px-2 text-xs text-ink"
-                        value={member.role}
-                        onChange={(e) => void onRoleChange(member.user_id, e.target.value)}
-                      >
-                        {assignableRoles.filter(r => r.value !== "org_driver" || member.role === "org_driver").map((r) => (
-                          <option key={r.value} value={r.value}>
-                            {r.label}
-                          </option>
-                        ))}
-                      </select>
-                    ) : (
-                      <Badge tone={member.role === "org_admin" ? "info" : "neutral"}>
-                        {orgRoleLabel[member.role] ?? member.role}
-                      </Badge>
-                    )}
-                  </TableCell>
-                  <TableCell>
-                    {member.role === "org_manager" ? (
-                      isAdmin ? (
-                        <label className="flex items-center gap-2 text-xs text-ink">
-                          <input
-                            type="checkbox"
-                            checked={Boolean(member.can_complete_handover)}
-                            onChange={(event) =>
-                              void onHandoverPermission(
-                                member.user_id,
-                                event.target.checked,
-                              )
-                            }
-                            disabled={updateMember.isPending}
-                          />
-                          Can complete
-                        </label>
-                      ) : member.can_complete_handover ? (
-                        <Badge tone="success">Completion granted</Badge>
-                      ) : (
-                        <span className="text-xs text-ink-caption">
-                          Prepare only
-                        </span>
-                      )
-                    ) : (
-                      <span className="text-xs text-ink-faint">—</span>
-                    )}
-                  </TableCell>
-                  <TableCell className="text-right">
-                    {isAdmin && member.role !== "org_admin" && member.user_id !== user?.id ? (
-                      <Button
-                        size="sm"
-                        variant="destructive"
-                        onClick={() => void onRemove(member.user_id)}
-                        disabled={updateMember.isPending}
-                      >
-                        Remove
-                      </Button>
-                    ) : null}
+                    {member.role === "org_manager"
+                      ? member.can_complete_handover ? "Completion granted" : "Prepare only"
+                      : "—"}
                   </TableCell>
                 </TableRow>
               ))}
@@ -256,24 +151,6 @@ export default function MembersPage() {
           </Table>
         )}
       </Card>
-
-      <Modal open={!!editing} onClose={()=>setEditing(null)} title="Driver credentials" confirmLabel={saving ? "Saving…" : "Save"}
-        onConfirm={async()=>{
-          if (!editing || saving) return;
-          setError(null);
-          if (!expiry || (number && !/^[A-Za-z0-9]{1,50}$/.test(number))) {setError("Enter a date and use only letters and numbers for the license number.");return;}
-          setSaving(true);
-          try {
-            await apiPut(`/organizations/${orgId}/members/${editing.id}/license`,{license_expiry_date:expiry,...(number ? {license_number:number} : {})});
-            await refetch(); setEditing(null); setNumber("");
-          } catch (err) {setError(err instanceof Error ? err.message : "Could not save credentials");}
-          finally {setSaving(false);}
-        }}>
-        <p>{editing?.name}</p>
-        <Input label="Driving license number" value={number} maxLength={50} hint="Leave blank to keep the existing number." onChange={e=>setNumber(e.target.value.trim())}/>
-        <Input label="Driving license expiry date" type="date" value={expiry} onChange={e=>setExpiry(e.target.value)}/>
-        {error && <p role="alert">{error}</p>}
-      </Modal>
 
       <Modal
         open={showInvite}

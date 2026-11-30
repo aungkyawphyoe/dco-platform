@@ -840,6 +840,36 @@ describe("Driver provisioning", () => {
     });
     expect(loginReactivated.statusCode).toBe(200);
 
+    const resetUrl = `/v1/organizations/${org.id}/members/${driverId}/reset-password`;
+    const previousSession = loginReactivated.json();
+    expect((await app.inject({
+      method: "POST", url: resetUrl, headers: auth(previousSession.access_token),
+    })).statusCode).toBe(403);
+    expect((await app.inject({
+      method: "POST", url: `/v1/organizations/${uuid()}/members/${driverId}/reset-password`, headers: auth(fleetToken),
+    })).statusCode).toBe(403);
+    expect((await app.inject({
+      method: "POST", url: `/v1/organizations/${org.id}/members/${fleetOwner.id}/reset-password`, headers: auth(fleetToken),
+    })).statusCode).toBe(403);
+
+    const reset = await app.inject({ method: "POST", url: resetUrl, headers: auth(fleetToken) });
+    expect(reset.statusCode).toBe(200);
+    expect((await app.inject({
+      method: "GET", url: "/v1/drivers/my-vehicle", headers: auth(previousSession.access_token),
+    })).statusCode).toBe(401);
+    expect((await app.inject({
+      method: "POST", url: "/v1/auth/refresh", payload: { refresh_token: previousSession.refresh_token },
+    })).statusCode).toBe(401);
+    expect((await app.inject({
+      method: "POST", url: "/v1/auth/login", payload: { email: driverEmail, password: "NewPass456" },
+    })).statusCode).toBe(401);
+    const temporarySession = await app.inject({
+      method: "POST", url: "/v1/auth/login",
+      payload: { email: driverEmail, password: reset.json().temporary_password },
+    });
+    expect(temporarySession.statusCode).toBe(200);
+    expect(temporarySession.json().user.must_change_password).toBe(true);
+
     await app.close();
   });
 });
