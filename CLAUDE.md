@@ -41,7 +41,7 @@ flutter run
 flutter test
 ```
 
-Stack: Flutter, Riverpod, GoRouter, Drift/SQLite, Dio, Freezed. Theme: Garage Minimal Dark. Full rules: `mobile/AGENTS.md`.
+Stack: Flutter, Riverpod, GoRouter, Drift/SQLite, Dio, Freezed. Theme: ASCII Garage. Full rules: `mobile/AGENTS.md`.
 
 ### Backend (Fastify)
 
@@ -66,7 +66,7 @@ npm run dev
 npm test
 ```
 
-Stack: Next.js 15 App Router, TanStack Query, Tailwind + tokens from `docs/theme/garage-minimal-{dark,light}.json`, types generated from `architecture/openapi.yaml`. Session: httpOnly cookies via Route Handler BFF (`/api/auth/*`); see `docs/adr/web-stack.md`.
+Stack: Next.js 15 App Router, TanStack Query, Tailwind + tokens from `docs/theme/ascii-garage-{dark,light}.json`, types generated from `architecture/openapi.yaml`. Session: httpOnly cookies via Route Handler BFF (`/api/auth/*`); see `docs/adr/web-stack.md`.
 
 ### Fleet portal (Next.js)
 
@@ -94,11 +94,11 @@ npm run lint
 npm run build
 ```
 
-Stack: Next.js 15 App Router, Tailwind v4 + tokens from `docs/theme/garage-minimal-{dark,light}.json` (public, no auth, dark default). Pricing page server-fetches public `GET /v1/pricing` with a bundled fallback (`src/content/pricing-fallback.ts`); store links come from `NEXT_PUBLIC_APP_STORE_URL` / `NEXT_PUBLIC_PLAY_STORE_URL` env placeholders. Page copy lives in `src/content/`.
+Stack: Next.js 15 App Router, Tailwind v4 + tokens from `docs/theme/ascii-garage-{dark,light}.json` (public, no auth, dark default). Pricing page server-fetches public `GET /v1/pricing` with a bundled fallback (`src/content/pricing-fallback.ts`); store links come from `NEXT_PUBLIC_APP_STORE_URL` / `NEXT_PUBLIC_PLAY_STORE_URL` env placeholders. Page copy lives in `src/content/`.
 
 ### Shared UI package (Next.js)
 
-`packages/ui/` is the `@dco/ui` source-only package consumed by `web/` and `fleet-portal/`. It holds the Garage Minimal primitives (`components/*.tsx`), `nav-icons.tsx`, and `lib/{format,theme,theme-context}`. No build step — apps compile the TypeScript via `transpilePackages`.
+`packages/ui/` is the `@dco/ui` source-only package consumed by `web/` and `fleet-portal/`. It holds shared UI components (`components/*.tsx`), `nav-icons.tsx`, and `lib/{format,theme,theme-context}`. No build step — apps compile the TypeScript via `transpilePackages`.
 
 - Wired per app as `"@dco/ui": "file:../packages/ui"` (symlinked into `node_modules`; no workspace hoisting).
 - Import by subpath: `@dco/ui/components/button`, `@dco/ui/lib/format`, `@dco/ui/nav-icons`.

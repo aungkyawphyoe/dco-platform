@@ -1642,4 +1642,4 @@ Platform Admin (Web Admin Portal)
 16. **Work order urgency escalation**: Should `critical` urgency work orders trigger push notifications or SMS to the Fleet Owner?
 17. **Fleet Dashboard vs Mobile parity**: Should the Fleet Dashboard have 100% feature parity with mobile, or are some features web-only (bulk actions, advanced filters) and some mobile-only (quick actions, push notifications)?
 18. **Fleet Dashboard deployment**: Same Vercel project as Web Admin with different subdomains, or separate Vercel projects?
-19. **Fleet Dashboard theme**: Should it use the same Garage Minimal Dark theme as mobile, or a different theme optimized for desktop/data-heavy UIs?
+19. **Fleet Dashboard theme**: Resolved. Fleet uses the shared ASCII Garage colors with web-specific corner sizes.

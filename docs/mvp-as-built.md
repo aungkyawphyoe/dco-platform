@@ -34,7 +34,7 @@ It is **not** Autozis. Fuel *efficiency* KPIs, insurance *policies*, trips, OCR,
 | **Admin portal** | Internal staff | Next.js 15 App Router, TanStack Query, Tailwind | Online-only | Users, partners, KPIs |
 | **Fleet portal** | Enterprise org members | Next.js 15 App Router, TanStack Query, Tailwind (`fleet-portal/`) | Online-only | Fleet dashboard, inventory, work orders, inspections, assignments, members, workshops, warranty templates, reports |
 
-Visual language is **Garage Minimal Dark** (`docs/theme/garage-minimal-dark.json`): night-garage surfaces, brass accent `#FECA1F`. Same tokens on mobile and web.
+Visual language is **Garage Minimal Dark**: night-garage surfaces, brass accent `#FECA1F`. Same tokens on mobile and web.
 
 ---
 

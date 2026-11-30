@@ -73,7 +73,7 @@ export function VehicleStatus({ vehicle, orgId, canManage }: {
         <p className="mt-3 text-sm text-ink-caption">Sold is set only when the buyer handover below is completed. Preparing or cancelling a draft does not change ownership.</p>
       )}
       {selected && reviewedStatus !== vehicle.status && <p role="alert" className="mt-3 text-sm text-ink-caption">Vehicle status changed. Choose the next status again before saving.</p>}
-      {error && <p role="alert" className="mt-3 text-sm text-red-500">{error}</p>}
+      {error && <p role="alert" className="mt-3 text-sm text-danger">{error}</p>}
       {saved && <p role="status" className="mt-3 text-sm text-ink-caption">Status saved.</p>}
       <details className="mt-4 border-t border-line-subtle pt-3">
         <summary className="cursor-pointer text-sm font-medium text-ink">What each status means</summary>

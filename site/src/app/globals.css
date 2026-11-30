@@ -1,6 +1,5 @@
 @import "tailwindcss";
 @import "./theme-tokens.css";
-@import "./marketing-tokens.css";
 @import "./marketing-theme.css";
 
 @theme inline {

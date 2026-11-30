@@ -6,7 +6,15 @@
   --gutter: clamp(20px, 3.5vw, 48px);
 }
 html { scroll-padding-top: 5rem; }
-.marketing-site { font-family: var(--font-plex-sans); background: var(--bg-primary); color: var(--text-primary); }
+.marketing-site {
+  --control: var(--text-primary);
+  --control-text: var(--inverse);
+  --amber: var(--btn-primary-bg);
+  --footer-ink: var(--on-accent);
+  font-family: var(--font-plex-sans);
+  background: var(--bg-primary);
+  color: var(--text-primary);
+}
 .site-frame, .nav-rail, .footer-rail { width: var(--rail); margin-inline: auto; border-inline: 1px solid var(--border-divider); }
 .site-frame { min-width: 0; }
 :focus-visible { outline: 2px solid var(--border-focus); outline-offset: 3px; }

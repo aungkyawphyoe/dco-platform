@@ -1,11 +1,11 @@
 # ASCII Garage implementation reference
 
-The marketing site is the reference for ASCII Garage. Mobile uses the palette with its existing Flutter widgets. Admin and fleet portal use Garage Minimal.
+The marketing site is the reference for ASCII Garage. Mobile, Admin, and Fleet use the palette with their existing components.
 
 ## Sources and ownership
 
-- `ascii-garage-dark.json` and `ascii-garage-light.json` define the mobile colors and describe the marketing palette.
-- `site/src/app/marketing-tokens.css` contains the active site palette. It overrides generated base tokens only within `.marketing-site`.
+- `ascii-garage-dark.json` and `ascii-garage-light.json` define the shared palette and the platform corner sizes.
+- `tools/generate-theme.mjs` generates the web CSS and Flutter tokens from the same palette.
 - `site/src/app/marketing-theme.css` owns site geometry, typography, responsive layouts and amber feature bands.
 - `site/src/components/marketing` holds the current section, screenshot, navigation and ASCII components. `art/` contains deterministic text scenes selected by the typed `GarageArt` registry.
 
@@ -33,7 +33,7 @@ The hero scene owns its animation lifecycle and reduced-motion behavior. Do not 
 
 ## Reuse in another module
 
-1. Map semantic palette values to the module's existing token system. Keep the current shared generator unchanged until migration scope is explicit.
+1. Map semantic palette values to the module's existing token system.
 2. Adopt fonts and controls with that platform's accessibility and localization requirements. Marketing heading sizes are not form defaults.
 3. Reuse palette semantics and artwork conventions. Adapt rails, full-width sections and dense ASCII to the module's actual layout.
 4. Verify light/dark themes, keyboard focus, reduced motion, Myanmar content and narrow screens. Check amber bands independently of theme toggles.

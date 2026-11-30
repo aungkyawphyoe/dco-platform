@@ -230,7 +230,7 @@ export function Sidebar() {
         aria-expanded={!collapsed}
         title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
         aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-        className="absolute -right-3 top-5 z-30 flex size-6 items-center justify-center rounded-md bg-gold text-on-gold shadow-sm transition-colors duration-150 hover:bg-btn-primary-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+        className="absolute -right-3 top-5 z-30 flex size-6 items-center justify-center rounded-md bg-btn-primary text-on-gold shadow-sm transition-colors duration-150 hover:bg-btn-primary-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
       >
         {collapsed ? (
           <IconChevronsRight className="size-3.5" />

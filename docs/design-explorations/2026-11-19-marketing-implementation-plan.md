@@ -42,7 +42,7 @@ Create `site/src/app/marketing-theme.css` as the marketing token source. Import 
 
 The site-local layer can override the semantic variables used by existing marketing components. It must cover hover/pressed/disabled, input/error, caption/link and focus states as well as backgrounds. Preserve status meaning; do not turn errors or overdue indicators amber. The poster's illustration palette is owned by the poster renderer, separate from UI tokens.
 
-Keep `theme-tokens.css`, the active `docs/theme/garage-minimal-*.json` pair and `tools/generate-theme.mjs` unchanged for this marketing-only change. The new `docs/theme/ascii-garage-*.json` candidate pair records the chosen theme for later migration; it is not activated automatically. Running the shared theme generator is not the way to implement a site-only palette.
+Keep `theme-tokens.css`, the then-active Garage Minimal pair and `tools/generate-theme.mjs` unchanged for this marketing-only change. The new `docs/theme/ascii-garage-*.json` candidate pair records the chosen theme for later migration; it is not activated automatically. Running the shared theme generator is not the way to implement a site-only palette.
 
 ### Small shared component set
 

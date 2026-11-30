@@ -2,7 +2,7 @@
 
 **Status:** Accepted — extends `docs/app-shell.md` and `docs/design-system.md`  
 **Contract:** superseded by `product/frd/vehicle-sharing.md`  
-**Theme:** Garage Minimal Dark (`docs/theme/garage-minimal-dark.json`)
+**Theme:** Garage Minimal Dark
 
 **As-built (2 Oct 2026):** Family sharing is fully implemented. Car Detail was merged into the Garage vehicle detail route (`/vehicle/:id`); User Detail moved to the Profile feature as `/profile/:id` with Edit at `/profile/edit` (old `/settings/profile`, `/user/:id`, `/family/user/:id`, `/family/vehicle/:id` routes removed). Vehicle info Edit is hidden for non-owners; members can still Set-active and log against shared vehicles. Some UI stubs remain: leave family, remove member, add/remove driver, assign vehicles. Hero/animation transitions not implemented. API uses `/families/me/*` shortcuts (not `/families/{familyId}/*` as in OpenAPI).
 

@@ -141,7 +141,7 @@ az containerapp update --name dco-admin-web --resource-group dco-rg --image dcoa
 
 **Notes:**
 - `next.config.ts` rewrites `/api/auth/*` to API
-- Uses design tokens from `docs/theme/garage-minimal-{dark,light}.json` via Tailwind v4
+- Uses design tokens from `docs/theme/ascii-garage-{dark,light}.json` via Tailwind v4
 
 ---
 
@@ -214,7 +214,7 @@ ACR build environment cannot reach `fonts.googleapis.com` and `next build` fails
 
 **Pricing page:** Server-fetches `GET /v1/pricing` with fallback to `src/content/pricing-fallback.ts`.
 
-**Design tokens:** `docs/theme/garage-minimal-{dark,light}.json` → Tailwind v4 via `gen:theme`.
+**Design tokens:** `docs/theme/ascii-garage-{dark,light}.json` → Tailwind v4 via `gen:theme`.
 
 ---
 

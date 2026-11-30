@@ -8,7 +8,7 @@
     "web",
     "fleet-portal"
   ],
-  "description": "Mobile color tokens and marketing palette reference.",
+  "description": "Shared color and presentation tokens for web and mobile.",
   "background": {
     "primary": "#F7F7F5",
     "secondary": "#EEEEEA",
@@ -117,12 +117,13 @@
     "parts": "#3F8A68",
     "other": "#64737D"
   },
-  "radius": {
-    "sm": 0,
-    "md": 0,
-    "lg": 0,
-    "xl": 0,
-    "full": 999
+  "web": {
+    "radius": {
+      "sm": 4,
+      "md": 8,
+      "lg": 12,
+      "xl": 16
+    }
   },
   "mobile": {
     "radius": {
@@ -195,13 +196,12 @@
     "respectReducedMotion": true
   },
   "usageNotes": {
-    "activation": "Flutter tokens are generated from this pair. The marketing site uses marketing-tokens.css.",
+    "activation": "Web CSS and Flutter tokens are generated from this pair.",
     "text.accent": "Exact amber for dark surfaces; deep amber for readable small text and links on light surfaces. Use black labels on amber fills.",
     "border.default": "Functional input/control boundaries; subtle/divider values are decorative separators.",
     "status.warning vs text.accent": "Use distinct colors for semantic states and chart categories.",
     "marketing": "Marketing-only footer, grid, hero and reveal values. Do not apply 700ms reveals or the hero renderer to everyday product workflows.",
-    "radius": "The site uses square corners. Flutter uses mobile.radius.",
-    "migration": "The generator uses this pair for Flutter. Portal CSS uses its own JSON pair.",
+    "radius": "Web utilities use web.radius. Marketing controls set square corners in CSS. Flutter uses mobile.radius.",
     "typography": "Plex Sans headings/body, Plex Mono artwork. Preserve Myanmar-capable fallback and locale-specific leading."
   },
   "marketing": {
