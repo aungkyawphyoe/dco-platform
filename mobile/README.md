@@ -35,8 +35,10 @@ Any valid email + 8-character password signs in when mock auth is on.
 
 ### Android edge-to-edge release check
 
-The app explicitly enables Flutter's edge-to-edge mode before startup. The
-shared `DcoSystemUi` paints the system-bar background and consumes bottom/side
+Android 15 and later enforce edge-to-edge. The activity enables it on Android
+8 through 14 with `WindowCompat.enableEdgeToEdge`. Android 7 retains its system
+navigation background for contrast. The shared `DcoSystemUi` paints the
+system-bar background and consumes bottom/side
 safe insets once; app bars and full-screen layouts retain responsibility for
 the top inset. Overlay styles request icon brightness only. Android 15+ splash
 themes use the `always` display-cutout mode.
@@ -44,17 +46,16 @@ themes use the `always` display-cutout mode.
 Before uploading the next bundle, check Android 14, 15 and 16 with gesture and
 three-button navigation, light/dark themes, portrait/landscape, and an open
 keyboard. Exercise login, the floating tab bar, a long form's save button,
-bottom sheets, photo cropping and browser sign-in. Check Burmese and English.
+bottom sheets, and browser sign-in. Check Burmese and English.
 
-Build with a version code higher than the latest Play upload (the screenshot
-shows code 2):
+Use a version code higher than the latest Play upload. The previous local
+release bundle used version code 8:
 
 ```sh
-flutter build appbundle --release --dart-define-from-file=config/prod.json --build-number=3
+flutter build appbundle --release --dart-define-from-file=config/prod.json --build-name=1.0.1 --build-number=9
 ```
 
-Play's deprecated-API finding can include Flutter embedding and plugin code,
-even after app-owned color setters are removed. Expand that finding in Play
-Console and inspect its method/class list if it remains after uploading. Do
-not claim it is cleared until Play has processed the new bundle. See
-[Flutter's migration guide](https://docs.flutter.dev/release/breaking-changes/default-systemuimode-edge-to-edge).
+If Play reports deprecated window APIs after processing the bundle, compare
+its method list with `build/app/outputs/mapping/release/mapping.txt` for that
+build. Flutter and AndroidX retain compatibility calls for older Android
+versions. See [Flutter's migration guide](https://docs.flutter.dev/release/breaking-changes/default-systemuimode-edge-to-edge).
