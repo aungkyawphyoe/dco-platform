@@ -1,5 +1,18 @@
 # Fleet Portal
 
+## Run and verify
+
+- Run `npm ci`, `npm run dev`, `npm run lint`, and `npm run build` from `fleet-portal/`. Set `API_BASE_URL` to your local API URL ending in `/v1` when testing against a local backend.
+- Sign in with an active Enterprise organization member for the role under test. Run `npm run test:portal-auth` from `backend/` for auth or proxy changes.
+- Run `npm run gen:api` after changes to the portal's [OpenAPI contract](../architecture/openapi.yaml). Build the Docker image from the repository root so the build can read `packages/ui`.
+
+## Work in this package
+
+- Start with `src/app/(fleet)/` for feature routes, `src/lib/api/hooks.ts` for fleet queries, and `src/app/api/` for server-side session and proxy handlers. Keep the Fleet session scoped to the `dco-fleet` audience.
+- Follow the [Fleet product requirements](../product/frd/fleet-management.md) and [design system](../docs/design-system.md). Update shared theme sources through the [theme generator](../docs/theme/README.md).
+
+## User Guides
+
 Every new user-facing Fleet Portal feature must include an in-page User Guide at its primary feature heading. Add the guide in the same change as the feature. Update existing guides when workflows, labels, or role permissions change.
 
 Use the shared guide components and follow the acceptance checks in [Fleet Portal User Guides](../docs/fleet-portal-user-guides.md).
