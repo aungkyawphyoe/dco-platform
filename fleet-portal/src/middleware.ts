@@ -36,6 +36,8 @@ export function middleware(request: NextRequest) {
     return next();
   }
 
+  if (pathname === "/forgot-password") return next();
+
   if (!hasSession) {
     return NextResponse.redirect(new URL("/login", publicOrigin));
   }

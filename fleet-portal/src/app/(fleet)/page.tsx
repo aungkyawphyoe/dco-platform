@@ -6,6 +6,7 @@ import { money } from "@dco/ui/lib/format";
 import { useQuery } from "@tanstack/react-query";
 import { PageHeader } from "@dco/ui/components/page-header";
 import { Card } from "@dco/ui/components/card";
+import { EmptyState } from "@dco/ui/components/empty-state";
 import { Badge } from "@dco/ui/components/badge";
 import { Button } from "@dco/ui/components/button";
 import { Skeleton } from "@dco/ui/components/skeleton";
@@ -132,15 +133,15 @@ export default function DashboardPage() {
 
           <div className="border-b border-line p-5">
             <h2 className="font-display text-2xl font-semibold">Needs attention</h2>
-            <p className="mt-1 text-sm text-ink-muted">{data.items.length ? `${data.items.length} actions across ${new Set(data.items.map(item => item.vehicle_id)).size} vehicles.` : data.vehicle_count ? "No actions found in the recorded data." : "Add your first vehicle to start monitoring fleet priorities."} Operating decisions remain with your fleet manager.</p>
+            <p className="mt-1 text-sm text-ink-muted">{data.items.length > 0 && `${data.items.length} actions across ${new Set(data.items.map(item => item.vehicle_id)).size} vehicles. `}Operating decisions remain with your fleet manager.</p>
           </div>
 
-          <div className="flex flex-wrap gap-2 border-b border-line p-4" aria-label="Filter priorities">
+          {data.items.length > 0 && <div className="flex flex-wrap gap-2 border-b border-line p-4" aria-label="Filter priorities">
             <Button size="sm" variant={filter === "all" ? "primary" : "secondary"} aria-pressed={filter === "all"} onClick={() => setFilter("all")}>All ({data.items.length})</Button>
             {groups.map(group => <Button key={group.id} size="sm" variant={filter === group.id ? "primary" : "secondary"} aria-pressed={filter === group.id} onClick={() => setFilter(group.id)}>{group.label} ({data.items.filter(item => item.group === group.id).length})</Button>)}
-          </div>
+          </div>}
 
-          {groups.filter(group => filter === "all" || filter === group.id).map(group => {
+          {data.items.length > 0 && groups.filter(group => filter === "all" || filter === group.id).map(group => {
             const items = data.items.filter(item => item.group === group.id);
             if (!items.length && filter === "all") return null;
             return <section key={group.id} aria-label={group.label} className="p-5">
@@ -153,7 +154,7 @@ export default function DashboardPage() {
                 </h3>
               </div>
               {group.id === "upcoming" && <p className="mb-3 text-sm text-ink-caption">Due within 30 days or 500 km. Vehicles with overdue maintenance appear above.</p>}
-              {!items.length && <p className="text-sm text-ink-caption">No recorded actions in this group.</p>}
+              {!items.length && <EmptyState title="No actions in this group" />}
               <ul className="divide-y divide-line">
                 {items.map(item => <li key={`${item.group}-${item.id}`} className="grid gap-2 py-4 first:pt-0 sm:grid-cols-[minmax(0,1fr)_auto]">
                   <div>
@@ -176,9 +177,11 @@ export default function DashboardPage() {
             </section>;
           })}
 
-          {!data.items.length && <p className="p-5 text-sm">
-            <Link className={linkStyle} href="/vehicles">View vehicles</Link>
-          </p>}
+          {!data.items.length && <EmptyState
+            title={data.vehicle_count ? "No actions need attention" : "No vehicles yet"}
+            description={data.vehicle_count ? "Recorded fleet priorities will appear here." : "Add your first vehicle to start monitoring fleet priorities."}
+            action={<Link className={linkStyle} href="/vehicles">View vehicles</Link>}
+          />}
 
         </Card>
 

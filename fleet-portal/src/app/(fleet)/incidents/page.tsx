@@ -6,6 +6,9 @@ import { Badge } from "@dco/ui/components/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeadCell, TableRow } from "@dco/ui/components/table";
 import { ServiceDialog } from "@/components/maintenance/service-dialog";
 import { Card } from "@dco/ui/components/card";
+import { EmptyState } from "@dco/ui/components/empty-state";
+import { SectionHeading } from "@dco/ui/components/section-heading";
+import { SkeletonTable } from "@dco/ui/components/skeleton";
 import { Button } from "@dco/ui/components/button";
 import { Input } from "@dco/ui/components/input";
 import { PageHeader } from "@dco/ui/components/page-header";
@@ -52,14 +55,26 @@ function Incidents({ org, manage }: { org: string; manage: boolean }) {
   };
   const incident = detail.data;
 
-  return <div className="flex flex-col gap-5">
+  return <div className="flex flex-col gap-6">
     <PageHeader title="Incidents" description="Review vehicle incidents and the work orders they generate."
       actions={manage ? <Button onClick={() => setEditing("new")}>Report incident</Button> : undefined} />
-    {list.isPending && <p role="status">Loading incidents…</p>}
-    {list.isError && <p role="alert">{message(list.error)} <Button onClick={() => void list.refetch()}>Retry</Button></p>}
-    {list.data?.items.length === 0 && <Card>No incidents to show.</Card>}
-    {!!list.data?.items.length && <Card className="w-full">
-      <Table aria-label="Incidents">
+    <Card>
+      <SectionHeading title="Incident reports" count={page === 1 && list.data && !list.data.hasMore ? list.data.items.length : undefined} />
+      {list.isPending ? (
+        <div className="p-5" role="status" aria-label="Loading incidents"><SkeletonTable rows={3} cols={5} /></div>
+      ) : list.isError ? (
+        <div className="flex items-center gap-3 p-5" role="alert">
+          <p className="text-sm text-danger">{message(list.error)}</p>
+          <Button size="sm" variant="secondary" onClick={() => void list.refetch()}>Retry</Button>
+        </div>
+      ) : list.data.items.length === 0 ? (
+        <EmptyState
+          title={page === 1 ? "No incidents reported" : "No incidents on this page"}
+          description={page > 1 ? "Go to the previous page to see earlier results." : manage
+            ? "Report a vehicle accident, breakdown, or damage."
+            : "Reported incidents and their linked work orders will appear here."}
+        />
+      ) : <Table aria-label="Incidents">
         <TableHead><TableRow>
           <TableHeadCell>Vehicle</TableHeadCell>
           <TableHeadCell>Incident</TableHeadCell>
@@ -78,8 +93,8 @@ function Incidents({ org, manage }: { org: string; manage: boolean }) {
           <TableCell className="text-right"><Button size="sm" variant="secondary" onClick={() => setSelected(item.id)}
             aria-label={`View ${readable(item.category)} for ${vehicleName(item.vehicleId)} on ${new Date(item.eventAt).toLocaleString()}`}>View</Button></TableCell>
         </TableRow>)}</TableBody>
-      </Table>
-    </Card>}
+      </Table>}
+    </Card>
     {(page > 1 || list.data?.hasMore) && <div className="flex gap-2">
       <Button variant="secondary" disabled={page === 1} onClick={() => setPage(page - 1)}>Previous</Button>
       <Button variant="secondary" disabled={!list.data?.hasMore} onClick={() => setPage(page + 1)}>Next</Button>

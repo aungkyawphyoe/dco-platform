@@ -8,6 +8,7 @@ import { Input } from "@dco/ui/components/input";
 import { Modal } from "@dco/ui/components/modal";
 import { Select } from "@dco/ui/components/select";
 import { SectionHeading } from "@dco/ui/components/section-heading";
+import { EmptyState } from "@dco/ui/components/empty-state";
 import { apiDownload, apiGet, apiRequest } from "@/lib/api/client";
 import { parseApiError } from "@/lib/api/errors";
 
@@ -86,7 +87,9 @@ export function VehicleDocuments({ orgId, vehicleId }: { orgId: string; vehicleI
       {usage.error && <p role="alert" className="text-danger">Storage usage could not be loaded.</p>}
       {docs.isLoading && <p>Loading documents…</p>}
       {docs.error && <p role="alert" className="text-danger">{docs.error.message} <button onClick={() => void docs.refetch()}>Retry</button></p>}
-      {docs.data?.items.length === 0 && <p className="text-sm text-ink-caption">No documents yet. Add insurance, registration, invoices, or other vehicle files.</p>}
+      {docs.data?.items.length === 0 && (
+        <EmptyState title="No documents yet" description="Add insurance, registration, invoices, or other vehicle files." />
+      )}
       <ul className="divide-y divide-line-subtle">{docs.data?.items.map(doc => <li key={doc.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
         <div><p className="font-medium text-ink">{doc.name}</p><p className="text-xs text-ink-caption">{categories.find(c => c.value === doc.category)?.label}{doc.expires_on ? ` · Expires ${doc.expires_on}` : ""}{doc.links.length ? ` · Attached to ${doc.links.length} log(s)` : ""}</p>{doc.notes && <p className="text-sm text-ink-muted">{doc.notes}</p>}</div>
         <div className="flex gap-2">

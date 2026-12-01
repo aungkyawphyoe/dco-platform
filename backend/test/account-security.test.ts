@@ -56,6 +56,25 @@ describe("onboarding account security", () => {
     expect((await ctx.app.inject({ method: "GET", url: "/v1/me", headers: bearer(access) })).statusCode).toBe(401);
     expect((await ctx.app.inject({ method: "POST", url: "/v1/auth/refresh", payload: { refresh_token: refresh } })).statusCode).toBe(401);
   });
+  it("recovers a temporary password with verification codes disabled", async () => {
+    ctx.app.env.AUTH_CODES_ENABLED = "off";
+    ctx.app.env.AUTH_RECOVERY_CODES_ENABLED = "on";
+    try {
+      await ctx.db.update(users).set({ mustChangePassword: true }).where(eq(users.id, userId));
+      const verification = await ctx.app.inject({ method: "POST", url: "/v1/auth/email-code", headers: bearer(access), payload: {} });
+      expect(verification.statusCode).toBe(503);
+      const request = await ctx.app.inject({ method: "POST", url: "/v1/auth/recovery-code", payload: { email } });
+      expect(request.statusCode).toBe(200);
+      const reset = await ctx.app.inject({ method: "POST", url: "/v1/auth/recovery-code/confirm",
+        payload: { challenge_id: request.json().challenge_id, code, password: "Replacement123!" } });
+      expect(reset.statusCode).toBe(204);
+      const [account] = await ctx.db.select().from(users).where(eq(users.id, userId));
+      expect(account.mustChangePassword).toBe(false);
+      expect(account.emailVerified).toBe(false);
+    } finally {
+      delete ctx.app.env.AUTH_RECOVERY_CODES_ENABLED;
+    }
+  });
   it("social-only accounts cannot acquire passwords through recovery", async () => {
     await ctx.db.update(users).set({ passwordHash: null }).where(eq(users.id, userId));
     const response = await ctx.app.inject({ method: "POST", url: "/v1/auth/recovery-code", payload: { email } });

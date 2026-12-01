@@ -1,7 +1,7 @@
 "use client";
 import { CurrencySettings } from "@/components/currency/currency-settings";
 
-import { useRouter, usePathname } from "next/navigation";
+import { useRouter, useSelectedLayoutSegment } from "next/navigation";
 import { useEffect } from "react";
 import { Sidebar } from "@/components/layout/sidebar";
 import { useSession, useOrgRole } from "@/lib/auth/session-context";
@@ -11,7 +11,8 @@ export default function FleetLayout({ children }: { children: React.ReactNode })
   const { ready, user, org, passwordChangeRequired } = useSession();
   const role = useOrgRole();
   const router = useRouter();
-  const pathname = usePathname();
+  const segment = useSelectedLayoutSegment();
+  const showCurrencySetup = segment !== "settings" && segment !== "incidents" && segment !== "agreements";
 
   useEffect(() => {
     if (ready && !user) router.replace("/login");
@@ -71,7 +72,10 @@ export default function FleetLayout({ children }: { children: React.ReactNode })
   return (
     <div className="flex h-screen overflow-hidden">
       <div className="w-16 shrink-0 md:w-auto"><Sidebar /></div>
-      <main className="min-w-0 flex-1 overflow-y-auto p-4 md:p-8">{pathname !== "/settings" && <CurrencySettings setupOnly />}{children}</main>
+      <main className="min-w-0 flex-1 overflow-y-auto p-4 md:p-8">
+        {showCurrencySetup && <CurrencySettings setupOnly />}
+        {children}
+      </main>
     </div>
   );
 }

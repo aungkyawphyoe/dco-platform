@@ -1,6 +1,8 @@
 "use client";
 
 import { money as formatMoney } from "@dco/ui/lib/format";
+import { EmptyState } from "@dco/ui/components/empty-state";
+import { Card } from "@dco/ui/components/card";
 import { useState, useRef, useEffect, useId, ReactNode } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiGet, apiPut, apiRequest } from "@/lib/api/client";
@@ -118,10 +120,10 @@ function Trend({
     max = Math.max(...valid, 1);
   if (!valid.length)
     return (
-      <p className={styles.empty}>
-        Not enough compatible readings for this trend. Add dated odometer
-        readings and complete fuel or charging records.
-      </p>
+      <EmptyState
+        title="Not enough readings for this trend"
+        description="Add dated odometer readings and complete fuel or charging records."
+      />
     );
   const x = (i: number) => 38 + (i * 610) / Math.max(values.length - 1, 1),
     y = (n: number) => 135 - (n / max) * 110;
@@ -242,7 +244,7 @@ function Composition({
     total = visible.reduce((sum, slice) => sum + slice.value, 0),
     patternId = `unallocated-${useId().replace(/:/g, "")}`;
   if (!visible.length || total <= 0)
-    return <p className={styles.empty}>{empty}</p>;
+    return <EmptyState title={empty} />;
   const percent = (value: number) => (value / total) * 100;
   // One decimal keeps the rounded shares from summing to 101% or 99% while
   // still reading as a share, not a measurement.
@@ -384,7 +386,7 @@ function ScopedBars({
   empty: string;
 }) {
   if (!values.some(value => value > 0))
-    return <p className={styles.empty}>{empty}</p>;
+    return <EmptyState title={empty} />;
   const max = Math.max(...values, 1);
   return (
     <div className={styles.columns}>
@@ -869,10 +871,9 @@ function Analytics({ org, admin }: { org: string; admin: boolean }) {
             </div>
           </div>
           {!r.vehicles.length && (
-            <p className={styles.empty}>
-              No vehicles match these filters. Select all vehicles or include
-              archived and transferred vehicles.
-            </p>
+            <Card>
+              <EmptyState title="No vehicles match these filters" description="Select all vehicles or include archived and transferred vehicles." />
+            </Card>
           )}
           <nav className={styles.reportNav} aria-label="Analytics reports">
             {[
@@ -975,7 +976,7 @@ function Analytics({ org, admin }: { org: string; admin: boolean }) {
                     onSelect={slice =>
                       openRecords(slice.label, { category: slice.key })
                     }
-                    empty="No recorded expenses in this period. Approved expenses will appear here."
+                    empty="No recorded expenses in this period"
                   />
                 </Section>
               </div>
@@ -1051,11 +1052,10 @@ function Analytics({ org, admin }: { org: string; admin: boolean }) {
                       </div>
                     ))
                   ) : (
-                    <p className={styles.empty}>
-                      No complete efficiency intervals yet. Liquid fuel needs
-                      two full tanks with odometer readings. EVs need two dated
-                      charging readings. Unknown historical fills are excluded.
-                    </p>
+                    <EmptyState
+                      title="No complete efficiency intervals yet"
+                      description="Record two full tanks with odometer readings, or two dated charging readings for electric vehicles."
+                    />
                   )}
                   <p className={styles.caption}>
                     Plug-in hybrids use combined energy cost per km in vehicle
@@ -1203,7 +1203,7 @@ function Analytics({ org, admin }: { org: string; admin: boolean }) {
                       category: "maintenance"
                     })
                   }
-                  empty="No maintenance costs in this period."
+                  empty="No maintenance costs in this period"
                 />
                 <p className={styles.caption}>
                   Service records and manually entered maintenance expenses.
@@ -1218,7 +1218,7 @@ function Analytics({ org, admin }: { org: string; admin: boolean }) {
                   centerLabel={`${r.currency} · Maintenance`}
                   formatValue={value => number(value, digits)}
                   money={money}
-                  empty="No maintenance costs in this period."
+                  empty="No maintenance costs in this period"
                 />
               </Section>
             </div>
@@ -1244,7 +1244,7 @@ function Analytics({ org, admin }: { org: string; admin: boolean }) {
                       categories: expenseCategoryList
                     })
                   }
-                  empty="No other expenses in this period."
+                  empty="No other expenses in this period"
                 />
                 <p className={styles.caption}>
                   Excludes fuel and maintenance, which are reported in Cost
@@ -1263,7 +1263,7 @@ function Analytics({ org, admin }: { org: string; admin: boolean }) {
                   onSelect={slice =>
                     openRecords(slice.label, { category: slice.key })
                   }
-                  empty="No other expenses in this period."
+                  empty="No other expenses in this period"
                 />
               </Section>
             </div>
@@ -1451,7 +1451,7 @@ function Records({
             </table>
           </div>
           {rows.data?.total === 0 && (
-            <p className={styles.empty}>No expenses match this selection.</p>
+            <EmptyState title="No expenses match this selection" description="Try a different date range, vehicle, or category." />
           )}
           <footer>
             <button disabled={page === 1} onClick={() => setPage(page - 1)}>

@@ -80,9 +80,7 @@ function PipelineColumn({
         <Badge tone="neutral">{orders.length}</Badge>
       </div>
       {orders.length === 0 ? (
-        <p className="rounded-lg border border-dashed border-line-subtle px-4 py-6 text-center text-xs text-ink-faint">
-          {emptyText}
-        </p>
+        <Card><EmptyState title={emptyText} /></Card>
       ) : (
         orders.map((order) => <div key={order.id} id={`order-${order.id}`} className="scroll-mt-6">{renderCard(order)}</div>)
       )}
@@ -259,7 +257,7 @@ export default function WorkOrdersPage() {
             title="Reported"
             accent="border-t-warning"
             orders={reported}
-            emptyText="Nothing waiting to be triaged."
+            emptyText="No reported work orders"
             renderCard={(order) => (
               <WorkOrderCard
                 order={order}
@@ -272,7 +270,7 @@ export default function WorkOrdersPage() {
             title="In progress"
             accent="border-t-info"
             orders={inProgress}
-            emptyText="No active repairs."
+            emptyText="No active repairs"
             renderCard={(order) => (
               <WorkOrderCard
                 order={order}
@@ -285,7 +283,7 @@ export default function WorkOrdersPage() {
             title="Completed"
             accent="border-t-success"
             orders={completed}
-            emptyText="Completed orders will list here."
+            emptyText="No completed work orders"
             renderCard={(order) => (
               <WorkOrderCard order={order} vehicleName={vehicleName(order.vehicle_id)} />
             )}
@@ -294,7 +292,7 @@ export default function WorkOrdersPage() {
             title="Cancelled"
             accent="border-t-line-strong"
             orders={cancelled}
-            emptyText="Cancelled repairs remain audited here."
+            emptyText="No cancelled work orders"
             renderCard={(order) => (
               <WorkOrderCard order={order} vehicleName={vehicleName(order.vehicle_id)} />
             )}

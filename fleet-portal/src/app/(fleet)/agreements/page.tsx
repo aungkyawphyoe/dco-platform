@@ -7,6 +7,9 @@ import { Badge } from "@dco/ui/components/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeadCell, TableRow } from "@dco/ui/components/table";
 import { ServiceDialog } from "@/components/maintenance/service-dialog";
 import { Card } from "@dco/ui/components/card";
+import { EmptyState } from "@dco/ui/components/empty-state";
+import { SectionHeading } from "@dco/ui/components/section-heading";
+import { SkeletonTable } from "@dco/ui/components/skeleton";
 import { Input } from "@dco/ui/components/input";
 import { PageHeader } from "@dco/ui/components/page-header";
 import { Select } from "@dco/ui/components/select";
@@ -105,11 +108,21 @@ function Agreements({ orgId, admin }: { orgId: string; admin: boolean }) {
     <PageHeader title="Agreements" description="Track insurance policies and maintenance agreements." actions={
       <Button onClick={() => setMode("create")}>New agreement</Button>
     } />
-    {list.isPending && <p role="status">Loading agreements…</p>}
-    {list.isError && <p role="alert">{errorText(list.error)} <Button onClick={() => void list.refetch()}>Retry</Button></p>}
-    {list.data?.length === 0 && <Card><p>No agreements yet. Create one to track its expiry and renewal.</p></Card>}
-    {!!list.data?.length && <Card className="w-full">
-      <Table aria-label="Agreements">
+    <Card>
+      <SectionHeading title="Fleet agreements" count={list.data?.length} />
+      {list.isPending ? (
+        <div className="p-5" role="status" aria-label="Loading agreements"><SkeletonTable rows={3} cols={5} /></div>
+      ) : list.isError ? (
+        <div className="flex items-center gap-3 p-5" role="alert">
+          <p className="text-sm text-danger">{errorText(list.error)}</p>
+          <Button size="sm" variant="secondary" onClick={() => void list.refetch()}>Retry</Button>
+        </div>
+      ) : list.data.length === 0 ? (
+        <EmptyState
+          title="No agreements yet"
+          description="Add a policy or agreement to track expiry and renewal."
+        />
+      ) : <Table aria-label="Agreements">
         <TableHead><TableRow>
           <TableHeadCell>Provider</TableHeadCell>
           <TableHeadCell>Agreement type</TableHeadCell>
@@ -131,8 +144,8 @@ function Agreements({ orgId, admin }: { orgId: string; admin: boolean }) {
               aria-label={`View ${item.currentProvider ?? kindLabel(item.kind)} agreement ${item.id.slice(0, 8)}`}>View</Button></TableCell>
           </TableRow>;
         })}</TableBody>
-      </Table>
-    </Card>}
+      </Table>}
+    </Card>
     {formOptions && <AgreementForm key={`${mode}:${selected}`} {...formOptions} onCancel={() => setMode(null)} />}
     {selected && !mode && <ServiceDialog title={current?.provider ?? "Agreement details"} onClose={() => setSelected("")}>
       {detail.isPending && <p role="status">Loading agreement…</p>}

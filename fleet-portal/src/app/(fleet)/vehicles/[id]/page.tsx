@@ -153,10 +153,10 @@ function ConditionStrip({ items, mileage }: { items: VehiclePlanItem[]; mileage:
 
   if (items.length === 0) {
     return (
-      <p className="mt-4 max-w-md text-sm text-ink-caption">
-        No maintenance reminders yet. Add the services this vehicle needs to
-        start tracking due intervals.
-      </p>
+      <EmptyState
+        title="No maintenance reminders yet"
+        description="Add the services this vehicle needs to track when they are due."
+      />
     );
   }
 

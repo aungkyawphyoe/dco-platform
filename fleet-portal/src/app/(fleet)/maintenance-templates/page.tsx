@@ -6,6 +6,8 @@ import { PageHeader } from "@dco/ui/components/page-header";
 import { Card } from "@dco/ui/components/card";
 import { Button } from "@dco/ui/components/button";
 import { Input } from "@dco/ui/components/input";
+import { EmptyState } from "@dco/ui/components/empty-state";
+import { SectionHeading } from "@dco/ui/components/section-heading";
 import { ServiceDialog } from "@/components/maintenance/service-dialog";
 import { useCreateServiceCatalogItem, useServiceCatalog } from "@/lib/api/hooks";
 import { useOrgId, useOrgRole } from "@/lib/auth/session-context";
@@ -23,10 +25,9 @@ export default function MaintenanceCatalogPage() {
       <PageHeader title="Maintenance catalog" description="Services available when setting up vehicle reminders. Set due targets on each vehicle."
         actions={canManage && <Button onClick={() => setAdding(true)}>Add custom item</Button>} />
       <Card className="overflow-hidden">
-        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-line bg-panel px-5 py-4">
-          <h2 className="font-display text-lg font-semibold">Service items <span className="ml-2 font-sans text-sm font-normal text-ink-caption">{catalog.data?.items.length ?? ""}</span></h2>
+        <SectionHeading title="Service items" count={catalog.data?.items.length}>
           <div className="w-full sm:w-72"><Input label="Search services" type="search" value={search} onChange={event => setSearch(event.target.value)} /></div>
-        </div>
+        </SectionHeading>
         {catalog.isLoading && <p className="p-5 text-sm text-ink-caption">Loading services…</p>}
         {catalog.error && <p role="alert" className="p-5 text-sm text-danger">Could not load services. <button className="underline" onClick={() => catalog.refetch()}>Retry</button></p>}
         {!catalog.isLoading && !catalog.error && <>
@@ -36,7 +37,12 @@ export default function MaintenanceCatalogPage() {
               <span className={`shrink-0 rounded-md border px-2 py-1 text-xs ${item.source === "org" ? "border-line-strong text-ink" : "border-line text-ink-caption"}`}>{item.source === "org" ? "Custom" : "Suggested"}</span>
             </li>)}
           </ul>
-          {items.length === 0 && <p className="p-5 text-sm text-ink-caption">{search ? "No services match your search. Try another name." : "No service items yet. Add a custom item to get started."}</p>}
+          {items.length === 0 && (
+            <EmptyState
+              title={search.trim() ? "No services match your search" : "No service items yet"}
+              description={search.trim() ? "Try another service name." : canManage ? "Add a custom item to get started." : "Services your fleet team adds will appear here."}
+            />
+          )}
         </>}
         <div className="border-t border-line bg-panel px-5 py-4 text-sm text-ink-caption">
           Custom items are shared across your fleet. <Link href="/vehicles" className="text-link underline underline-offset-4">Set up reminders on a vehicle</Link>

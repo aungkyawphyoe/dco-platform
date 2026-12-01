@@ -36,6 +36,11 @@ export const accountSecurityPlugin: FastifyPluginAsync = async (app) => {
   const enabled = () => {
     if (app.env.AUTH_CODES_ENABLED !== "on") throw new AppError(503, "auth_not_configured", "Email verification is not configured yet");
   };
+  const recoveryEnabled = () => {
+    if ((app.env.AUTH_RECOVERY_CODES_ENABLED ?? app.env.AUTH_CODES_ENABLED) !== "on") {
+      throw new AppError(503, "auth_not_configured", "Password recovery is not configured yet");
+    }
+  };
   async function issue(request: FastifyRequest, purpose: "verify" | "reset", email: string, userId: string | null, language: "en" | "my") {
     await authLimit(app.db, `code-ip:${request.ip}`, 30);
     await authLimit(app.db, `code-hour:${email}`, 8);
@@ -72,7 +77,9 @@ export const accountSecurityPlugin: FastifyPluginAsync = async (app) => {
       const [user] = await tx.select().from(users).where(eq(users.id, row.userId)).for("update");
       if (!user || user.email !== row.email || user.status !== "active" || (purpose === "reset" && !user.passwordHash)) return null;
       await tx.update(authChallenges).set({ consumedAt: new Date() }).where(eq(authChallenges.id, row.id));
-      const [updated] = await tx.update(users).set(purpose === "verify" ? { emailVerified: true } : { passwordHash: password!, authVersion: user.authVersion + 1 }).where(eq(users.id, user.id)).returning();
+      const [updated] = await tx.update(users).set(purpose === "verify" ? { emailVerified: true } : {
+        passwordHash: password!, mustChangePassword: false, authVersion: user.authVersion + 1,
+      }).where(eq(users.id, user.id)).returning();
       if (purpose === "reset") await tx.update(refreshTokens).set({ revokedAt: new Date() }).where(eq(refreshTokens.userId, user.id));
       return publicUser(updated);
     });
@@ -108,13 +115,13 @@ export const accountSecurityPlugin: FastifyPluginAsync = async (app) => {
     return issue(request, "verify", body.email, user.id, body.locale);
   });
   app.post("/auth/recovery-code", { config: { public: true } }, async (request) => {
-    enabled();
+    recoveryEnabled();
     const body = z.object({ email: z.string().email().max(254).transform(s => s.toLowerCase()), locale }).parse(request.body);
     const [user] = await app.db.select().from(users).where(eq(users.email, body.email));
     return issue(request, "reset", body.email, user?.passwordHash && user.status === "active" ? user.id : null, body.locale);
   });
   app.post("/auth/recovery-code/confirm", { config: { public: true } }, async (request, reply) => {
-    enabled();
+    recoveryEnabled();
     const body = codeBody.extend({ password: z.string().min(8).max(128) }).parse(request.body);
     await authLimit(app.db, `recovery-hash:${request.ip}`, 20);
     await consume(request, "reset", await hashPassword(body.password));

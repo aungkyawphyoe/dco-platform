@@ -6,11 +6,13 @@
 .dialog h2 {
   font: 600 23px/1.2 var(--font-barlow), sans-serif;
 }
-.page p,
-.dialog p {
-  color: var(--text-secondary);
-  line-height: 1.6;
-  max-width: 78ch;
+@layer base {
+  .page p,
+  .dialog p {
+    color: var(--text-secondary);
+    line-height: 1.6;
+    max-width: 78ch;
+  }
 }
 .header,
 .exports,

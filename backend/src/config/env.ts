@@ -6,6 +6,7 @@ const schema = z.object({
   APP_ENV: z.enum(["local", "dev", "stage", "prod"]).default("local"),
   AUTH_TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(3).default(0),
   AUTH_CODES_ENABLED: z.enum(["off", "on"]).default("off"),
+  AUTH_RECOVERY_CODES_ENABLED: z.enum(["off", "on"]).optional(),
   AUTH_CODE_SECRET: z.string().min(32).optional(),
   GOOGLE_CLIENT_ID: z.string().optional(),
   GOOGLE_CLIENT_SECRET: z.string().optional(),
@@ -57,10 +58,10 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
   if (!parsed.success) {
     throw new Error(`Invalid environment: ${parsed.error.message}`);
   }
-  if (parsed.data.AUTH_CODES_ENABLED === "on" && !parsed.data.AUTH_CODE_SECRET) {
-    throw new Error("AUTH_CODE_SECRET is required when AUTH_CODES_ENABLED=on");
-  }
   const env = parsed.data;
+  if ((env.AUTH_CODES_ENABLED === "on" || env.AUTH_RECOVERY_CODES_ENABLED === "on") && !env.AUTH_CODE_SECRET) {
+    throw new Error("AUTH_CODE_SECRET is required when email verification or password recovery codes are enabled");
+  }
   if (new Set([env.JWT_OWNER_AUD, env.JWT_FLEET_AUD, env.JWT_WORKSHOP_AUD, env.JWT_ADMIN_AUD]).size !== 4) {
     throw new Error("JWT audiences must be distinct for each client surface");
   }
