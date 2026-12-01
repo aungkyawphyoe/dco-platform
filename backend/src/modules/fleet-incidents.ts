@@ -5,7 +5,7 @@ import { z } from "zod";
 import type { Db } from "../db/client.js";
 import {
   auditEvents, driverAssignments, fleetIncidentCategory, fleetIncidentPhotos, fleetIncidents,
-  fleetIncidentWorkOrders, mediaObjects, organizationMembers, organizationVehicles, users, workOrders,
+  fleetIncidentWorkOrders, mediaObjects, organizationMembers, organizationVehicles, users, vehicles, workOrders,
   workOrderIssueTypeEnum, workOrderUrgencyEnum,
 } from "../db/schema.js";
 import { AppError } from "../lib/errors.js";
@@ -25,7 +25,7 @@ const photoIds = z.array(uuid.transform(id => id.toLowerCase())).max(5).refine(i
 const create = fields.extend({ id: uuid.optional(), vehicle_id: uuid, driver_at_event_id: uuid.nullable().optional(), photo_ids: photoIds.default([]) }).strict();
 const update = fields.partial().extend({ driver_at_event_id: uuid.nullable().optional() }).strict();
 type Transaction = Parameters<Parameters<Db["transaction"]>[0]>[0];
-const { submissionFingerprint, ...incidentColumns } = getTableColumns(fleetIncidents);
+const { submissionFingerprint, ownershipPeriodId, ...incidentColumns } = getTableColumns(fleetIncidents);
 const notFound = () => new AppError(404, "incident_not_found", "Incident not found");
 
 function assigned(orgId: string, vehicleId: string, actor: string) {
@@ -80,7 +80,7 @@ export const fleetIncidentsPlugin: FastifyPluginAsync = async app => {
     const [incident] = await app.db.select(incidentColumns).from(fleetIncidents).where(and(
       eq(fleetIncidents.orgId, orgId), eq(fleetIncidents.id, incidentId), visibility(identity)));
     if (!incident) throw notFound();
-    return incident;
+    return { incident, identity };
   }
   async function lock(tx: Transaction, orgId: string, incidentId: string) {
     const [incident] = await tx.select(incidentColumns).from(fleetIncidents).where(and(
@@ -111,11 +111,12 @@ export const fleetIncidentsPlugin: FastifyPluginAsync = async app => {
   });
   app.get(base + "/:incidentId", async request => {
     const { id, incidentId } = caseParams.parse(request.params);
-    const incident = await readable(request, id, incidentId);
+    const { incident, identity } = await readable(request, id, incidentId);
     const [repairs, photos] = await Promise.all([
       app.db.select({ id: workOrders.id, status: workOrders.status, description: workOrders.description })
         .from(fleetIncidentWorkOrders).innerJoin(workOrders, eq(workOrders.id, fleetIncidentWorkOrders.workOrderId))
-        .where(eq(fleetIncidentWorkOrders.incidentId, incidentId)),
+        .where(and(eq(fleetIncidentWorkOrders.incidentId, incidentId),
+          identity.role === "org_mechanic" ? eq(workOrders.assignedTo, identity.actor) : undefined)),
       app.db.select({ id: fleetIncidentPhotos.mediaId }).from(fleetIncidentPhotos)
         .where(eq(fleetIncidentPhotos.incidentId, incidentId)),
     ]);
@@ -146,6 +147,7 @@ export const fleetIncidentsPlugin: FastifyPluginAsync = async app => {
       photos: [...body.photo_ids].sort(),
     })).digest("hex");
     const result = await app.db.transaction(async tx => {
+      await tx.select({ id: vehicles.id }).from(vehicles).where(eq(vehicles.id, body.vehicle_id)).for("update");
       const [vehicle] = await tx.select({ id: organizationVehicles.id }).from(organizationVehicles)
         .where(and(eq(organizationVehicles.orgId, id), eq(organizationVehicles.vehicleId, body.vehicle_id))).for("share");
       if (!vehicle) throw new AppError(404, "vehicle_not_found", "Vehicle is not in this organization");
@@ -262,6 +264,7 @@ export const fleetIncidentsPlugin: FastifyPluginAsync = async app => {
       const [existing] = await tx.select().from(fleetIncidentWorkOrders).where(and(
         eq(fleetIncidentWorkOrders.incidentId, incidentId), eq(fleetIncidentWorkOrders.workOrderId, body.id)));
       if (existing) return { workOrderId: existing.workOrderId };
+      await tx.select({ id: vehicles.id }).from(vehicles).where(eq(vehicles.id, incident.vehicleId)).for("update");
       const [vehicle] = await tx.select({ id: organizationVehicles.id }).from(organizationVehicles)
         .where(and(eq(organizationVehicles.orgId, id), eq(organizationVehicles.vehicleId, incident.vehicleId))).for("share");
       if (!vehicle) throw new AppError(409, "vehicle_ownership_changed", "Vehicle is no longer in this organization");

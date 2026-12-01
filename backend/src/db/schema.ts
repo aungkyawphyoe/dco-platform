@@ -663,6 +663,7 @@ export const workOrders = pgTable("work_orders", {
   resolvedAt: timestamp("resolved_at", { withTimezone: true }),
   resolutionNotes: text("resolution_notes"),
   completionCost: numeric("completion_cost", { precision: 12, scale: 2 }),
+  completedServiceRecordId: uuid("completed_service_record_id").references(() => serviceRecords.id, { onDelete: "set null" }),
   cancellationReason: text("cancellation_reason"),
   cancelledBy: uuid("cancelled_by").references(() => users.id),
   cancelledAt: timestamp("cancelled_at", { withTimezone: true }),
@@ -673,11 +674,13 @@ export const workOrders = pgTable("work_orders", {
   orgIndex: index("work_orders_org_idx").on(table.orgId),
   vehicleIndex: index("work_orders_vehicle_idx").on(table.vehicleId),
   planItemIndex: index("work_orders_plan_item_idx").on(table.planItemId),
+  completedServiceUnique: uniqueIndex("work_orders_completed_service_unique").on(table.completedServiceRecordId),
 }));
 
 export const fleetIncidentCategory = pgEnum("fleet_incident_category", ["accident", "breakdown", "damage", "other"]);
 
 export const fleetIncidents = pgTable("fleet_incidents", {
+  ownershipPeriodId: uuid("ownership_period_id").references(() => vehicleOwnershipPeriods.id),
   id: uuid("id").primaryKey(),
   orgId: uuid("org_id").notNull().references(() => organizations.id),
   vehicleId: uuid("vehicle_id").notNull().references(() => vehicles.id),
@@ -694,6 +697,7 @@ export const fleetIncidents = pgTable("fleet_incidents", {
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 }, table => [
   index("fleet_incidents_org_event_idx").on(table.orgId, table.eventAt.desc(), table.id),
+  index("fleet_incidents_ownership_period_idx").on(table.ownershipPeriodId, table.vehicleId),
   uniqueIndex("fleet_incidents_link_scope").on(table.orgId, table.vehicleId, table.id),
   check("fleet_incidents_description_check", sql`length(btrim(${table.description})) > 0`),
   check("fleet_incidents_closure", sql`

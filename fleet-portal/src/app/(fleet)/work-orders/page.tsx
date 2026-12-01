@@ -2,7 +2,9 @@
 
 import { Input } from "@dco/ui/components/input";
 import { useFleetCurrency, type Currency } from "@/lib/api/currency";
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import Link from "next/link";
 import { PageHeader } from "@dco/ui/components/page-header";
 import { Card } from "@dco/ui/components/card";
 import { Badge } from "@dco/ui/components/badge";
@@ -11,6 +13,8 @@ import { Modal } from "@dco/ui/components/modal";
 import { Select } from "@dco/ui/components/select";
 import { EmptyState } from "@dco/ui/components/empty-state";
 import { Skeleton } from "@dco/ui/components/skeleton";
+import { WorkOrderVehicleFilter } from "@/components/vehicles/work-order-vehicle-filter";
+import { vehicleServiceHref } from "@/lib/fleet-record-links";
 import { useMembers, useUpdateWorkOrder, useVehicles, useWorkOrders } from "@/lib/api/hooks";
 import type { WorkOrder } from "@/lib/api/types";
 import { useOrgId, useOrgRole, useSession } from "@/lib/auth/session-context";
@@ -53,6 +57,11 @@ function WorkOrderCard({
         {order.reported_at ? formatDateTime(order.reported_at) : "Reported"}
       </p>
       {order.completion_cost !== null && order.completion_cost !== undefined && <p className="mt-2 text-sm">Completion cost: {order.completion_cost.toLocaleString(undefined, { maximumFractionDigits: 20 })} {order.currency}</p>}
+      {order.completed_service_record_id && (
+        <Link href={vehicleServiceHref(order.vehicle_id, order.completed_service_record_id)} className="mt-3 inline-block text-sm text-gold underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-focus">
+          View service record
+        </Link>
+      )}
       {action ? <div className="mt-3">{action}</div> : null}
     </article>
   );
@@ -89,14 +98,25 @@ function PipelineColumn({
 }
 
 export default function WorkOrdersPage() {
+  return (
+    <Suspense fallback={<Skeleton className="h-40 w-full" />}>
+      <WorkOrdersBoard />
+    </Suspense>
+  );
+}
+
+function WorkOrdersBoard() {
+  const router = useRouter();
+  const params = useSearchParams();
+  const vehicleId = params.get("vehicle")?.toLowerCase() || null;
   const orgId = useOrgId();
   const role = useOrgRole();
   const { user } = useSession();
   const canManage = role === "org_admin" || role === "org_manager";
 
-  const { data, isLoading } = useWorkOrders(orgId);
+  const { data, isLoading, isError, isFetching, refetch } = useWorkOrders(orgId, vehicleId);
   const { data: members } = useMembers(orgId);
-  const { data: vehiclesData } = useVehicles(orgId);
+  const vehiclesQuery = useVehicles(orgId);
   const updateOrder = useUpdateWorkOrder(orgId);
   const currencyQuery = useFleetCurrency(orgId);
   const fleetCurrency = currencyQuery.data ? (currencyQuery.data.enabled ? currencyQuery.data.currency : "MMK") : null;
@@ -117,7 +137,8 @@ export default function WorkOrdersPage() {
   }, [data]);
 
   const orders = data?.items ?? [];
-  const vehicles = vehiclesData?.items ?? [];
+  const vehicles = vehiclesQuery.data?.items ?? [];
+  const selectedVehicle = vehicles.find((vehicle) => vehicle.id === vehicleId);
   const currencyFor = (order?: WorkOrder) => vehicles.find(v => v.id === order?.vehicle_id)?.base_currency ?? fleetCurrency;
   const currentCurrency = currencyFor(orders.find(o => o.id === advance?.id));
   const mechanics =
@@ -143,6 +164,14 @@ export default function WorkOrdersPage() {
   ).length;
 
   const vehicleName = (id: string) => vehicles.find((v) => v.id === id)?.name ?? id.slice(0, 8);
+
+  function selectVehicle(id: string | null) {
+    if (id === vehicleId) return;
+    const next = new URLSearchParams(params);
+    if (id) next.set("vehicle", id);
+    else next.delete("vehicle");
+    router.replace(next.size ? `/work-orders?${next}` : "/work-orders", { scroll: false });
+  }
 
   async function onAdvance() {
     if (!advance) return;
@@ -236,15 +265,31 @@ export default function WorkOrdersPage() {
             ? undefined
             : `${openCount} open, ${criticalOpen} critical or high`
         }
+        actions={
+          <WorkOrderVehicleFilter
+            vehicles={vehicles}
+            selectedId={vehicleId}
+            loading={vehiclesQuery.isLoading}
+            failed={vehiclesQuery.isError}
+            onSelect={selectVehicle}
+          />
+        }
       />
 
-      {isLoading ? (
-        <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
-          {[0, 1, 2].map((i) => (
+      {isError ? (
+        <Card>
+          <EmptyState
+            title="Could not load work orders"
+            action={<Button variant="secondary" onClick={() => void refetch()} disabled={isFetching}>Try again</Button>}
+          />
+        </Card>
+      ) : isLoading ? (
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-2 xl:grid-cols-4">
+          {[0, 1, 2, 3].map((i) => (
             <Skeleton key={i} className="h-40 w-full" />
           ))}
         </div>
-      ) : orders.length === 0 ? (
+      ) : orders.length === 0 && !vehicleId ? (
         <Card>
           <EmptyState
             title="No work orders"
@@ -253,6 +298,11 @@ export default function WorkOrdersPage() {
         </Card>
       ) : (
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-2 xl:grid-cols-4">
+          {orders.length === 0 && (
+            <p className="col-span-full text-sm text-ink-caption" role="status">
+              No work orders for {selectedVehicle?.name ?? "the selected vehicle"}.
+            </p>
+          )}
           <PipelineColumn
             title="Reported"
             accent="border-t-warning"

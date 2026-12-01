@@ -205,8 +205,9 @@ export type VehicleServiceRecord = {
   currency: string;
   id: string;
   vehicle_id: string;
+  title: string | null;
   serviced_on: string;
-  odometer: number;
+  odometer: number | null;
   total_cost: number;
   workshop_name?: string | null;
   notes?: string | null;
@@ -215,6 +216,7 @@ export type VehicleServiceRecord = {
 };
 
 export type WorkOrder = {
+  completed_service_record_id?: string | null;
   currency: string;
   completion_cost: number | null;
   id: string;

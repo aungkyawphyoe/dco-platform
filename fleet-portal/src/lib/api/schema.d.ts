@@ -7035,6 +7035,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/organizations/{id}/vehicles/{vehicleId}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List events from the vehicle's current fleet ownership period */
+        get: {
+            parameters: {
+                query?: {
+                    kind?: "incident" | "work_order" | "service";
+                    page?: number;
+                };
+                header?: never;
+                path: {
+                    id: string;
+                    vehicleId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Up to 30 events, newest first. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            hasMore: boolean;
+                            items: components["schemas"]["VehicleHistoryEntry"][];
+                        };
+                    };
+                };
+                403: components["responses"]["Error"];
+                404: components["responses"]["Error"];
+                422: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/organizations/{id}/vehicles/{vehicleId}/transfer": {
         parameters: {
             query?: never;
@@ -8668,10 +8716,16 @@ export interface paths {
             };
             cookie?: never;
         };
-        /** List work orders; drivers see their own */
+        /**
+         * List fleet work orders
+         * @description Mechanics see only work orders assigned to them.
+         */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    /** @description Return work orders for this vehicle. */
+                    vehicle_id?: string;
+                };
                 header?: never;
                 path: {
                     id: string;
@@ -8687,6 +8741,7 @@ export interface paths {
                     };
                     content?: never;
                 };
+                422: components["responses"]["Error"];
             };
         };
         put?: never;
@@ -11975,6 +12030,57 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        VehicleHistoryEntry: {
+            /** @enum {string} */
+            kind: "incident";
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            occurred_at: string;
+            title: string;
+            description: string;
+            /** @enum {string} */
+            status: "open" | "closed";
+            work_orders: {
+                /** Format: uuid */
+                id: string;
+                description: string;
+            }[];
+        } | {
+            /** @enum {string} */
+            kind: "work_order";
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            occurred_at: string;
+            title: string;
+            description: string;
+            /** @enum {string} */
+            status: "reported" | "in_progress" | "completed" | "cancelled";
+            /** Format: date-time */
+            resolved_at: string | null;
+            resolution_notes: string | null;
+            /** Format: date-time */
+            cancelled_at: string | null;
+            cancellation_reason: string | null;
+            /** Format: uuid */
+            service_record_id: string | null;
+        } | {
+            /** @enum {string} */
+            kind: "service";
+            /** Format: uuid */
+            id: string;
+            /** Format: date */
+            occurred_at: string;
+            title: string;
+            description: string | null;
+            total_cost: number;
+            currency: string;
+            odometer: number | null;
+            workshop_name: string | null;
+            /** Format: uuid */
+            work_order_id: string | null;
+        };
         FleetIncident: {
             /** Format: uuid */
             id: string;

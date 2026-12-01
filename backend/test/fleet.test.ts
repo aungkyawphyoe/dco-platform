@@ -311,6 +311,12 @@ describe("Enterprise Fleet access", () => {
       url: "/v1/auth/login",
       payload: { email: mechanic.email, password: "password1", surface: "fleet" },
     });
+    const ordersUrl = `/v1/organizations/${org.id}/work-orders`;
+    const vehicleOrdersUrl = `${ordersUrl}?vehicle_id=${vehicleId}`;
+    const mechanicHeaders = auth(mechanicLogin.json().access_token);
+    const ordersBeforeAssignment = await app.inject({ url: vehicleOrdersUrl, headers: mechanicHeaders });
+    expect(ordersBeforeAssignment.statusCode).toBe(200);
+    expect(ordersBeforeAssignment.json().items).toEqual([]);
     const service = await app.inject({
       method: "POST",
       url: `/v1/organizations/${org.id}/vehicles/${vehicleId}/service-records`,
@@ -323,9 +329,18 @@ describe("Enterprise Fleet access", () => {
       method: "PATCH",
       url: `/v1/organizations/${org.id}/work-orders/${workOrder.json().id}`,
       headers: auth(fleetToken),
-      payload: { status: "in_progress", assigned_to: mechanic.id },
+      payload: { status: "in_progress", assigned_to: addMechanic.json().user_id },
     });
     expect(resolved.statusCode).toBe(200);
+
+    const assignedOrders = await app.inject({ url: vehicleOrdersUrl, headers: mechanicHeaders });
+    expect(assignedOrders.statusCode).toBe(200);
+    expect(assignedOrders.json().items.map((order: { id: string }) => order.id)).toEqual([workOrder.json().id]);
+    const otherVehicleOrders = await app.inject({ url: `${ordersUrl}?vehicle_id=${uuid()}`, headers: auth(fleetToken) });
+    expect(otherVehicleOrders.statusCode).toBe(200);
+    expect(otherVehicleOrders.json().items).toEqual([]);
+    const malformedVehicle = await app.inject({ url: `${ordersUrl}?vehicle_id=invalid`, headers: auth(fleetToken) });
+    expect(malformedVehicle.statusCode).toBe(422);
 
     // Owner-audience tokens (the mobile app) may read shared fleet context but
     // must not reach management routes — those are Fleet Portal (dco-fleet) only.

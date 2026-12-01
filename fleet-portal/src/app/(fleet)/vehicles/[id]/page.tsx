@@ -1,12 +1,13 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo } from "react";
 import { HandoverPanel } from "@/components/vehicles/handover-panel";
 import { ReminderSetup } from "@/components/vehicles/reminder-setup";
 import { VehicleStatus } from "@/components/vehicles/vehicle-status";
 import { VehicleDocuments } from "@/components/vehicles/vehicle-documents";
+import { VehicleHistory } from "@/components/vehicles/vehicle-history";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { Card } from "@dco/ui/components/card";
 import { Badge } from "@dco/ui/components/badge";
 import { Skeleton } from "@dco/ui/components/skeleton";
@@ -289,16 +290,25 @@ function CostPanel({
 
 // ── Working surfaces ────────────────────────────────────────────────────────
 
-function ServiceHistorySection({ orgId, vehicleId }: { orgId: string | null; vehicleId: string }) {
-  const { data, isLoading } = useVehicleServiceRecords(orgId, vehicleId);
+function ServiceHistorySection({ orgId, vehicleId, selectedId }: { orgId: string | null; vehicleId: string; selectedId: string | null }) {
+  const { data, isLoading, isError } = useVehicleServiceRecords(orgId, vehicleId);
   const records = data?.items ?? [];
+
+  useEffect(() => {
+    if (selectedId && data) document.getElementById(`service-${selectedId}`)?.scrollIntoView({ block: "center" });
+  }, [selectedId, data]);
 
   return (
     <Card className="flex h-full flex-col">
       <SectionHeading title="Service history" count={records.length} />
       <div className="flex-1 p-5">
+        {selectedId && data && !records.some((record) => record.id === selectedId) && (
+          <p role="status" className="mb-4 text-sm text-ink-caption">The linked service record is unavailable.</p>
+        )}
         {isLoading ? (
           <Skeleton className="h-24 w-full" />
+        ) : isError ? (
+          <EmptyState title="Could not load service records" />
         ) : records.length === 0 ? (
           <EmptyState
             title="No services logged yet"
@@ -307,17 +317,23 @@ function ServiceHistorySection({ orgId, vehicleId }: { orgId: string | null; veh
         ) : (
           <ul className="divide-y divide-line-subtle">
             {records.map((record) => (
-              <li key={record.id} className="flex items-start justify-between gap-6 py-3 first:pt-0 last:pb-0">
+              <li key={record.id} id={`service-${record.id}`}
+                className={`flex items-start justify-between gap-3 py-3 sm:gap-6 ${record.id === selectedId ? "rounded-sm bg-panel px-3" : ""}`}>
                 <div className="min-w-0">
                   <p className="text-sm font-medium text-ink">
-                    {record.items.length
-                      ? record.items.map((item) => item.name).join(", ")
-                      : "Service"}
+                    {record.title || (record.items.length ? record.items.map((item) => item.name).join(", ") : "Service")}
                   </p>
+                  {record.title && record.items.length > 0 && (
+                    <p className="mt-1 text-xs text-ink-muted">{record.items.map((item) => item.name).join(", ")}</p>
+                  )}
                   <p className="mt-1 text-xs text-ink-caption">
-                    {formatDate(record.serviced_on)}
-                    <span className="mx-1.5 text-ink-faint">/</span>
-                    <span className="font-mono">{record.odometer.toLocaleString(undefined, { maximumFractionDigits: 0 })} km</span>
+                    {formatDate(`${record.serviced_on}T12:00:00`)}
+                    {record.odometer != null && (
+                      <>
+                        <span className="mx-1.5 text-ink-faint">/</span>
+                        <span className="font-mono">{record.odometer.toLocaleString(undefined, { maximumFractionDigits: 0 })} km</span>
+                      </>
+                    )}
                     {record.workshop_name ? (
                       <>
                         <span className="mx-1.5 text-ink-faint">/</span>
@@ -326,7 +342,7 @@ function ServiceHistorySection({ orgId, vehicleId }: { orgId: string | null; veh
                     ) : null}
                   </p>
                   {record.notes ? (
-                    <p className="mt-1 line-clamp-2 text-xs text-ink-muted">{record.notes}</p>
+                    <p className={`mt-1 break-words text-xs text-ink-muted ${record.id === selectedId ? "whitespace-pre-wrap" : "line-clamp-2"}`}>{record.notes}</p>
                   ) : null}
                 </div>
                 <span className="shrink-0 font-mono text-sm text-ink">
@@ -343,10 +359,23 @@ function ServiceHistorySection({ orgId, vehicleId }: { orgId: string | null; veh
 
 // ── Page ────────────────────────────────────────────────────────────────────
 
+const vehicleTabs = [
+  { id: "detail", label: "Detail" },
+  { id: "service", label: "Service" },
+  { id: "history", label: "History" },
+] as const;
+
 export default function VehicleDetailPage() {
+  return <Suspense fallback={<Skeleton className="h-40 w-full" />}><VehicleDetail /></Suspense>;
+}
+
+function VehicleDetail() {
   const params = useParams<{ id: string }>();
+  const searchParams = useSearchParams();
+  const router = useRouter();
   const vehicleId = params.id;
-  const [activeTab, setActiveTab] = useState("detail");
+  const activeTab = vehicleTabs.find((tab) => tab.id === searchParams.get("tab"))?.id ?? "detail";
+  const selectedService = activeTab === "service" ? searchParams.get("record") : null;
   const orgId = useOrgId();
   const fleetCurrency = useFleetCurrency(orgId);
   const role = useOrgRole();
@@ -358,6 +387,11 @@ export default function VehicleDetailPage() {
 
   const vehicle = vehicles?.items.find((v) => v.id === vehicleId);
   const planItems = useMemo(() => planData?.items ?? [], [planData]);
+
+  function setActiveTab(tab: typeof vehicleTabs[number]["id"]) {
+    if (tab === activeTab) return;
+    router.replace(`/vehicles/${encodeURIComponent(vehicleId)}${tab === "detail" ? "" : `?tab=${tab}`}`, { scroll: false });
+  }
 
   if (isLoading) {
     return (
@@ -416,11 +450,17 @@ export default function VehicleDetailPage() {
               <span className="font-mono text-ink-muted">{vehicle.license_plate}</span>
             </p>
           </div>
+          <Link
+            href={`/work-orders?vehicle=${encodeURIComponent(vehicle.id)}`}
+            className="inline-flex h-11 items-center rounded-md border border-line-strong bg-card px-5 font-display text-ink hover:bg-skeleton focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          >
+            View work orders
+          </Link>
         </div>
       </header>
 
       <VehicleDataPlate vehicle={vehicle} />
-      <section className="rounded-lg border border-line-subtle bg-panel">
+      <section hidden={activeTab === "history"} className="rounded-lg border border-line-subtle bg-panel">
         <div className="grid grid-cols-1 lg:grid-cols-[3fr_2fr] lg:divide-x lg:divide-line">
           <div className="p-5">
             <h2 className="font-display text-base font-semibold text-ink">Service condition</h2>
@@ -434,7 +474,7 @@ export default function VehicleDetailPage() {
       </section>
 
       <div role="tablist" aria-label="Vehicle information" className="flex gap-6 border-b border-line">
-        {(["detail", "service"] as const).map((tab) => (
+        {vehicleTabs.map(({ id: tab, label }, index) => (
           <button
             key={tab}
             type="button"
@@ -447,13 +487,16 @@ export default function VehicleDetailPage() {
             onKeyDown={(event) => {
               if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
               event.preventDefault();
-              const next = event.key === "Home" ? "detail" : event.key === "End" ? "service" : tab === "detail" ? "service" : "detail";
+              const step = event.key === "ArrowLeft" ? -1 : 1;
+              const nextIndex = event.key === "Home" ? 0 : event.key === "End" ? vehicleTabs.length - 1
+                : (index + step + vehicleTabs.length) % vehicleTabs.length;
+              const next = vehicleTabs[nextIndex].id;
               setActiveTab(next);
               document.getElementById(`vehicle-${next}-tab`)?.focus();
             }}
             className={`border-b-2 px-1 pb-3 font-display text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focus ${activeTab === tab ? "border-ink text-ink" : "border-transparent text-ink-caption hover:text-ink"}`}
           >
-            {tab === "detail" ? "Detail" : "Service"}
+            {label}
           </button>
         ))}
       </div>
@@ -479,12 +522,15 @@ export default function VehicleDetailPage() {
       <div role="tabpanel" id="vehicle-service-panel" aria-labelledby="vehicle-service-tab" hidden={activeTab !== "service"} tabIndex={0} className="focus-visible:outline-2 focus-visible:outline-focus">
         <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1.85fr)_minmax(320px,1fr)]">
           <div className="min-w-0">
-            <ServiceHistorySection orgId={orgId} vehicleId={vehicle.id} />
+            <ServiceHistorySection orgId={orgId} vehicleId={vehicle.id} selectedId={selectedService} />
           </div>
           <div className="min-w-0">
             <ReminderSetup orgId={orgId} vehicleId={vehicle.id} items={planItems} canManage={canManage} />
           </div>
         </div>
+      </div>
+      <div role="tabpanel" id="vehicle-history-panel" aria-labelledby="vehicle-history-tab" hidden={activeTab !== "history"} tabIndex={0} className="focus-visible:outline-2 focus-visible:outline-focus">
+        {activeTab === "history" && orgId && <VehicleHistory key={vehicle.id} orgId={orgId} vehicleId={vehicle.id} />}
       </div>
     </div>
   );

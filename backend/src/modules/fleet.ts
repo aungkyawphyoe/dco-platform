@@ -660,6 +660,7 @@ export const fleetPlugin: FastifyPluginAsync = async (app) => {
         serviced_on: dateOnly(row.servicedOn),
         odometer: num(row.odometer),
         total_cost: reqNum(row.totalCost),
+        currency: row.currency,
         workshop_name: row.workshopName,
         notes: row.notes,
         created_by: row.createdBy,
@@ -820,13 +821,16 @@ export const fleetPlugin: FastifyPluginAsync = async (app) => {
     requireFleetPortal(request);
     const orgId = uuid.parse((request.params as { id: string }).id);
     const { membership } = await getOrganizationAccess(app.db, uid(request), orgId);
+    const { vehicle_id } = z.object({ vehicle_id: uuid.optional() }).parse(request.query);
     const visibility = membership.role === "org_driver"
       ? eq(workOrders.reportedBy, uid(request))
       : membership.role === "org_mechanic"
         ? eq(workOrders.assignedTo, uid(request))
         : undefined;
     const rows = await app.db.select().from(workOrders).where(and(
-      eq(workOrders.orgId, orgId), ...(visibility ? [visibility] : []),
+      eq(workOrders.orgId, orgId),
+      visibility,
+      vehicle_id ? eq(workOrders.vehicleId, vehicle_id) : undefined,
     ));
     return { items: rows.map(serializeWorkOrder) };
   });
@@ -911,7 +915,8 @@ export const fleetPlugin: FastifyPluginAsync = async (app) => {
     const servicedOn = new Date().toISOString().slice(0, 10);
     const result = await app.db.transaction(async (tx) => {
       await lockCurrencyVehicle(tx,current.vehicleId,orgId);
-      const [lockedOrder] = await tx.select().from(workOrders).where(eq(workOrders.id,current.id)).for('update');
+      const [lockedOrder] = await tx.select().from(workOrders)
+        .where(and(eq(workOrders.id, current.id), currentRecord(workOrders))).for("update");
       if (!lockedOrder || lockedOrder.status !== 'in_progress') throw new AppError(409,'work_order_changed','Work order was already completed or changed');
       const [createdService] = await tx.insert(serviceRecords).values({
         currency: await incomingServiceCurrency(tx,request.body),
@@ -940,6 +945,7 @@ export const fleetPlugin: FastifyPluginAsync = async (app) => {
         resolvedAt: new Date(),
         resolutionNotes: body.resolution_notes ?? null,
         completionCost: String(completionCost),
+        completedServiceRecordId: createdService.id,
         currency: createdService.currency,
         updatedAt: new Date(),
       }).where(eq(workOrders.id, current.id)).returning();
@@ -1158,6 +1164,7 @@ function serializeWorkOrder(row: typeof workOrders.$inferSelect) {
     status: row.status,
     plan_item_id: row.planItemId,
     completion_cost: num(row.completionCost),
+    completed_service_record_id: row.completedServiceRecordId,
     currency: row.currency,
     assigned_to: row.assignedTo,
     resolved_by: row.resolvedBy,

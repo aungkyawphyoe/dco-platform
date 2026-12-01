@@ -1,6 +1,8 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { Suspense, useState, type FormEvent } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Badge } from "@dco/ui/components/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeadCell, TableRow } from "@dco/ui/components/table";
@@ -18,6 +20,7 @@ import { parseApiError } from "@/lib/api/errors";
 import type { components, paths } from "@/lib/api/schema";
 import { useVehicles, useMembers } from "@/lib/api/hooks";
 import { useOrgId, useOrgRole } from "@/lib/auth/session-context";
+import { workOrderHref } from "@/lib/fleet-record-links";
 
 const categories = ["accident", "breakdown", "damage", "other"];
 const readable = (value: string) => value.replaceAll("_", " ");
@@ -34,18 +37,30 @@ export default function IncidentsPage() {
   if (!org || !role || !["org_admin", "org_manager", "org_mechanic"].includes(role)) {
     return <PageHeader title="Incidents" description="Fleet staff access is required." />;
   }
-  return <Incidents key={org} org={org} manage={role !== "org_mechanic"} />;
+  return <Suspense fallback={<SkeletonTable rows={3} cols={5} />}><Incidents key={org} org={org} manage={role !== "org_mechanic"} /></Suspense>;
 }
 
 function Incidents({ org, manage }: { org: string; manage: boolean }) {
   const base = `/organizations/${org}/incidents`;
   const [page, setPage] = useState(1);
-  const [selected, setSelected] = useState("");
+  const router = useRouter();
+  const selected = useSearchParams().get("incident") ?? "";
+  const setSelected = (id: string) => router.replace(id ? `/incidents?incident=${encodeURIComponent(id)}` : "/incidents", { scroll: false });
   const [editing, setEditing] = useState<"new" | "edit" | null>(null);
   const cache = useQueryClient();
-  const refresh = () => cache.invalidateQueries({ queryKey: [base] });
+  const refresh = async () => {
+    await Promise.all([
+      cache.invalidateQueries({ queryKey: [base] }),
+      cache.invalidateQueries({ queryKey: ["fleet", "vehicle-history", org] }),
+      cache.invalidateQueries({ queryKey: ["fleet", "work-orders", org] }),
+    ]);
+  };
   const list = useQuery({ queryKey: [base, "list", page], queryFn: () => apiGet<{ items: Incident[]; hasMore: boolean }>(`${base}?page=${page}`) });
-  const detail = useQuery({ queryKey: [base, selected], queryFn: () => apiGet<Detail>(`${base}/${selected}`), enabled: !!selected });
+  const detail = useQuery({
+    queryKey: [base, selected],
+    queryFn: () => apiGet<Detail>(`${base}/${encodeURIComponent(selected)}`),
+    enabled: !!selected,
+  });
   const vehicles = useVehicles(org);
   const members = useMembers(org, manage);
   const vehicleName = (id: string) => vehicles.data?.items.find(v => v.id === id)?.name ?? id;
@@ -119,7 +134,7 @@ function Incidents({ org, manage }: { org: string; manage: boolean }) {
         <div className="flex flex-wrap gap-2">{incident.photoIds.map((id, index) => <IncidentPhoto key={id} path={`${base}/${incident.id}/photos/${id}`} number={index + 1} />)}</div>
         <h3 className="font-semibold">Linked work orders</h3>
         {incident.repairs.length === 0 ? <p>No linked work orders.</p> : <ul className="list-disc pl-5">
-          {incident.repairs.map(repair => <li key={repair.id}><a className="underline" href={`/work-orders#order-${repair.id}`}>{repair.description}</a> · {readable(repair.status)}</li>)}
+          {incident.repairs.map(repair => <li key={repair.id}><Link className="underline" href={workOrderHref(incident.vehicleId, repair.id)}>{repair.description}</Link> · {readable(repair.status)}</li>)}
         </ul>}
         {manage && <IncidentActions key={incident.id} org={org} path={`${base}/${incident.id}`} incident={incident}
           refresh={refresh} edit={() => setEditing("edit")} />}

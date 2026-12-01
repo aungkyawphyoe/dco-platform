@@ -280,10 +280,11 @@ export function useDeleteWarrantyTemplate(orgId: string | null) {
 
 // ── Work orders ──
 
-export function useWorkOrders(orgId: string | null) {
+export function useWorkOrders(orgId: string | null, vehicleId: string | null) {
+  const path = vehicleId ? `/work-orders?vehicle_id=${encodeURIComponent(vehicleId)}` : "/work-orders";
   return useQuery({
-    queryKey: ["fleet", "work-orders", orgId],
-    queryFn: () => apiGet<{ items: WorkOrder[] }>(orgPath(orgId, "/work-orders")),
+    queryKey: ["fleet", "work-orders", orgId, vehicleId],
+    queryFn: () => apiGet<{ items: WorkOrder[] }>(orgPath(orgId, path)),
     enabled: Boolean(orgId),
   });
 }
@@ -305,6 +306,8 @@ export function useUpdateWorkOrder(orgId: string | null) {
     }) => apiPatch<WorkOrder>(orgPath(orgId, `/work-orders/${id}`), body),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["fleet", "work-orders", orgId] });
+      qc.invalidateQueries({ queryKey: ["fleet", "vehicle-history", orgId] });
+      qc.invalidateQueries({ queryKey: ["fleet", "vehicle-service-records", orgId] });
       qc.invalidateQueries({ queryKey: ["fleet", "currency", orgId] });
       qc.invalidateQueries({ queryKey: ["fleet", "analytics", orgId] });
       qc.invalidateQueries({ queryKey: ["fleet", "handovers"] });

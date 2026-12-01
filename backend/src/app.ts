@@ -6,6 +6,7 @@ import { playBillingPlugin } from "./modules/play-billing.js";
 import { promotionsPlugin } from "./modules/promotions.js";
 import { fleetAnalyticsPlugin } from "./modules/fleet-analytics.js";
 import { fleetIncidentsPlugin } from "./modules/fleet-incidents.js";
+import { fleetVehicleHistoryPlugin } from "./modules/fleet-vehicle-history.js";
 import { fleetAgreementsPlugin } from "./modules/fleet-agreements.js";
 import { socialAuthPlugin } from "./modules/social-auth.js";
 import { accountSecurityPlugin } from "./modules/account-security.js";
@@ -141,6 +142,7 @@ export async function buildApp(deps: { env: Env; db: Db; mailer: Mailer; media: 
       await v1.register(fleetAnalyticsPlugin);
       await v1.register(fleetAgreementsPlugin);
       await v1.register(fleetIncidentsPlugin);
+      await v1.register(fleetVehicleHistoryPlugin);
       await v1.register(adminPlugin);
     },
     { prefix: "/v1" },

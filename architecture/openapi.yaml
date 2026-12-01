@@ -3594,6 +3594,31 @@ paths:
       responses:
         '201': {description: Maintenance record created}
         '403': {$ref: '#/components/responses/Error'}
+  /organizations/{id}/vehicles/{vehicleId}/history:
+    get:
+      tags: [Fleet]
+      summary: List events from the vehicle's current fleet ownership period
+      parameters:
+        - {in: path, name: id, required: true, schema: {type: string, format: uuid}}
+        - {in: path, name: vehicleId, required: true, schema: {type: string, format: uuid}}
+        - {in: query, name: kind, schema: {type: string, enum: [incident, work_order, service]}}
+        - {in: query, name: page, schema: {type: integer, minimum: 1, default: 1}}
+      responses:
+        '200':
+          description: Up to 30 events, newest first.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, hasMore]
+                properties:
+                  hasMore: {type: boolean}
+                  items:
+                    type: array
+                    items: {$ref: '#/components/schemas/VehicleHistoryEntry'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
   /organizations/{id}/vehicles/{vehicleId}/transfer:
     post:
       tags: [Fleet]
@@ -4175,9 +4200,16 @@ paths:
         schema: {type: string, format: uuid}
     get:
       tags: [Fleet]
-      summary: List work orders; drivers see their own
+      summary: List fleet work orders
+      description: Mechanics see only work orders assigned to them.
+      parameters:
+        - in: query
+          name: vehicle_id
+          schema: {type: string, format: uuid}
+          description: Return work orders for this vehicle.
       responses:
         '200': {description: Work orders}
+        '422': {$ref: '#/components/responses/Error'}
     post:
       tags: [Fleet]
       summary: Report an issue from an assigned driver (standalone Report Issue, or maintenance Report branch)
@@ -6062,6 +6094,52 @@ components:
           schema:
             $ref: '#/components/schemas/ErrorBody'
   schemas:
+    VehicleHistoryEntry:
+      oneOf:
+        - type: object
+          required: [kind, id, occurred_at, title, description, status, work_orders]
+          properties:
+            kind: {type: string, enum: [incident]}
+            id: {type: string, format: uuid}
+            occurred_at: {type: string, format: date-time}
+            title: {type: string}
+            description: {type: string}
+            status: {type: string, enum: [open, closed]}
+            work_orders:
+              type: array
+              items:
+                type: object
+                required: [id, description]
+                properties:
+                  id: {type: string, format: uuid}
+                  description: {type: string}
+        - type: object
+          required: [kind, id, occurred_at, title, description, status, resolved_at, resolution_notes, cancelled_at, cancellation_reason, service_record_id]
+          properties:
+            kind: {type: string, enum: [work_order]}
+            id: {type: string, format: uuid}
+            occurred_at: {type: string, format: date-time}
+            title: {type: string}
+            description: {type: string}
+            status: {type: string, enum: [reported, in_progress, completed, cancelled]}
+            resolved_at: {type: string, format: date-time, nullable: true}
+            resolution_notes: {type: string, nullable: true}
+            cancelled_at: {type: string, format: date-time, nullable: true}
+            cancellation_reason: {type: string, nullable: true}
+            service_record_id: {type: string, format: uuid, nullable: true}
+        - type: object
+          required: [kind, id, occurred_at, title, description, total_cost, currency, odometer, workshop_name, work_order_id]
+          properties:
+            kind: {type: string, enum: [service]}
+            id: {type: string, format: uuid}
+            occurred_at: {type: string, format: date}
+            title: {type: string}
+            description: {type: string, nullable: true}
+            total_cost: {type: number}
+            currency: {type: string}
+            odometer: {type: number, nullable: true}
+            workshop_name: {type: string, nullable: true}
+            work_order_id: {type: string, format: uuid, nullable: true}
     FleetIncident:
       type: object
       required: [id, orgId, vehicleId, reportedBy, driverAtEventId, eventAt, category, description, closedBy, closedAt, reviewNote, createdAt, updatedAt]
