@@ -679,9 +679,10 @@ describe("Approved workshop warranty access", () => {
     });
     expect(regression.statusCode).toBe(400);
     expect(regression.json().error.code).toBe("odometer_regression");
+    const tomorrow = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
     const future = await app.inject({
       method: "POST", url: `/v1/workshops/${vehicleId}/service`, headers: auth(workshopToken),
-      payload: { serviced_on: "2026-12-01", odometer_km: 1300, total_cost: 100, items: [{ name: "Oil change" }] },
+      payload: { serviced_on: tomorrow, odometer_km: 1300, total_cost: 100, items: [{ name: "Oil change" }] },
     });
     expect(future.statusCode).toBe(422);
 

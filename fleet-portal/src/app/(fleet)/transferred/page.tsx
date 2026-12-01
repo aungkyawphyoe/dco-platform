@@ -1,6 +1,6 @@
 "use client";
 
-import { PageHeader } from "@dco/ui/components/page-header";
+import { FleetGuideHeader } from "@/components/guides/fleet-guide-header";
 import { Card } from "@dco/ui/components/card";
 import { EmptyState } from "@dco/ui/components/empty-state";
 import { SkeletonTable } from "@dco/ui/components/skeleton";
@@ -24,7 +24,7 @@ export default function TransferredPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader
+      <FleetGuideHeader guide="transfers"
         title="Transferred"
         meta={items.length ? `${items.length} vehicles` : undefined}
         description="Read-only audit of vehicles transferred out of the organization"

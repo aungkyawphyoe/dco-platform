@@ -2,7 +2,16 @@
   font: 600 36px/1.1 var(--font-barlow), sans-serif;
   margin: 0 0 8px;
 }
-.page h2,
+.guideHeading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+.guideHeading h1 {
+  margin: 0;
+}
+.page h2:where(:not(dialog *)),
 .dialog h2 {
   font: 600 23px/1.2 var(--font-barlow), sans-serif;
 }
@@ -29,7 +38,7 @@
   flex-wrap: wrap;
   gap: 8px;
 }
-.page button,
+.page button:where(:not([data-fleet-guide-trigger], dialog *)),
 .dialog button,
 .page select,
 .page input:not([type="checkbox"]) {
@@ -41,20 +50,20 @@
   color: var(--text-primary);
   font-size: 14px;
 }
-.page button,
+.page button:where(:not([data-fleet-guide-trigger], dialog *)),
 .dialog button {
   cursor: pointer;
 }
-.page button:hover,
+.page button:where(:not([data-fleet-guide-trigger], dialog *)):hover,
 .dialog button:hover {
   border-color: var(--text-secondary);
 }
-.page button:disabled,
+.page button:where(:not([data-fleet-guide-trigger], dialog *)):disabled,
 .dialog button:disabled {
   opacity: 0.5;
   cursor: default;
 }
-.page :is(button, input, select, summary):focus-visible,
+.page :is(button, input, select, summary):where(:not([data-fleet-guide-trigger], dialog *)):focus-visible,
 .dialog button:focus-visible {
   outline: 2px solid var(--border-focus);
   outline-offset: 3px;

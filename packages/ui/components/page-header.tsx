@@ -2,6 +2,7 @@ import Link from "next/link";
 
 export function PageHeader({
   title,
+  titleAccessory,
   description,
   meta,
   status,
@@ -10,6 +11,7 @@ export function PageHeader({
   actions,
 }: {
   title: string;
+  titleAccessory?: React.ReactNode;
   description?: string;
   meta?: React.ReactNode;
   status?: React.ReactNode;
@@ -34,6 +36,7 @@ export function PageHeader({
             <h1 className="font-display text-2xl font-semibold tracking-tight text-ink">
               {title}
             </h1>
+            {titleAccessory}
             {status}
           </div>
           {subline ? (

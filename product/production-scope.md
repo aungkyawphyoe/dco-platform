@@ -79,6 +79,7 @@ Behavior: [Auth FRD](frd/auth.md). Delivery phases, setup dependencies, compatib
   - **Work-order completion** (portal, Admin/Manager) requires cost → auto service record at report-time odometer (+ notes, free-text parts); plan-linked WOs advance the plan item. The auto record is portal-only — the driver's history shows the WO row's status (refresh-driven).
   - **Shift mileage retired**: `shift_mileage` table/routes deleted; mileage is log-driven only (service/fuel logs bump `vehicles.mileage`); odometer fields auto-fill from `vehicles.mileage`.
   - **Fleet Portal visibility**: `GET /organizations/:id/vehicles/:vehicleId/service-records` plus read-only **Service history** and **Maintenance plan** cards on vehicle detail — every driver log is checkable.
+- Every new user-facing Fleet Portal feature must include an in-page User Guide. Workflow changes must update the relevant guide. See [Fleet Portal User Guides](../docs/fleet-portal-user-guides.md) for implementation and acceptance checks.
 - Sharing works on every plan: a sharee never needs a paid plan to hold or use a share. Downgrading the owner revokes shares above the new plan's caps (oldest kept) and blocks new ones while over the cap; vehicles are never revoked or hidden.
 - Backend authorization is authoritative. Hiding unavailable feature entry points in the mobile/web clients is a separate client requirement.
 

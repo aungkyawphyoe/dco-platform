@@ -13,7 +13,7 @@ import { SectionHeading } from "@dco/ui/components/section-heading";
 import { SkeletonTable } from "@dco/ui/components/skeleton";
 import { Button } from "@dco/ui/components/button";
 import { Input } from "@dco/ui/components/input";
-import { PageHeader } from "@dco/ui/components/page-header";
+import { FleetGuideHeader } from "@/components/guides/fleet-guide-header";
 import { Select } from "@dco/ui/components/select";
 import { apiDownload, apiGet, apiPatch, apiPost, apiPut, apiRequest } from "@/lib/api/client";
 import { parseApiError } from "@/lib/api/errors";
@@ -35,7 +35,7 @@ export default function IncidentsPage() {
   const org = useOrgId();
   const role = useOrgRole();
   if (!org || !role || !["org_admin", "org_manager", "org_mechanic"].includes(role)) {
-    return <PageHeader title="Incidents" description="Fleet staff access is required." />;
+    return <FleetGuideHeader guide="incidents" title="Incidents" description="Fleet staff access is required." />;
   }
   return <Suspense fallback={<SkeletonTable rows={3} cols={5} />}><Incidents key={org} org={org} manage={role !== "org_mechanic"} /></Suspense>;
 }
@@ -71,7 +71,7 @@ function Incidents({ org, manage }: { org: string; manage: boolean }) {
   const incident = detail.data;
 
   return <div className="flex flex-col gap-6">
-    <PageHeader title="Incidents" description="Review vehicle incidents and the work orders they generate."
+    <FleetGuideHeader guide="incidents" title="Incidents" description="Review vehicle incidents and the work orders they generate."
       actions={manage ? <Button onClick={() => setEditing("new")}>Report incident</Button> : undefined} />
     <Card>
       <SectionHeading title="Incident reports" count={page === 1 && list.data && !list.data.hasMore ? list.data.items.length : undefined} />

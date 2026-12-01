@@ -5,7 +5,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMembers, useVehicles } from "@/lib/api/hooks";
 import { apiGet, apiPost } from "@/lib/api/client";
 import { useOrgId, useOrgRole } from "@/lib/auth/session-context";
-import { PageHeader } from "@dco/ui/components/page-header";
+import { FleetGuideHeader } from "@/components/guides/fleet-guide-header";
 import { Card } from "@dco/ui/components/card";
 import { Button } from "@dco/ui/components/button";
 import { Badge } from "@dco/ui/components/badge";
@@ -92,7 +92,7 @@ export default function ReviewsPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader
+      <FleetGuideHeader guide="submissions"
         title="Submission review"
         meta={
           items.length

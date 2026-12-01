@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { PageHeader } from "@dco/ui/components/page-header";
+import { FleetGuideHeader } from "@/components/guides/fleet-guide-header";
 import { Card } from "@dco/ui/components/card";
 import { Badge } from "@dco/ui/components/badge";
 import { Button } from "@dco/ui/components/button";
@@ -70,7 +70,7 @@ export default function AssignmentsPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader
+      <FleetGuideHeader guide="assignments"
         title="Driver assignments"
         meta={active.length ? `${active.length} active` : undefined}
         description="Assign multiple vehicles to each driver, or share a vehicle between drivers"

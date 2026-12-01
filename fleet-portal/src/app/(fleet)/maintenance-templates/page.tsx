@@ -2,7 +2,7 @@
 
 import { useId, useState } from "react";
 import Link from "next/link";
-import { PageHeader } from "@dco/ui/components/page-header";
+import { FleetGuideHeader } from "@/components/guides/fleet-guide-header";
 import { Card } from "@dco/ui/components/card";
 import { Button } from "@dco/ui/components/button";
 import { Input } from "@dco/ui/components/input";
@@ -22,7 +22,7 @@ export default function MaintenanceCatalogPage() {
   const canManage = role === "org_admin" || role === "org_manager";
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title="Maintenance catalog" description="Services available when setting up vehicle reminders. Set due targets on each vehicle."
+      <FleetGuideHeader guide="maintenanceCatalog" title="Maintenance catalog" description="Services available when setting up vehicle reminders. Set due targets on each vehicle."
         actions={canManage && <Button onClick={() => setAdding(true)}>Add custom item</Button>} />
       <Card className="overflow-hidden">
         <SectionHeading title="Service items" count={catalog.data?.items.length}>

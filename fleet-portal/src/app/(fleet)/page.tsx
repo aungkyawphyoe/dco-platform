@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { money } from "@dco/ui/lib/format";
 import { useQuery } from "@tanstack/react-query";
-import { PageHeader } from "@dco/ui/components/page-header";
+import { FleetGuideHeader } from "@/components/guides/fleet-guide-header";
 import { Card } from "@dco/ui/components/card";
 import { EmptyState } from "@dco/ui/components/empty-state";
 import { Badge } from "@dco/ui/components/badge";
@@ -41,7 +41,7 @@ export default function DashboardPage() {
   const urgentVehicles = new Set(data?.items.filter(item => item.group === "urgent").map(item => item.vehicle_id)).size;
   return <div className="flex flex-col gap-6">
 
-    <PageHeader title="Fleet overview" description="Review operating costs and resolve today’s fleet priorities." meta={org?.organization?.name ?? "Your fleet"} />
+    <FleetGuideHeader guide="dashboard" title="Fleet overview" description="Review operating costs and resolve today’s fleet priorities." meta={org?.organization?.name ?? "Your fleet"} />
 
     {attention.isPending && <div aria-label="Loading fleet overview" className="space-y-3">
       <Skeleton className="h-28 w-full" />

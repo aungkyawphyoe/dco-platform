@@ -2,7 +2,7 @@
 
 import { useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { PageHeader } from "@dco/ui/components/page-header";
+import { FleetGuideHeader } from "@/components/guides/fleet-guide-header";
 import { Card } from "@dco/ui/components/card";
 import { Badge } from "@dco/ui/components/badge";
 import { Button } from "@dco/ui/components/button";
@@ -124,7 +124,7 @@ export default function VehiclesPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader
+      <FleetGuideHeader guide="vehicles"
         title="Vehicle inventory"
         meta={
           filtered.length === vehicles.length

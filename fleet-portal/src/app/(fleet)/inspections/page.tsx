@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Table, TableHead, TableHeadCell, TableBody, TableRow, TableCell } from "@dco/ui/components/table";
-import { PageHeader } from "@dco/ui/components/page-header";
+import { FleetGuideHeader } from "@/components/guides/fleet-guide-header";
 import { Card } from "@dco/ui/components/card";
 import { Badge } from "@dco/ui/components/badge";
 import { Button } from "@dco/ui/components/button";
@@ -71,7 +71,7 @@ export default function InspectionsPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader
+      <FleetGuideHeader guide="inspections"
         title="Inspections"
         meta={
           runs.length ? `${runs.length} runs logged, ${failedRuns} with failures` : undefined

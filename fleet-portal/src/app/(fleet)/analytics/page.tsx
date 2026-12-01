@@ -3,6 +3,7 @@
 import { money as formatMoney } from "@dco/ui/lib/format";
 import { EmptyState } from "@dco/ui/components/empty-state";
 import { Card } from "@dco/ui/components/card";
+import { FleetGuideButton } from "@/components/guides/fleet-guide-header";
 import { useState, useRef, useEffect, useId, ReactNode } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiGet, apiPut, apiRequest } from "@/lib/api/client";
@@ -419,13 +420,22 @@ function ScopedBars({
   );
 }
 
+function AnalyticsHeading({ title = "Fleet analytics" }: { title?: string }) {
+  return (
+    <div className={styles.guideHeading}>
+      <h1>{title}</h1>
+      <FleetGuideButton guide="analytics" title={title} />
+    </div>
+  );
+}
+
 export default function AnalyticsPage() {
   const role = useOrgRole(),
     org = useOrgId();
   if (!["org_admin", "org_manager"].includes(role ?? ""))
     return (
       <div className={styles.page}>
-        <h1>Analytics</h1>
+        <AnalyticsHeading title="Analytics" />
         <p>Fleet administrators and managers can access this report.</p>
       </div>
     );
@@ -540,7 +550,7 @@ function Analytics({ org, admin }: { org: string; admin: boolean }) {
   if (!settings.data?.currency)
     return (
       <div className={styles.page}>
-        <h1>Fleet analytics</h1>
+        <AnalyticsHeading />
         <p>
           A Fleet Admin must select the fleet currency in organization settings
           before comparing costs.
@@ -647,7 +657,7 @@ function Analytics({ org, admin }: { org: string; admin: boolean }) {
     <div className={styles.page}>
       <header className={styles.header}>
         <div>
-          <h1>Fleet analytics</h1>
+          <AnalyticsHeading />
           <p>
             Understand operating costs, compare vehicles, and inspect the
             records behind them.

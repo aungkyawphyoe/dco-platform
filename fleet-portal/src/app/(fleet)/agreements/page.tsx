@@ -11,7 +11,7 @@ import { EmptyState } from "@dco/ui/components/empty-state";
 import { SectionHeading } from "@dco/ui/components/section-heading";
 import { SkeletonTable } from "@dco/ui/components/skeleton";
 import { Input } from "@dco/ui/components/input";
-import { PageHeader } from "@dco/ui/components/page-header";
+import { FleetGuideHeader } from "@/components/guides/fleet-guide-header";
 import { Select } from "@dco/ui/components/select";
 import { apiDownload, apiGet, apiPost, apiPut } from "@/lib/api/client";
 import { useMembers, useVehicles } from "@/lib/api/hooks";
@@ -48,7 +48,7 @@ export default function AgreementsPage() {
   const orgId = useOrgId();
   const role = useOrgRole();
   if (!orgId || (role !== "org_admin" && role !== "org_manager")) {
-    return <PageHeader title="Agreements" description="Fleet admin or manager access is required." />;
+    return <FleetGuideHeader guide="agreements" title="Agreements" description="Fleet admin or manager access is required." />;
   }
   return <Agreements key={orgId} orgId={orgId} admin={role === "org_admin"} />;
 }
@@ -105,7 +105,7 @@ function Agreements({ orgId, admin }: { orgId: string; admin: boolean }) {
   };
 
   return <div className="flex flex-col gap-6">
-    <PageHeader title="Agreements" description="Track insurance policies and maintenance agreements." actions={
+    <FleetGuideHeader guide="agreements" title="Agreements" description="Track insurance policies and maintenance agreements." actions={
       <Button onClick={() => setMode("create")}>New agreement</Button>
     } />
     <Card>

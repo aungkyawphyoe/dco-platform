@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { PageHeader } from "@dco/ui/components/page-header";
+import { FleetGuideHeader } from "@/components/guides/fleet-guide-header";
 import { Card } from "@dco/ui/components/card";
 import { Button } from "@dco/ui/components/button";
 import { downloadReport } from "@/lib/api/hooks";
@@ -47,7 +47,7 @@ export default function ReportsPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader
+      <FleetGuideHeader guide="reports"
         title="Reports"
         meta={canExport ? `${reports.length} exports available` : undefined}
         description="CSV exports for inventory, cost analysis, and lemon flags"

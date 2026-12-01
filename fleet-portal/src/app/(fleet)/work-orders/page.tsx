@@ -5,7 +5,7 @@ import { useFleetCurrency, type Currency } from "@/lib/api/currency";
 import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { PageHeader } from "@dco/ui/components/page-header";
+import { FleetGuideHeader } from "@/components/guides/fleet-guide-header";
 import { Card } from "@dco/ui/components/card";
 import { Badge } from "@dco/ui/components/badge";
 import { Button } from "@dco/ui/components/button";
@@ -258,7 +258,7 @@ function WorkOrdersBoard() {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader
+      <FleetGuideHeader guide="workOrders"
         title="Work Orders"
         meta={
           orders.length === 0
