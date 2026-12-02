@@ -1,0 +1,13 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "CommonJS",
+    "moduleResolution": "node",
+    "rootDir": "../src",
+    "noEmit": false,
+    "incremental": false
+  },
+  "include": ["../src/content/docs/catalog.ts", "../src/content/docs/labels.ts"],
+  "exclude": []
+}

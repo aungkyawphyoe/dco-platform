@@ -229,19 +229,19 @@ export default [
         "rows": [
           [
             "Change the app language",
-            "Open  and select your preferred language."
+            "Open Settings → Localization and select your preferred language."
           ],
           [
             "Match the units on your receipts or dashboard",
-            "Open . Check the currency and distance unit before entering figures."
+            "Open Settings → Unit and Format. Check the currency and distance unit before entering figures."
           ],
           [
             "Change the screen theme",
-            "Open  and choose the display mode you find easiest to read."
+            "Open Settings → Appearance and choose the display mode you find easiest to read."
           ],
           [
             "Check how you sign in",
-            "Open  to see which sign-in methods are linked."
+            "Open Settings → Account connections to see which sign-in methods are linked."
           ],
           [
             "Check your vehicle allowance",

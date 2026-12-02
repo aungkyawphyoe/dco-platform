@@ -5,7 +5,7 @@ import { useEffect, useId, useRef, useState } from "react";
 
 type Entry = {
   title: string;
-  guide: string;
+  context: string;
   href: string;
   alternateTitle: string;
 };
@@ -25,7 +25,8 @@ export function GuideSearch({ entries, label, clearLabel, noResults }: {
   const id = useId();
   const term = normalize(query);
   const matches = term ? entries.filter(entry =>
-    normalize(`${entry.title} ${entry.guide} ${entry.alternateTitle}`).includes(term),
+    normalize(`${entry.title} ${entry.alternateTitle}`).includes(term) ||
+    (!entry.href.includes("#") && normalize(entry.context).includes(term)),
   ) : [];
 
   useEffect(() => {
@@ -63,7 +64,7 @@ export function GuideSearch({ entries, label, clearLabel, noResults }: {
           <li key={entry.href}>
             <Link href={entry.href} onClick={() => setQuery("")}>
               {entry.title}
-              <small>{entry.guide}</small>
+              <small>{entry.context}</small>
             </Link>
           </li>
         ))}</ul> : <p role="status">{noResults}</p>}

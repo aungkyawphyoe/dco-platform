@@ -309,8 +309,8 @@ export default [
           "Start on Dashboard to see this month’s operating costs. Open Analytics when you need to understand a change or compare vehicles.",
           "Choose Cost overview to see spending by category and over time. Open the underlying expense records where available to find what contributed to a total.",
           "Choose Efficiency to examine fuel and charging use. A gap in a monthly chart means the month lacks data. Choose Vehicle comparison to compare vehicles side by side.",
-          "To change which vehicles count as unusually costly, open . Choose Multiplier of fleet average for a limit relative to your fleet, or enter a fixed cost per kilometer in Myanmar kyat (MMK).",
-          "Click Save threshold and check the current threshold. Open  to download the list for investigation."
+          "To change which vehicles count as unusually costly, open Org Settings → Lemon threshold. Choose Multiplier of fleet average for a limit relative to your fleet, or enter a fixed cost per kilometer in Myanmar kyat (MMK).",
+          "Click Save threshold and check the current threshold. Open Reports → Lemon flags to download the list for investigation."
         ]
       },
       {

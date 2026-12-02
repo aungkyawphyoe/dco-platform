@@ -41,6 +41,10 @@ secrets/
 
 # Local media
 .DS_Store
+/user-manual/incoming/
+/user-manual/exports/
+/user-manual/drive-map.local.json
+/.venv/
 
 # Azure
 .azure/**/.env*

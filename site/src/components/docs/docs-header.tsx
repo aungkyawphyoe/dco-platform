@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { guides, articleHref } from "@/content/docs/catalog";
 import { docsLabels } from "@/content/docs/labels";
+import { getArticleSections } from "@/content/docs/sections";
 import type { Locale } from "@/i18n/locales";
 import type { Dictionary } from "@/i18n/types";
 import { LanguageToggle } from "@/components/layout/language-toggle";
@@ -15,12 +16,20 @@ export function DocsHeader({ locale, language, theme }: {
 }) {
   const labels = docsLabels[locale];
   const alternate = locale === "en" ? "my" : "en";
-  const entries = guides.flatMap(guide => guide.articles[locale].map(article => ({
-    title: article.title,
-    guide: guide.labels[locale].title,
-    href: articleHref(guide.slug, article.slug),
-    alternateTitle: guide.articles[alternate].find(item => item.slug === article.slug)?.title ?? "",
-  })));
+  const entries = guides.flatMap(guide => guide.articles[locale].flatMap(article => {
+    const href = articleHref(guide.slug, article.slug);
+    const translated = guide.articles[alternate].find(item => item.slug === article.slug);
+    const translatedSections = translated ? getArticleSections(translated, alternate) : [];
+    return [
+      { title: article.title, context: guide.labels[locale].title, href, alternateTitle: translated?.title ?? "" },
+      ...getArticleSections(article, locale).map(section => ({
+        title: section.title,
+        context: article.title,
+        href: `${href}#${section.id}`,
+        alternateTitle: translatedSections.find(item => item.id === section.id)?.title ?? "",
+      })),
+    ];
+  }));
   return (
     <header className="docs-header">
       <div className="docs-header-inner">

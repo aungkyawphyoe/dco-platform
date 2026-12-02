@@ -190,8 +190,8 @@ export default [
       {
         "kind": "table",
         "headers": [
-          "Your question",
-          "Where to look"
+          "သင့်မေးခွန်း",
+          "ကြည့်ရှုရန်နေရာ"
         ],
         "rows": [
           [
@@ -223,8 +223,8 @@ export default [
       {
         "kind": "table",
         "headers": [
-          "When you want to…",
-          "What to do"
+          "လုပ်ဆောင်လိုသည့်အရာ",
+          "လုပ်ဆောင်ရန်"
         ],
         "rows": [
           [
@@ -262,8 +262,8 @@ export default [
       {
         "kind": "table",
         "headers": [
-          "What you see",
-          "What to do"
+          "တွေ့ရသည့်အခြေအနေ",
+          "လုပ်ဆောင်ရန်"
         ],
         "rows": [
           [

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { articleHref, DOCS_IMPORTED_ON, getGuideNavigation, guides } from "@/content/docs/catalog";
 import { docsLabels } from "@/content/docs/labels";
+import { getArticleSections } from "@/content/docs/sections";
 import type { DocBlock } from "@/content/docs/types";
 import { getLocale } from "@/i18n/dictionary";
 import type { Locale } from "@/i18n/locales";
@@ -124,14 +125,7 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
   const labels = docsLabels[locale];
   const updatedOn = article.updatedOn ?? DOCS_IMPORTED_ON;
   const updatedDate = new Intl.DateTimeFormat(locale, { dateStyle: "long", timeZone: "UTC" }).format(new Date(updatedOn));
-  const outline = [{ id: "overview", title: labels.overview }];
-  for (const block of article.blocks) {
-    const entry = block.kind === "steps" ? { id: "steps", title: block.heading ?? labels.steps }
-      : block.kind === "table" ? { id: "reference", title: block.heading ?? labels.reference }
-      : block.kind === "screenshot" ? { id: "screenshot", title: labels.screenshot }
-      : null;
-    if (entry && !outline.some(link => link.id === entry.id)) outline.push(entry);
-  }
+  const outline = [{ id: "overview", title: labels.overview }, ...getArticleSections(article, locale)];
 
   return <div className="docs-article-layout">
     <aside className="docs-desktop-guides">

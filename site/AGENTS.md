@@ -16,3 +16,4 @@
 - Edit tutorials in `src/content/docs/`. Keep each guide's English and Burmese articles paired by slug and in the same order. The catalog uses that order for the sidebar and Previous and Next links.
 - When changing a tutorial, set its `updatedOn` field to the revision date in `YYYY-MM-DD` format.
 - Put new tutorial screenshots in `public/docs/` and provide localized captions. Use demo data or remove personal and vehicle identifiers before adding screenshots.
+- Generate client Word manuals from the site catalog. Follow the [export and Drive publishing instructions](../user-manual/README.md).

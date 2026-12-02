@@ -139,8 +139,8 @@ export default [
       {
         "kind": "steps",
         "items": [
-          "Open  to find a submitted checklist. Passed or Failed describes the inspection result at the time of the check.",
-          "Open  to follow a reported fault. Reported means the issue is logged, In progress means the fleet has started work, and Completed means the fleet has recorded completion.",
+          "Open Reports → Inspections to find a submitted checklist. Passed or Failed describes the inspection result at the time of the check.",
+          "Open Reports → Work orders to follow a reported fault. Reported means the issue is logged, In progress means the fleet has started work, and Completed means the fleet has recorded completion.",
           "If a completed repair develops the same fault again, check the vehicle plate and report your new observation with the current odometer reading."
         ]
       }

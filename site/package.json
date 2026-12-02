@@ -4,11 +4,13 @@
   "private": true,
   "scripts": {
     "dev": "next dev --turbopack",
-    "build": "next build",
+    "build": "node scripts/docs.mjs check && next build",
     "start": "next start",
     "lint": "eslint",
     "gen:api": "openapi-typescript ../architecture/openapi.yaml -o src/lib/api/schema.d.ts",
-    "gen:theme": "node ../tools/generate-theme.mjs"
+    "gen:theme": "node ../tools/generate-theme.mjs",
+    "docs:export": "node scripts/docs.mjs export",
+    "docs:publish": "node scripts/docs.mjs publish"
   },
   "dependencies": {
     "next": "15.5.23",

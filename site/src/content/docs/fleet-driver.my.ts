@@ -158,8 +158,8 @@ export default [
       {
         "kind": "table",
         "headers": [
-          "When you need…",
-          "Where to look and what it tells you"
+          "လိုအပ်သည့်အရာ",
+          "ကြည့်ရမည့်နေရာနှင့် သိနိုင်သည့်အချက်များ"
         ],
         "rows": [
           [
@@ -211,8 +211,8 @@ export default [
       {
         "kind": "table",
         "headers": [
-          "What you see",
-          "What to do"
+          "တွေ့ရသည့်အခြေအနေ",
+          "လုပ်ဆောင်ရန်"
         ],
         "rows": [
           [
