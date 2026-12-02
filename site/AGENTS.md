@@ -10,3 +10,9 @@
 - Find pages in `src/app/` and shared localized copy in `src/content/`. Check edited routes in English and Burmese.
 - Pricing loads through `src/lib/pricing.ts`. Keep the bundled `src/content/pricing-fallback.ts` aligned with the [pricing contract](../docs/pricing.md) when plan details change.
 - Keep marketing layout styles in `src/app/marketing-theme.css`. Update shared tokens through the [theme generator](../docs/theme/README.md). See the [deployment guide](../docs/deployment.md) for build-time public configuration.
+
+## Public user guides
+
+- Edit tutorials in `src/content/docs/`. Keep each guide's English and Burmese articles paired by slug and in the same order. The catalog uses that order for the sidebar and Previous and Next links.
+- When changing a tutorial, set its `updatedOn` field to the revision date in `YYYY-MM-DD` format.
+- Put new tutorial screenshots in `public/docs/` and provide localized captions. Use demo data or remove personal and vehicle identifiers before adding screenshots.

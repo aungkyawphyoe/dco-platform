@@ -2,8 +2,6 @@ import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { THEME_COOKIE, THEME_INIT_SCRIPT, themeClassFromCookie } from "@/lib/theme";
 import { getSiteCopy } from "@/i18n/dictionary";
-import { SiteNav } from "@/components/layout/site-nav";
-import { SiteFooter } from "@/components/layout/site-footer";
 import "./globals.css";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -37,9 +35,7 @@ export default async function RootLayout({
       >
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
         <a href="#main" className="skip-link">{d.nav.skip}</a>
-        <SiteNav locale={locale} labels={d.nav} language={d.language} theme={d.theme} />
-        <main id="main" tabIndex={-1} className="site-frame flex-1">{children}</main>
-        <SiteFooter labels={d.footer} navLabels={d.nav.links} />
+        {children}
       </body>
     </html>
   );

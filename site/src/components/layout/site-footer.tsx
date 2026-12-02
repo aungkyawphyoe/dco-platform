@@ -10,8 +10,8 @@ type SiteFooterProps = {
 
 export function SiteFooter({ labels, navLabels }: SiteFooterProps) {
   const groups = [
-    { title: labels.product, links: NAV_ITEMS.filter(item => item.key !== "faq").map(item => [item.href, navLabels[item.key]]) },
-    { title: labels.helpCenter, links: [["/faq", navLabels.faq], ["/demo", labels.requestDemo]] },
+    { title: labels.product, links: NAV_ITEMS.filter(item => item.key !== "faq" && item.key !== "docs").map(item => [item.href, navLabels[item.key]]) },
+    { title: labels.helpCenter, links: [["/docs", navLabels.docs], ["/faq", navLabels.faq], ["/demo", labels.requestDemo]] },
     { title: labels.legal, links: [["/privacy", labels.privacy], ["/terms", labels.terms], ["/account-deletion", labels.deleteAccount]] },
   ];
   return (

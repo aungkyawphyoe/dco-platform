@@ -33,6 +33,7 @@
   },
   "nav": {
     "links": {
+      "docs": "Docs",
       "personal": "Personal",
       "fleet": "Fleet",
       "pricing": "Pricing",
