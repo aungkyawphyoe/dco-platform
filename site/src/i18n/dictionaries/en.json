@@ -273,6 +273,7 @@
       "titleHighlight": "your vehicle",
       "subtitle": "Track fuel, charging, maintenance and expenses. Know exactly what your vehicle costs — your full history in one app that works offline.",
       "bullets": [
+        "Offline trip mileage log",
         "Fuel and charging logs",
         "Maintenance plans with reminders",
         "Expense tracking with receipts",
@@ -407,6 +408,7 @@
       "titleHighlight": "on your fleet",
       "subtitle": "Get full visibility into fuel, maintenance, work orders and costs across your entire operation — in one system your drivers already use on mobile.",
       "bullets": [
+        "Completed trips by driver and vehicle",
         "Vehicle inventory with CSV import",
         "Work orders and inspections",
         "Driver assignments and roles",
@@ -872,6 +874,10 @@
         "label": "Personal use",
         "items": [
           {
+            "q": "Can I log a trip without GPS or internet?",
+            "a": "Yes. Open Trip Log, confirm your odometer at the start and end, and choose Personal or Business. The app saves trips offline and syncs when it reconnects. Trip Log needs no location permission."
+          },
+          {
             "q": "Can I manage more than one vehicle on the same account?",
             "a": "Yes. How many depends on your plan — Free covers 1 vehicle, Lite 3, Standard 10 and Fleet/Pro unlimited. You switch the active vehicle in one tap."
           },
@@ -901,6 +907,10 @@
         "id": "fleet",
         "label": "Fleet management",
         "items": [
+          {
+            "q": "Can managers see completed driver trips?",
+            "a": "Yes. Fleet Admins and Managers can open Trips in the Fleet Portal and filter completed trips by vehicle, driver, purpose, billable status, and date. Drivers record their own trips using the odometer on an assigned vehicle."
+          },
           {
             "q": "Does AutoX work for companies?",
             "a": "Yes. Fleet management adds an organization workspace where managers handle vehicles, drivers, work orders, inspections, workshops and reports in the Fleet Portal. Drivers record fleet activity in the Driver app."

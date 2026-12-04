@@ -201,6 +201,30 @@ export default [
     "slug": "check-whether-a-saved-entry-reached-the-fleet"
   },
   {
+    "slug": "log-an-assigned-vehicle-trip",
+    "title": "Log an assigned vehicle trip",
+    "updatedOn": "2026-12-04",
+    "blocks": [
+      {
+        "kind": "paragraph",
+        "text": "Trip Log keeps your completed trip records for assigned vehicles. Your Fleet Admin and Manager can view a completed trip after it syncs."
+      },
+      {
+        "kind": "steps",
+        "items": [
+          "Open Trip Log on the dashboard and tap Start trip. Confirm the assigned vehicle.",
+          "Enter the destination, choose a purpose and billable status, and confirm the starting odometer. Tap Start trip.",
+          "Once parked at the end of the trip, open Trip Log, tap End trip, and confirm the ending odometer.",
+          "Check Trip history. If you missed the start, use Log past trip with the actual times and both readings."
+        ]
+      },
+      {
+        "kind": "note",
+        "text": "You can start and finish a trip offline. If a submission needs review, check Submission Review in the app for the Fleet Admin’s decision."
+      }
+    ]
+  },
+  {
     "title": "Troubleshooting",
     "blocks": [
       {
@@ -235,4 +259,5 @@ export default [
     ],
     "slug": "troubleshooting"
   }
+
 ] satisfies DocArticle[];

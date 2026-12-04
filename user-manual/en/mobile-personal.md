@@ -14,7 +14,8 @@ Use this guide to keep records for a vehicle you own. Have your email address an
 8. [Keep paperwork and part numbers with a vehicle](#keep-paperwork-and-part-numbers-with-a-vehicle)
 9. [Understand your running costs](#understand-your-running-costs)
 10. [Adjust your account and display preferences](#adjust-your-account-and-display-preferences)
-11. [Troubleshooting](#troubleshooting)
+11. [Log a trip](#log-a-trip)
+12. [Troubleshooting](#troubleshooting)
 
 **Guide symbols** · ℹ️ Note explains how the app works. ⚠️ Warning flags a possible loss of records or access.
 
@@ -123,6 +124,18 @@ Use **Documents** for paperwork you may need to show someone, such as an insuran
 | Check how you sign in | Open **Settings → Account connections** to see which sign-in methods are linked. |
 | Check your vehicle allowance | Open **Plans & subscriptions** and review your current plan before adding a vehicle. |
 | Keep a private reference | Open **Notes** and save a short reminder. Copy anything important elsewhere before replacing your phone. |
+
+## Log a trip
+
+Use Trip Log to keep a mileage history for an owned vehicle. AutoX calculates trip distance from the two odometer readings you confirm.
+
+1. On the dashboard, open Trip Log and tap Start trip.
+2. Confirm your vehicle. Enter a destination or route name, choose Personal or Business, and check the starting odometer on the vehicle.
+3. Tap Start trip. When you arrive and park, return to Trip Log and tap End trip.
+4. Confirm the ending odometer and tap End trip. Check the distance and sync status under Trip history.
+5. If you forgot to start, tap Log past trip and enter the actual times and both readings.
+
+You can save a trip without internet. Pending sync means the app has saved the trip on your phone. Trip Log uses odometer readings, so it needs no location permission.
 
 ## Troubleshooting
 

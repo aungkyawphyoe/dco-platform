@@ -17,3 +17,5 @@
 - When changing a tutorial, set its `updatedOn` field to the revision date in `YYYY-MM-DD` format.
 - Put new tutorial screenshots in `public/docs/` and provide localized captions. Use demo data or remove personal and vehicle identifiers before adding screenshots.
 - Generate client Word manuals from the site catalog. Follow the [export and Drive publishing instructions](../user-manual/README.md).
+
+- Trip Log tutorials cover completed manual odometer trips. Keep location capture, dispatch, and trip-linked spend out of launch copy until the corresponding feature is available.

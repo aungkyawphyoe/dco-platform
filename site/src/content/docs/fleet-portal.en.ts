@@ -347,6 +347,29 @@ export default [
     "slug": "set-up-warranty-coverage-and-check-transferred-vehicles"
   },
   {
+    "slug": "review-completed-trips",
+    "title": "Review completed trips",
+    "updatedOn": "2026-12-04",
+    "blocks": [
+      {
+        "kind": "paragraph",
+        "text": "Fleet Admins and Managers can see completed trips after the driver’s app syncs. Distance is the difference between the two confirmed odometer readings."
+      },
+      {
+        "kind": "steps",
+        "items": [
+          "Open Fleet and choose Trips.",
+          "Choose any vehicle, driver, purpose, billable status, or dates and select Apply filters. Before excludes the date you enter.",
+          "Read Distance for the trip mileage and the two readings. Use Previous and Next to browse results."
+        ]
+      },
+      {
+        "kind": "note",
+        "text": "Fleet Admins can check flagged trip submissions in Submission Review. The Trips list contains accepted trips."
+      }
+    ]
+  },
+  {
     "title": "Troubleshooting",
     "blocks": [
       {
@@ -381,4 +404,5 @@ export default [
     ],
     "slug": "troubleshooting"
   }
+
 ] satisfies DocArticle[];

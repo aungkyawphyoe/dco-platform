@@ -17,7 +17,8 @@ Use this guide to get a driver ready for their first shift, follow up on repairs
 9. [Build a maintenance plan for a vehicle](#build-a-maintenance-plan-for-a-vehicle)
 10. [Investigate high operating costs](#investigate-high-operating-costs)
 11. [Set up warranty coverage and check transferred vehicles](#set-up-warranty-coverage-and-check-transferred-vehicles)
-12. [Troubleshooting](#troubleshooting)
+12. [Review completed trips](#review-completed-trips)
+13. [Troubleshooting](#troubleshooting)
 
 **Guide symbols** · ⚠️ Warning marks an action that affects access or records. ℹ️ Note explains a system behavior.
 
@@ -150,6 +151,16 @@ A warranty template records the terms your organization uses when transferring a
 2. Open **Warranty Templates** and click **New template**. Give the terms a recognizable name. Enter the duration in years and the mileage limit in kilometers.
 3. Enter the covered categories, exclusions, and applicable workshop IDs. Separate multiple categories or IDs with commas. Click **Create** and check the limits on the saved template.
 4. After a showroom vehicle transfers to a buyer, open **Transferred**. Use this read-only log to check the transfer and its linked warranty.
+
+## Review completed trips
+
+Fleet Admins and Managers can see completed trips after the driver’s app syncs. Distance is the difference between the two confirmed odometer readings.
+
+1. Open Fleet and choose Trips.
+2. Choose any vehicle, driver, purpose, billable status, or dates and select Apply filters. Before excludes the date you enter.
+3. Read Distance for the trip mileage and the two readings. Use Previous and Next to browse results.
+
+Fleet Admins can check flagged trip submissions in Submission Review. The Trips list contains accepted trips.
 
 ## Troubleshooting
 
