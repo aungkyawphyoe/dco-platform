@@ -1,7 +1,7 @@
 import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { FastifyPluginAsync } from "fastify";
 import { z } from "zod";
-import { auditEvents, documents, maintenanceCatalog, ownershipMigrationReviews, planItems, serviceRecords, fuelLogs, expenses, parts, vehicleOwnershipPeriods, organizationMembers, organizationVehicles, organizations, partners, refreshTokens, transferredVehicles, users, vehicles, vehicleShares, vehicleShareInvitations, workshopMembers, driverAssignments, workOrders, inspections, mediaObjects } from "../db/schema.js";
+import { auditEvents, documents, maintenanceCatalog, ownershipMigrationReviews, planItems, serviceRecords, fuelLogs, expenses, parts, vehicleOwnershipPeriods, organizationMembers, organizationVehicles, organizations, partners, refreshTokens, transferredVehicles, trips, users, vehicles, vehicleShares, vehicleShareInvitations, workshopMembers, driverAssignments, workOrders, inspections, mediaObjects } from "../db/schema.js";
 import { hashPassword, newId, randomToken, sha256 } from "../lib/crypto.js";
 import { AppError } from "../lib/errors.js";
 import { emailTokens } from "../db/schema.js";
@@ -84,8 +84,11 @@ export const adminPlugin: FastifyPluginAsync = async (app) => {
     if (!organization) throw new AppError(404, "organization_not_found", "Organization not found");
     const [adminUser] = await app.db.select().from(users).where(eq(users.id, organization.adminUserId)).limit(1);
     const members = await app.db.select().from(organizationMembers).where(eq(organizationMembers.orgId, organizationId));
+    const [{ count: completedTripCount }] = await app.db.select({ count: sql<number>`count(*)::int` })
+      .from(trips).where(eq(trips.orgId, organizationId));
     return {
       ...publicOrganization(organization),
+      completed_trip_count: completedTripCount,
       admin_email: adminUser?.email ?? null,
       member_count: members.length,
     };

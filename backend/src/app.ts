@@ -1,3 +1,4 @@
+import { fleetTripsPlugin } from "./modules/fleet-trips.js";
 import { currencyPlugin } from './modules/currency.js';
 import { currencyDatabaseError } from './lib/operational-currency.js';
 import { billingRequest } from "./lib/subscription-access.js";
@@ -143,6 +144,7 @@ export async function buildApp(deps: { env: Env; db: Db; mailer: Mailer; media: 
       await v1.register(fleetAgreementsPlugin);
       await v1.register(fleetIncidentsPlugin);
       await v1.register(fleetVehicleHistoryPlugin);
+      await v1.register(fleetTripsPlugin);
       await v1.register(adminPlugin);
     },
     { prefix: "/v1" },

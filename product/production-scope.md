@@ -26,6 +26,10 @@ The approved target is [Personal / Driver mobile realignment](frd/mobile-persona
 
 Assignment foundations now permit multiple vehicles per Driver and multiple Drivers per vehicle, with one active link per pair. The remaining delivery phases are tracked in the approved plan.
 
+## Trips and planned Fleet Routes
+
+The [Trips FRD](frd/trips.md) specifies offline odometer-based trip logging for Personal owners and assigned Fleet drivers. An accepted trip completion would add a mileage source and use the existing maintenance reminder workflow. The initial local implementation includes manual logging on all Personal plans and author-only Fleet driver trip details. Fleet Admins and Managers can review the completed trip ledger. Production rollout is pending. The [Fleet Routes FRD](frd/fleet-routes.md) follows the manual log with fleet dispatch and route reporting. A separate GPS pilot requires approval of location access and retention. See the [technical design](../architecture/trips-and-routes.md) for delivery and verification.
+
 ---
 
 ## Relationship to MVP
@@ -35,7 +39,7 @@ Everything in MVP scope shipped and remains in the product, with **one replaceme
 - Domain rules (plate/VIN uniqueness, archive-not-delete, mileage monotonic, fuel type enum) — see `architecture/data-model.md`.
 - Offline-first + sync outbox for server-backed entities.
 - Light and dark themes (default: system) on mobile, web admin, and fleet portal; ASCII Garage tokens — see `docs/design-system.md`.
-- Autozis deferred modules stay out (trips, insurance policies, OCR, assistant/PDF export, admin routes). Fuel-efficiency KPIs ship only in the Stats module (`product/frd/stats.md`).
+- Insurance policies, OCR, assistant/PDF export, and Autozis admin routes remain deferred. Trip logging follows the planned scope above. Fuel-efficiency KPIs ship only in the Stats module (`product/frd/stats.md`).
 
 ---
 

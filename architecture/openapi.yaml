@@ -51,6 +51,90 @@ tags:
 security:
   - bearerAuth: []
 paths:
+  /vehicles/{vehicleId}/trips:
+    parameters:
+      - in: path
+        name: vehicleId
+        required: true
+        schema: { type: string, format: uuid }
+    post:
+      summary: Record an already completed odometer trip
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TripCompletion' }
+      responses:
+        '201':
+          description: Recorded trip
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TripRecord' }
+        '409':
+          description: Trip overlaps an accepted record or the trip ID is already in use
+  /organizations/{organizationId}/records/vehicles/{vehicleId}/trips:
+    parameters:
+      - in: path
+        name: vehicleId
+        required: true
+        schema: { type: string, format: uuid }
+      - in: path
+        name: organizationId
+        required: true
+        schema: { type: string, format: uuid }
+    post:
+      summary: Record an already completed odometer trip
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TripCompletion' }
+      responses:
+        '201':
+          description: Recorded trip
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TripRecord' }
+        '409':
+          description: Trip overlaps an accepted record or the trip ID is already in use
+  /organizations/{id}/trips:
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      tags: [Fleet]
+      summary: List completed trips as a Fleet Admin or Manager
+      parameters:
+        - { in: query, name: page, schema: { type: integer, minimum: 1, default: 1 } }
+        - { in: query, name: vehicle_id, schema: { type: string, format: uuid } }
+        - { in: query, name: driver_id, schema: { type: string, format: uuid } }
+        - { in: query, name: purpose, schema: { type: string, enum: [delivery, client_visit, inter_branch, other] } }
+        - { in: query, name: billable, schema: { type: string, enum: ['true', 'false', unset] } }
+        - { in: query, name: from, schema: { type: string, format: date } }
+        - { in: query, name: before, schema: { type: string, format: date }, description: Exclusive end date }
+      responses:
+        '200':
+          description: Completed trips for the organization
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, has_more, timezone]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      allOf:
+                        - { $ref: '#/components/schemas/TripRecord' }
+                        - type: object
+                          required: [driver_name, vehicle_name]
+                          properties:
+                            driver_name: { type: string, nullable: true }
+                            vehicle_name: { type: string, nullable: true }
+                  has_more: { type: boolean }
+                  timezone: { type: string }
   /me/currency:
     get:
       tags: [Me]
@@ -6094,6 +6178,28 @@ components:
           schema:
             $ref: '#/components/schemas/ErrorBody'
   schemas:
+    TripCompletion:
+      type: object
+      required: [id, destination, purpose, started_at, ended_at, start_odometer, end_odometer, odometer_unit]
+      properties:
+        id: { type: string, format: uuid }
+        destination: { type: string, maxLength: 200 }
+        purpose: { type: string, enum: [personal, business, delivery, client_visit, inter_branch, other] }
+        billable: { type: boolean, nullable: true }
+        started_at: { type: string, format: date-time }
+        ended_at: { type: string, format: date-time }
+        start_odometer: { type: number, minimum: 0 }
+        end_odometer: { type: number, minimum: 0 }
+        odometer_unit: { type: string, enum: [mi, km] }
+    TripRecord:
+      allOf:
+        - { $ref: '#/components/schemas/TripCompletion' }
+        - type: object
+          required: [vehicle_id, created_by, revision, billable]
+          properties:
+            vehicle_id: { type: string, format: uuid }
+            created_by: { type: string, format: uuid }
+            revision: { type: integer, minimum: 1 }
     VehicleHistoryEntry:
       oneOf:
         - type: object
@@ -6456,7 +6562,7 @@ components:
       required: [operation_id, entity_type, entity_id, vehicle_id, op, expected_revision, payload]
       properties:
         operation_id: { type: string, format: uuid }
-        entity_type: { type: string, enum: [service_record, fuel_log, expense, document, part] }
+        entity_type: { type: string, enum: [service_record, fuel_log, expense, document, part, trip] }
         entity_id: { type: string, format: uuid }
         vehicle_id: { type: string, format: uuid }
         op: { type: string, enum: [upsert, delete] }
@@ -7679,7 +7785,7 @@ components:
       properties:
         entity_type:
           type: string
-          enum: [vehicle, plan_item, service_record, document, expense, notification, media, part, fuel_type, fuel_log]
+          enum: [vehicle, plan_item, service_record, document, expense, notification, media, part, fuel_type, fuel_log, trip]
         entity_id:
           type: string
           format: uuid
@@ -7874,6 +7980,9 @@ components:
         - type: object
           required: [member_count]
           properties:
+            completed_trip_count:
+              type: integer
+              minimum: 0
             member_count:
               type: integer
     AdminOrganizationWrite:

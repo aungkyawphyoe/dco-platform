@@ -1,10 +1,11 @@
+import { publicTrip } from "../lib/trips.js";
 import { currentRecord } from "../lib/record-ownership.js";
 import { isDeepStrictEqual } from "node:util";
 import { createHash } from "node:crypto";
 import { and, eq, gt, inArray, sql } from "drizzle-orm";
 import type { FastifyPluginAsync } from "fastify";
 import { z } from "zod";
-import { documents, driverAssignments, expenses, fuelLogs, fuelTypes, organizationChanges, organizationReviews, organizationVehicles, parts, planItems, serviceRecords, vehicles } from "../db/schema.js";
+import { documents, driverAssignments, expenses, fuelLogs, fuelTypes, organizationChanges, organizationReviews, organizationVehicles, parts, planItems, serviceRecords, vehicles, trips } from "../db/schema.js";
 import { AppError } from "../lib/errors.js";
 import { publicVehicle } from "../lib/serialize.js";
 import { loadService, publicDoc, publicExpense, publicFuelLog, publicPart, publicPlan } from "../lib/serialize-records.js";
@@ -14,16 +15,20 @@ import type { Db } from "../db/client.js";
 
 const uuid = z.string().uuid();
 const operationSchema = z.object({
-  operation_id: uuid, entity_type: z.enum(["service_record", "expense", "fuel_log", "document", "part"]),
+  operation_id: uuid, entity_type: z.enum(["service_record", "expense", "fuel_log", "document", "part", "trip"]),
   entity_id: uuid, vehicle_id: uuid, op: z.enum(["upsert", "delete"]),
   expected_revision: z.number().int().positive().nullable(), payload: z.record(z.unknown()),
 });
 type Operation = z.infer<typeof operationSchema>;
-const resources = { service_record: "service-records", expense: "expenses", fuel_log: "fuel-logs", document: "documents", part: "parts" };
-const tables = { vehicle: vehicles, plan_item: planItems, service_record: serviceRecords, expense: expenses, fuel_log: fuelLogs, document: documents, part: parts };
+const resources = { service_record: "service-records", expense: "expenses", fuel_log: "fuel-logs", document: "documents", part: "parts", trip: "trips" };
+const tables = { vehicle: vehicles, plan_item: planItems, service_record: serviceRecords, expense: expenses, fuel_log: fuelLogs, document: documents, part: parts, trip: trips };
 type Kind = keyof typeof tables;
 
 async function serialize(db: Db, kind: Kind, id: string): Promise<Record<string, unknown> | null> {
+  if (kind === "trip") {
+    const [row] = await db.select().from(trips).where(and(eq(trips.id, id), currentRecord(trips)));
+    return row ? publicTrip(row) : null;
+  }
   if (kind === "service_record") return loadService(db, id);
   if (kind === "expense") return publicExpense(db, id);
   if (kind === "vehicle") { const [row] = await db.select().from(vehicles).where(eq(vehicles.id, id)); return row ? publicVehicle(row) : null; }
@@ -64,10 +69,14 @@ export const organizationSyncPlugin: FastifyPluginAsync = async (app) => {
     let next = Number(max);
     const append = async (kind: Kind, id: string, vehicleId: string) => {
       const payload = await serialize(app.db, kind, id);
+      if (kind === "trip" && payload?.created_by !== userId) return;
       changes.push({ entity_type: kind, entity_id: id, op: payload ? "upsert" : "delete", payload: payload ?? { id, vehicle_id: vehicleId }, server_ts: new Date().toISOString() });
     };
     if (bootstrap && vehicleIds.length) {
       for (const vehicleId of vehicleIds) await append("vehicle", vehicleId, vehicleId);
+      const ownTrips = await app.db.select({ id: trips.id, vehicleId: trips.vehicleId }).from(trips)
+        .where(and(eq(trips.orgId, orgId), eq(trips.createdBy, userId), inArray(trips.vehicleId, vehicleIds), currentRecord(trips)));
+      for (const trip of ownTrips) await append("trip", trip.id, trip.vehicleId);
       for (const kind of ["plan_item", "service_record", "expense", "fuel_log", "document", "part"] as const) {
         const table = tables[kind];
         const rows = await app.db.select({ id: table.id, vehicleId: table.vehicleId }).from(table).where(and(inArray(table.vehicleId, vehicleIds), currentRecord(table)));
@@ -131,12 +140,15 @@ export const organizationSyncPlugin: FastifyPluginAsync = async (app) => {
       if (existing && author !== userId) {
         results.push({ entity_id: operation.entity_id, operation_id: operation.operation_id, status: "rejected", error: { error: { code: "insufficient_permission", message: "Can only change own records" } } }); continue;
       }
+      if (operation.entity_type === "trip" && (operation.op !== "upsert" || operation.expected_revision !== null)) {
+        results.push({ entity_id: operation.entity_id, operation_id: operation.operation_id, status: "rejected", error: { error: { code: "unsupported", message: "Trip operations record a completed trip" } } }); continue;
+      }
       const response = await apply(orgId, request.headers.authorization!, operation);
       if (response.statusCode < 300) {
         results.push({ entity_id: operation.entity_id, operation_id: operation.operation_id, status: "applied" }); continue;
       }
       const error = response.json();
-      if (["not_assigned_to_vehicle", "admin_corrected", "revision_conflict", "invalid_plan_item"].includes(error.error?.code)) {
+      if (["not_assigned_to_vehicle", "admin_corrected", "revision_conflict", "invalid_plan_item", "trip_overlap"].includes(error.error?.code)) {
         const inserted = await app.db.insert(organizationReviews).values({ id: operation.operation_id, orgId, userId, vehicleId: operation.vehicle_id, operation, reason: error.error.code }).onConflictDoNothing().returning();
         if (!inserted.length) {
           const [prior] = await app.db.select().from(organizationReviews).where(eq(organizationReviews.id, operation.operation_id));

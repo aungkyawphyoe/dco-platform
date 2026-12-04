@@ -4,7 +4,7 @@ import type { FastifyPluginAsync } from "fastify";
 import { z } from "zod";
 import { currentRecord } from "../lib/record-ownership.js";
 import { getVehicleAccessLevel } from "./vehicle-shares.js";
-import { changeLog, planItems, serviceRecords, parts, fuelLogs, documents, expenses, mediaObjects, transferredVehicles } from "../db/schema.js";
+import { changeLog, planItems, serviceRecords, parts, fuelLogs, documents, expenses, mediaObjects, transferredVehicles, trips } from "../db/schema.js";
 import { assertPersonalGarageAllowed } from "../lib/personal-garage.js";
 import { AppError } from "../lib/errors.js";
 import { requireOwner } from "./auth.js";
@@ -21,6 +21,7 @@ const opSchema = z.object({
     "part",
     "fuel_type",
     "fuel_log",
+    "trip",
   ]),
   entity_id: z.string().uuid(),
   op: z.enum(["upsert", "archive", "delete"]),
@@ -94,6 +95,11 @@ export const syncPlugin: FastifyPluginAsync = async (app) => {
         // Standalone media is not vehicle history.
         visible = visible && Boolean(record);
         if (record?.vehicleId) visible = visible && Boolean(await getVehicleAccessLevel(app.db, request.authUser!.sub, record.vehicleId));
+      }
+      if (row.entityType === "trip") {
+        const [trip] = await app.db.select({ id: trips.id }).from(trips).where(and(eq(trips.id, row.entityId),
+          eq(trips.createdBy, request.authUser!.sub), isNull(trips.orgId), currentRecord(trips)));
+        visible = visible && Boolean(trip);
       }
       let responsePayload = payload;
       if (visible && row.entityType === "vehicle" && row.op !== "delete") {
@@ -191,6 +197,9 @@ async function applyOp(app: FastifyInstance, auth: string, op: Op): Promise<"app
   }
   if (op.entity_type === "fuel_log" && op.op === "upsert") {
     return upsert(`/fuel-logs/${op.entity_id}`, `/vehicles/${vehicleId}/fuel-logs`);
+  }
+  if (op.entity_type === "trip" && op.op === "upsert") {
+    return finish(await call("POST", `/vehicles/${vehicleId}/trips`, payload));
   }
   if (op.entity_type === "notification" && op.op === "upsert") {
     return finish(await call("PATCH", `/notifications/${op.entity_id}`, op.payload));

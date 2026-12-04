@@ -61,6 +61,10 @@ Dashboard consumes Garage, Maintenance, Expenses, and Documents. Navigation: `do
 
 ## Next implementation
 
+### Trips and Fleet Routes
+
+[Trips](trips.md) defines the shared Personal and Fleet Trip Log and the optional GPS pilot. [Fleet Routes](fleet-routes.md) defines fleet templates, dispatch, offline stops, and route costs. Manual logging is implemented locally. The GPS pilot and Fleet Routes are planned. See the [technical design](../../architecture/trips-and-routes.md) for record ownership and delivery stages.
+
 ### Currency selection — 29 October 2026
 
 [Currency Selection — Phase One](multi-currency.md) records the agreed USD/MMK/THB/CNY selection, lock lifecycle, historical currency preservation, totals, and offline conflict rules. **Implementation started; backend currency settings and write enforcement implemented locally; client integration pending.** It replaces operational currency-as-display-preference behavior when implemented; subscription pricing remains separate. See the [implementation plan](../../docs/multi-currency-implementation-plan.md) for sequencing, verification, and rollout.
@@ -75,7 +79,7 @@ MVP core functionality is shipped. Fleet backend (organizations, inventory, warr
 
 **Phase 3 (Year 2):** Workshop Portal (`fleet-management.md`) — the last missing Fleet surface; workshop accounts and the `dco-workshop` audience already exist on the API.
 
-Do not pull Autozis modules (trips, insurance policies, OCR, assistant, PDF) into these FRDs. Fuel *efficiency* KPIs belong only in [stats.md](stats.md) — never on Dashboard, Garage, or the Fuel module itself.
+Insurance policies, OCR, assistant, and PDF remain deferred. Fuel efficiency KPIs belong in [Stats](stats.md).
 
 ---
 

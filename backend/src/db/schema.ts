@@ -233,6 +233,23 @@ export const vehicleOwnershipPeriods = pgTable("vehicle_ownership_periods", {
   principal: check("ownership_period_principal", sql`(${table.userId} IS NULL) <> (${table.orgId} IS NULL)`),
 }));
 
+export const trips = pgTable("trips", {
+  id: uuid("id").primaryKey(),
+  vehicleId: uuid("vehicle_id").notNull().references(() => vehicles.id),
+  ownershipPeriodId: uuid("ownership_period_id").notNull().references(() => vehicleOwnershipPeriods.id),
+  orgId: uuid("org_id").references(() => organizations.id),
+  createdBy: uuid("created_by").notNull().references(() => users.id),
+  destination: text("destination").notNull(),
+  purpose: text("purpose").notNull(),
+  billable: boolean("billable"),
+  startedAt: timestamp("started_at", { withTimezone: true }).notNull(),
+  endedAt: timestamp("ended_at", { withTimezone: true }).notNull(),
+  startOdometer: numeric("start_odometer", { precision: 12, scale: 1 }).notNull(),
+  endOdometer: numeric("end_odometer", { precision: 12, scale: 1 }).notNull(),
+  odometerUnit: mileageUnitEnum("odometer_unit").notNull(),
+  revision: integer("revision").notNull().default(1),
+});
+
 export const ownershipMigrationReviews = pgTable("ownership_migration_reviews", {
   entityType: text("entity_type").notNull(),
   entityId: uuid("entity_id").notNull(),

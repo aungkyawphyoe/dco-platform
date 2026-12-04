@@ -35,6 +35,10 @@ Phase 1 is the contract in `product/mvp-scope.md`. Do not pull v1.1 modules (fue
 - Cloud backup beyond the core sync engine
 - Receipt OCR / auto-fill from camera
 
+## Planned Trips and Fleet Routes
+
+[Trips](../product/frd/trips.md) starts with offline odometer logging on Personal and Fleet mobile accounts and a Fleet Portal trip list. An optional GPS pilot runs separately. [Fleet Routes](../product/frd/fleet-routes.md) follows with reusable plans, offline stop progress, and route reporting.
+
 ---
 
 ## Phase 2 — Growth

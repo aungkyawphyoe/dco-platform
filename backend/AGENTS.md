@@ -12,3 +12,5 @@
 - Change `src/db/schema.ts` and add numbered SQL under `drizzle/` when updating the database. Register the SQL in `src/db/migrate.ts` and verify it can run again on an existing database.
 - Update [OpenAPI](../architecture/openapi.yaml) when an HTTP contract changes. Regenerate types in affected web apps with `npm run gen:api`.
 - Follow the [database boundary](../docs/security-database-boundary.md) and [deployment runbook](../docs/azure-deploy.md) for production migrations. Apply them with the migration role before rollout.
+
+- Trip completions use the shared record transaction and sync outboxes. Keep trip changes author-scoped for mobile and enforce ownership-period access. See the [Trips design](../architecture/trips-and-routes.md).
