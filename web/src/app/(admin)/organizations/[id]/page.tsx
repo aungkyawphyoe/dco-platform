@@ -283,6 +283,9 @@ export default function OrganizationDetailPage({
                   { label: "Plan", value: organization.plan },
                   { label: "Org Admin", value: organization.admin_email ?? "—" },
                   { label: "Members", value: organization.member_count, mono: true },
+                  ...(organization.completed_trip_count == null ? [] : [{
+                    label: "Completed trips", value: organization.completed_trip_count, mono: true,
+                  }]),
                   {
                     label: "Created",
                     value: dateFormat.format(new Date(organization.created_at)),

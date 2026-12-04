@@ -4,6 +4,166 @@
  */
 
 export interface paths {
+    "/vehicles/{vehicleId}/trips": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vehicleId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record an already completed odometer trip */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    vehicleId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["TripCompletion"];
+                };
+            };
+            responses: {
+                /** @description Recorded trip */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TripRecord"];
+                    };
+                };
+                /** @description Trip overlaps an accepted record or the trip ID is already in use */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/organizations/{organizationId}/records/vehicles/{vehicleId}/trips": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vehicleId: string;
+                organizationId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record an already completed odometer trip */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    vehicleId: string;
+                    organizationId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["TripCompletion"];
+                };
+            };
+            responses: {
+                /** @description Recorded trip */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TripRecord"];
+                    };
+                };
+                /** @description Trip overlaps an accepted record or the trip ID is already in use */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/organizations/{id}/trips": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** List completed trips as a Fleet Admin or Manager */
+        get: {
+            parameters: {
+                query?: {
+                    page?: number;
+                    vehicle_id?: string;
+                    driver_id?: string;
+                    purpose?: "delivery" | "client_visit" | "inter_branch" | "other";
+                    billable?: "true" | "false" | "unset";
+                    from?: string;
+                    /** @description Exclusive end date */
+                    before?: string;
+                };
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Completed trips for the organization */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            items: (components["schemas"]["TripRecord"] & {
+                                driver_name: string | null;
+                                vehicle_name: string | null;
+                            })[];
+                            has_more: boolean;
+                            timezone: string;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me/currency": {
         parameters: {
             query?: never;
@@ -11929,6 +12089,29 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        TripCompletion: {
+            /** Format: uuid */
+            id: string;
+            destination: string;
+            /** @enum {string} */
+            purpose: "personal" | "business" | "delivery" | "client_visit" | "inter_branch" | "other";
+            billable?: boolean | null;
+            /** Format: date-time */
+            started_at: string;
+            /** Format: date-time */
+            ended_at: string;
+            start_odometer: number;
+            end_odometer: number;
+            /** @enum {string} */
+            odometer_unit: "mi" | "km";
+        };
+        TripRecord: components["schemas"]["TripCompletion"] & {
+            /** Format: uuid */
+            vehicle_id: string;
+            /** Format: uuid */
+            created_by: string;
+            revision: number;
+        };
         FleetIncident: {
             /** Format: uuid */
             id: string;
@@ -12141,7 +12324,7 @@ export interface components {
             /** Format: uuid */
             operation_id: string;
             /** @enum {string} */
-            entity_type: "service_record" | "fuel_log" | "expense" | "document" | "part";
+            entity_type: "service_record" | "fuel_log" | "expense" | "document" | "part" | "trip";
             /** Format: uuid */
             entity_id: string;
             /** Format: uuid */
@@ -12897,7 +13080,7 @@ export interface components {
         };
         SyncOperation: {
             /** @enum {string} */
-            entity_type: "vehicle" | "plan_item" | "service_record" | "document" | "expense" | "notification" | "media" | "part" | "fuel_type" | "fuel_log";
+            entity_type: "vehicle" | "plan_item" | "service_record" | "document" | "expense" | "notification" | "media" | "part" | "fuel_type" | "fuel_log" | "trip";
             /** Format: uuid */
             entity_id: string;
             /** @enum {string} */
@@ -13008,6 +13191,7 @@ export interface components {
             updated_at: string;
         };
         AdminOrganizationDetail: components["schemas"]["AdminOrganization"] & {
+            completed_trip_count?: number;
             member_count: number;
         };
         AdminOrganizationWrite: {
