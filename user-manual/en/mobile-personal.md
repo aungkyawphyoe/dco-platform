@@ -137,6 +137,10 @@ Use Trip Log to keep a mileage history for an owned vehicle. AutoX calculates tr
 
 You can save a trip without internet. Pending sync means the app has saved the trip on your phone. Trip Log uses odometer readings, so it needs no location permission.
 
+1. After a trip syncs, open its history row to edit it or void it with a reason. Voiding frees its expense links and preserves the vehicle's highest accepted odometer.
+2. Open Linked expenses on a trip to choose its fuel, charge, toll, or parking records. To link a new expense, open its form from the active trip and leave Link this record to the trip selected.
+3. When the GPS pilot is available, turn on Record GPS path on the start form and grant location access. Finish normally even if recording is interrupted. Open the completed trip to check its GPS distance or remove the path.
+
 ## Troubleshooting
 
 | What you see | What to do |

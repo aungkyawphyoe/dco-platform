@@ -107,6 +107,10 @@ Trip Log keeps your completed trip records for assigned vehicles. Your Fleet Adm
 
 You can start and finish a trip offline. If a submission needs review, check Submission Review in the app for the Fleet Admin’s decision.
 
+1. Open a trip in history to link its fuel, charging, toll, or parking records. A revision that conflicts with a Fleet Admin correction can go to Submission Review.
+2. For a dispatched trip, open Routes while connected and check your assigned vehicle and stop list. Complete the pre-trip inspection while online. Select Start trip from the route card.
+3. Mark each stop Arrived, Completed, or Skipped. Enter a reason for a skipped stop. End the trip and select Finish route when the stop list is finished. For a handoff, finish and sync your trip before the manager assigns the next driver.
+
 ## Troubleshooting
 
 | What you see | What to do |

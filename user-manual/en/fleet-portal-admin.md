@@ -162,6 +162,11 @@ Fleet Admins and Managers can see completed trips after the driver’s app syncs
 
 Fleet Admins can check flagged trip submissions in Submission Review. The Trips list contains accepted trips.
 
+1. Select a destination in Trips to review the linked transactions. Fleet Admins can save an audited correction or void a trip with a reason.
+2. Open Fleet → Routes to create a template. Enter the stops in order and set the expected distance. Choose Publish, select a vehicle and its assigned driver, and enter the start time.
+3. Open View run to check stops, variance alerts, and linked spend. Estimated operating cost appears when energy measurements cover the recorded distance. Use the Fleet route cost report for weighted rates across completed runs.
+4. To hand off a started run, wait for the outgoing driver's trip to sync, choose the next assigned driver, and select Hand off. Review conflicting offline submissions in the run details.
+
 ## Troubleshooting
 
 | What you see | What to do |

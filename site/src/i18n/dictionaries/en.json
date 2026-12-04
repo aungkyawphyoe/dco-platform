@@ -408,7 +408,7 @@
       "titleHighlight": "on your fleet",
       "subtitle": "Get full visibility into fuel, maintenance, work orders and costs across your entire operation — in one system your drivers already use on mobile.",
       "bullets": [
-        "Completed trips by driver and vehicle",
+        "Route dispatch and offline stop tracking",
         "Vehicle inventory with CSV import",
         "Work orders and inspections",
         "Driver assignments and roles",
@@ -874,6 +874,10 @@
         "label": "Personal use",
         "items": [
           {
+            "q": "Can I improve or remove a trip after it syncs?",
+            "a": "Yes. Open the history row to revise it, link fuel, charging, toll, or parking records, or void it with a reason. The vehicle keeps its highest accepted odometer. GPS recording needs your permission and is available when the pilot is enabled."
+          },
+          {
             "q": "Can I log a trip without GPS or internet?",
             "a": "Yes. Open Trip Log, confirm your odometer at the start and end, and choose Personal or Business. The app saves trips offline and syncs when it reconnects. Trip Log needs no location permission."
           },
@@ -907,6 +911,10 @@
         "id": "fleet",
         "label": "Fleet management",
         "items": [
+          {
+            "q": "Can drivers follow a route offline?",
+            "a": "Yes. Fleet staff publish a route template to a vehicle and driver. The driver downloads the assignment in Routes, then can record stops and odometer readings offline. When the phone reconnects, AutoX sends the changes to the Fleet Portal."
+          },
           {
             "q": "Can managers see completed driver trips?",
             "a": "Yes. Fleet Admins and Managers can open Trips in the Fleet Portal and filter completed trips by vehicle, driver, purpose, billable status, and date. Drivers record their own trips using the odometer on an assigned vehicle."
