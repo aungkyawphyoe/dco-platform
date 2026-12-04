@@ -27,6 +27,9 @@ interface Review {
 const resources: Record<string, string> = { expense: "expenses", service_record: "service-records", fuel_log: "fuel-logs", document: "documents", part: "parts" };
 
 const labels: Record<string, string> = {
+  destination: "Destination", purpose: "Purpose", billable: "Billable",
+  started_at: "Started", ended_at: "Ended", start_odometer: "Starting odometer",
+  end_odometer: "Ending odometer", odometer_unit: "Distance unit",
   currency: "Original currency",
   name: "Name", category: "Category", amount: "Amount", cost: "Cost", total_cost: "Total cost",
   incurred_on: "Date", serviced_on: "Service date", logged_on: "Fuel date", odometer: "Odometer",
@@ -60,6 +63,10 @@ export default function ReviewsPage() {
   async function inspect(review: Review) {
     setBusy(review.id); setError(null);
     try {
+      if (review.operation.entity_type === "trip") {
+        setComparison({ id: review.id, record: null });
+        return;
+      }
       const records = await apiGet<{ items: Record<string, unknown>[] }>(`/organizations/${orgId}/records/vehicles/${review.vehicle_id}/${resources[review.operation.entity_type]}`);
       setComparison({ id: review.id, record: records.items.find(row => row.id === review.operation.entity_id) ?? null });
     } catch (err) { setError(err instanceof Error ? err.message : "Unable to load current record"); }
@@ -73,6 +80,7 @@ export default function ReviewsPage() {
         ...(decision === "accept" ? { expected_revision: comparison?.record?.revision ?? null } : {}) });
       setComparison(null);
       await client.invalidateQueries({ queryKey: ["reviews", orgId] });
+      await client.invalidateQueries({ queryKey: ["fleet", "trips", orgId] });
       await client.invalidateQueries({ queryKey: ["fleet", "currency", orgId] });
     } catch (err) { setError(err instanceof Error ? err.message : "Unable to save decision"); }
     finally { setBusy(null); }

@@ -82,6 +82,15 @@ const guides = {
     ],
     note: "Fleet Admins and Managers manage the board. Mechanics see orders assigned to them.",
   },
+  trips: {
+    overview: "Review completed odometer trips for your organization. Fleet Admins and Managers can access Trips.",
+    tasks: [{ title: "Find a completed trip", steps: [
+      "Choose a vehicle, driver, purpose, billable status, or date range, then select Apply filters.",
+      "Use Before for the first date you want to exclude. Dates use your organization's reporting timezone.",
+      "Read the distance and the starting and ending odometer in the Distance column.",
+      "If a driver submission needs a decision, open Submission Review as a Fleet Admin.",
+    ] }],
+  },
   incidents: {
     overview: "Record an accident, breakdown, or damage as a case the fleet team can review. One incident can have several linked repairs or close without repair.",
     tasks: [
