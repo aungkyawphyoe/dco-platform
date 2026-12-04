@@ -1,3 +1,4 @@
+import 'package:dco_mobile/features/trips/trip_repository.dart';
 import '../widgets/dashboard_vehicle_empty_state.dart';
 import 'dart:io';
 import 'package:dco_mobile/core/entities/driving_license.dart';
@@ -317,6 +318,15 @@ class _PopulatedDashboard extends ConsumerWidget {
         SizedBox(height: tokens.space.s3),
         QuickActionsGrid(
           items: [
+            if (vehicle.source == VehicleSource.owned ||
+                ref.watch(driverOrganizationIdProvider) != null ||
+                (ref.watch(tripLogProvider).valueOrNull?.isNotEmpty ?? false))
+              QuickActionItem(
+                label: s.tripLogTitle,
+                icon: Icons.signpost_outlined,
+                color: tokens.chart.other,
+                onTap: () => context.push(AppRoutes.tripLog),
+              ),
             if (access.canCreate)
               QuickActionItem(
                 label: s.dashboardLogService,

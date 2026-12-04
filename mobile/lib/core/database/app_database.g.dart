@@ -14240,6 +14240,736 @@ class HandoverReceiptRecordsCompanion
   }
 }
 
+class $TripRecordsTable extends TripRecords
+    with TableInfo<$TripRecordsTable, TripRecord> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $TripRecordsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _userIdMeta = const VerificationMeta('userId');
+  @override
+  late final GeneratedColumn<String> userId = GeneratedColumn<String>(
+    'user_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _vehicleIdMeta = const VerificationMeta(
+    'vehicleId',
+  );
+  @override
+  late final GeneratedColumn<String> vehicleId = GeneratedColumn<String>(
+    'vehicle_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _destinationMeta = const VerificationMeta(
+    'destination',
+  );
+  @override
+  late final GeneratedColumn<String> destination = GeneratedColumn<String>(
+    'destination',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _purposeMeta = const VerificationMeta(
+    'purpose',
+  );
+  @override
+  late final GeneratedColumn<String> purpose = GeneratedColumn<String>(
+    'purpose',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _billableMeta = const VerificationMeta(
+    'billable',
+  );
+  @override
+  late final GeneratedColumn<bool> billable = GeneratedColumn<bool>(
+    'billable',
+    aliasedName,
+    true,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("billable" IN (0, 1))',
+    ),
+  );
+  static const VerificationMeta _startedAtMeta = const VerificationMeta(
+    'startedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> startedAt = GeneratedColumn<DateTime>(
+    'started_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _endedAtMeta = const VerificationMeta(
+    'endedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> endedAt = GeneratedColumn<DateTime>(
+    'ended_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _startOdometerMeta = const VerificationMeta(
+    'startOdometer',
+  );
+  @override
+  late final GeneratedColumn<double> startOdometer = GeneratedColumn<double>(
+    'start_odometer',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _endOdometerMeta = const VerificationMeta(
+    'endOdometer',
+  );
+  @override
+  late final GeneratedColumn<double> endOdometer = GeneratedColumn<double>(
+    'end_odometer',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _odometerUnitMeta = const VerificationMeta(
+    'odometerUnit',
+  );
+  @override
+  late final GeneratedColumn<String> odometerUnit = GeneratedColumn<String>(
+    'odometer_unit',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _syncStatusMeta = const VerificationMeta(
+    'syncStatus',
+  );
+  @override
+  late final GeneratedColumn<String> syncStatus = GeneratedColumn<String>(
+    'sync_status',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    userId,
+    vehicleId,
+    destination,
+    purpose,
+    billable,
+    startedAt,
+    endedAt,
+    startOdometer,
+    endOdometer,
+    odometerUnit,
+    syncStatus,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'trip_records';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<TripRecord> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('user_id')) {
+      context.handle(
+        _userIdMeta,
+        userId.isAcceptableOrUnknown(data['user_id']!, _userIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_userIdMeta);
+    }
+    if (data.containsKey('vehicle_id')) {
+      context.handle(
+        _vehicleIdMeta,
+        vehicleId.isAcceptableOrUnknown(data['vehicle_id']!, _vehicleIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_vehicleIdMeta);
+    }
+    if (data.containsKey('destination')) {
+      context.handle(
+        _destinationMeta,
+        destination.isAcceptableOrUnknown(
+          data['destination']!,
+          _destinationMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_destinationMeta);
+    }
+    if (data.containsKey('purpose')) {
+      context.handle(
+        _purposeMeta,
+        purpose.isAcceptableOrUnknown(data['purpose']!, _purposeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_purposeMeta);
+    }
+    if (data.containsKey('billable')) {
+      context.handle(
+        _billableMeta,
+        billable.isAcceptableOrUnknown(data['billable']!, _billableMeta),
+      );
+    }
+    if (data.containsKey('started_at')) {
+      context.handle(
+        _startedAtMeta,
+        startedAt.isAcceptableOrUnknown(data['started_at']!, _startedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_startedAtMeta);
+    }
+    if (data.containsKey('ended_at')) {
+      context.handle(
+        _endedAtMeta,
+        endedAt.isAcceptableOrUnknown(data['ended_at']!, _endedAtMeta),
+      );
+    }
+    if (data.containsKey('start_odometer')) {
+      context.handle(
+        _startOdometerMeta,
+        startOdometer.isAcceptableOrUnknown(
+          data['start_odometer']!,
+          _startOdometerMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_startOdometerMeta);
+    }
+    if (data.containsKey('end_odometer')) {
+      context.handle(
+        _endOdometerMeta,
+        endOdometer.isAcceptableOrUnknown(
+          data['end_odometer']!,
+          _endOdometerMeta,
+        ),
+      );
+    }
+    if (data.containsKey('odometer_unit')) {
+      context.handle(
+        _odometerUnitMeta,
+        odometerUnit.isAcceptableOrUnknown(
+          data['odometer_unit']!,
+          _odometerUnitMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_odometerUnitMeta);
+    }
+    if (data.containsKey('sync_status')) {
+      context.handle(
+        _syncStatusMeta,
+        syncStatus.isAcceptableOrUnknown(data['sync_status']!, _syncStatusMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_syncStatusMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  TripRecord map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return TripRecord(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      userId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}user_id'],
+      )!,
+      vehicleId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}vehicle_id'],
+      )!,
+      destination: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}destination'],
+      )!,
+      purpose: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}purpose'],
+      )!,
+      billable: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}billable'],
+      ),
+      startedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}started_at'],
+      )!,
+      endedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}ended_at'],
+      ),
+      startOdometer: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}start_odometer'],
+      )!,
+      endOdometer: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}end_odometer'],
+      ),
+      odometerUnit: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}odometer_unit'],
+      )!,
+      syncStatus: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}sync_status'],
+      )!,
+    );
+  }
+
+  @override
+  $TripRecordsTable createAlias(String alias) {
+    return $TripRecordsTable(attachedDatabase, alias);
+  }
+}
+
+class TripRecord extends DataClass implements Insertable<TripRecord> {
+  final String id;
+  final String userId;
+  final String vehicleId;
+  final String destination;
+  final String purpose;
+  final bool? billable;
+  final DateTime startedAt;
+  final DateTime? endedAt;
+  final double startOdometer;
+  final double? endOdometer;
+  final String odometerUnit;
+  final String syncStatus;
+  const TripRecord({
+    required this.id,
+    required this.userId,
+    required this.vehicleId,
+    required this.destination,
+    required this.purpose,
+    this.billable,
+    required this.startedAt,
+    this.endedAt,
+    required this.startOdometer,
+    this.endOdometer,
+    required this.odometerUnit,
+    required this.syncStatus,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['user_id'] = Variable<String>(userId);
+    map['vehicle_id'] = Variable<String>(vehicleId);
+    map['destination'] = Variable<String>(destination);
+    map['purpose'] = Variable<String>(purpose);
+    if (!nullToAbsent || billable != null) {
+      map['billable'] = Variable<bool>(billable);
+    }
+    map['started_at'] = Variable<DateTime>(startedAt);
+    if (!nullToAbsent || endedAt != null) {
+      map['ended_at'] = Variable<DateTime>(endedAt);
+    }
+    map['start_odometer'] = Variable<double>(startOdometer);
+    if (!nullToAbsent || endOdometer != null) {
+      map['end_odometer'] = Variable<double>(endOdometer);
+    }
+    map['odometer_unit'] = Variable<String>(odometerUnit);
+    map['sync_status'] = Variable<String>(syncStatus);
+    return map;
+  }
+
+  TripRecordsCompanion toCompanion(bool nullToAbsent) {
+    return TripRecordsCompanion(
+      id: Value(id),
+      userId: Value(userId),
+      vehicleId: Value(vehicleId),
+      destination: Value(destination),
+      purpose: Value(purpose),
+      billable: billable == null && nullToAbsent
+          ? const Value.absent()
+          : Value(billable),
+      startedAt: Value(startedAt),
+      endedAt: endedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(endedAt),
+      startOdometer: Value(startOdometer),
+      endOdometer: endOdometer == null && nullToAbsent
+          ? const Value.absent()
+          : Value(endOdometer),
+      odometerUnit: Value(odometerUnit),
+      syncStatus: Value(syncStatus),
+    );
+  }
+
+  factory TripRecord.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return TripRecord(
+      id: serializer.fromJson<String>(json['id']),
+      userId: serializer.fromJson<String>(json['userId']),
+      vehicleId: serializer.fromJson<String>(json['vehicleId']),
+      destination: serializer.fromJson<String>(json['destination']),
+      purpose: serializer.fromJson<String>(json['purpose']),
+      billable: serializer.fromJson<bool?>(json['billable']),
+      startedAt: serializer.fromJson<DateTime>(json['startedAt']),
+      endedAt: serializer.fromJson<DateTime?>(json['endedAt']),
+      startOdometer: serializer.fromJson<double>(json['startOdometer']),
+      endOdometer: serializer.fromJson<double?>(json['endOdometer']),
+      odometerUnit: serializer.fromJson<String>(json['odometerUnit']),
+      syncStatus: serializer.fromJson<String>(json['syncStatus']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'userId': serializer.toJson<String>(userId),
+      'vehicleId': serializer.toJson<String>(vehicleId),
+      'destination': serializer.toJson<String>(destination),
+      'purpose': serializer.toJson<String>(purpose),
+      'billable': serializer.toJson<bool?>(billable),
+      'startedAt': serializer.toJson<DateTime>(startedAt),
+      'endedAt': serializer.toJson<DateTime?>(endedAt),
+      'startOdometer': serializer.toJson<double>(startOdometer),
+      'endOdometer': serializer.toJson<double?>(endOdometer),
+      'odometerUnit': serializer.toJson<String>(odometerUnit),
+      'syncStatus': serializer.toJson<String>(syncStatus),
+    };
+  }
+
+  TripRecord copyWith({
+    String? id,
+    String? userId,
+    String? vehicleId,
+    String? destination,
+    String? purpose,
+    Value<bool?> billable = const Value.absent(),
+    DateTime? startedAt,
+    Value<DateTime?> endedAt = const Value.absent(),
+    double? startOdometer,
+    Value<double?> endOdometer = const Value.absent(),
+    String? odometerUnit,
+    String? syncStatus,
+  }) => TripRecord(
+    id: id ?? this.id,
+    userId: userId ?? this.userId,
+    vehicleId: vehicleId ?? this.vehicleId,
+    destination: destination ?? this.destination,
+    purpose: purpose ?? this.purpose,
+    billable: billable.present ? billable.value : this.billable,
+    startedAt: startedAt ?? this.startedAt,
+    endedAt: endedAt.present ? endedAt.value : this.endedAt,
+    startOdometer: startOdometer ?? this.startOdometer,
+    endOdometer: endOdometer.present ? endOdometer.value : this.endOdometer,
+    odometerUnit: odometerUnit ?? this.odometerUnit,
+    syncStatus: syncStatus ?? this.syncStatus,
+  );
+  TripRecord copyWithCompanion(TripRecordsCompanion data) {
+    return TripRecord(
+      id: data.id.present ? data.id.value : this.id,
+      userId: data.userId.present ? data.userId.value : this.userId,
+      vehicleId: data.vehicleId.present ? data.vehicleId.value : this.vehicleId,
+      destination: data.destination.present
+          ? data.destination.value
+          : this.destination,
+      purpose: data.purpose.present ? data.purpose.value : this.purpose,
+      billable: data.billable.present ? data.billable.value : this.billable,
+      startedAt: data.startedAt.present ? data.startedAt.value : this.startedAt,
+      endedAt: data.endedAt.present ? data.endedAt.value : this.endedAt,
+      startOdometer: data.startOdometer.present
+          ? data.startOdometer.value
+          : this.startOdometer,
+      endOdometer: data.endOdometer.present
+          ? data.endOdometer.value
+          : this.endOdometer,
+      odometerUnit: data.odometerUnit.present
+          ? data.odometerUnit.value
+          : this.odometerUnit,
+      syncStatus: data.syncStatus.present
+          ? data.syncStatus.value
+          : this.syncStatus,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TripRecord(')
+          ..write('id: $id, ')
+          ..write('userId: $userId, ')
+          ..write('vehicleId: $vehicleId, ')
+          ..write('destination: $destination, ')
+          ..write('purpose: $purpose, ')
+          ..write('billable: $billable, ')
+          ..write('startedAt: $startedAt, ')
+          ..write('endedAt: $endedAt, ')
+          ..write('startOdometer: $startOdometer, ')
+          ..write('endOdometer: $endOdometer, ')
+          ..write('odometerUnit: $odometerUnit, ')
+          ..write('syncStatus: $syncStatus')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    userId,
+    vehicleId,
+    destination,
+    purpose,
+    billable,
+    startedAt,
+    endedAt,
+    startOdometer,
+    endOdometer,
+    odometerUnit,
+    syncStatus,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is TripRecord &&
+          other.id == this.id &&
+          other.userId == this.userId &&
+          other.vehicleId == this.vehicleId &&
+          other.destination == this.destination &&
+          other.purpose == this.purpose &&
+          other.billable == this.billable &&
+          other.startedAt == this.startedAt &&
+          other.endedAt == this.endedAt &&
+          other.startOdometer == this.startOdometer &&
+          other.endOdometer == this.endOdometer &&
+          other.odometerUnit == this.odometerUnit &&
+          other.syncStatus == this.syncStatus);
+}
+
+class TripRecordsCompanion extends UpdateCompanion<TripRecord> {
+  final Value<String> id;
+  final Value<String> userId;
+  final Value<String> vehicleId;
+  final Value<String> destination;
+  final Value<String> purpose;
+  final Value<bool?> billable;
+  final Value<DateTime> startedAt;
+  final Value<DateTime?> endedAt;
+  final Value<double> startOdometer;
+  final Value<double?> endOdometer;
+  final Value<String> odometerUnit;
+  final Value<String> syncStatus;
+  final Value<int> rowid;
+  const TripRecordsCompanion({
+    this.id = const Value.absent(),
+    this.userId = const Value.absent(),
+    this.vehicleId = const Value.absent(),
+    this.destination = const Value.absent(),
+    this.purpose = const Value.absent(),
+    this.billable = const Value.absent(),
+    this.startedAt = const Value.absent(),
+    this.endedAt = const Value.absent(),
+    this.startOdometer = const Value.absent(),
+    this.endOdometer = const Value.absent(),
+    this.odometerUnit = const Value.absent(),
+    this.syncStatus = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  TripRecordsCompanion.insert({
+    required String id,
+    required String userId,
+    required String vehicleId,
+    required String destination,
+    required String purpose,
+    this.billable = const Value.absent(),
+    required DateTime startedAt,
+    this.endedAt = const Value.absent(),
+    required double startOdometer,
+    this.endOdometer = const Value.absent(),
+    required String odometerUnit,
+    required String syncStatus,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       userId = Value(userId),
+       vehicleId = Value(vehicleId),
+       destination = Value(destination),
+       purpose = Value(purpose),
+       startedAt = Value(startedAt),
+       startOdometer = Value(startOdometer),
+       odometerUnit = Value(odometerUnit),
+       syncStatus = Value(syncStatus);
+  static Insertable<TripRecord> custom({
+    Expression<String>? id,
+    Expression<String>? userId,
+    Expression<String>? vehicleId,
+    Expression<String>? destination,
+    Expression<String>? purpose,
+    Expression<bool>? billable,
+    Expression<DateTime>? startedAt,
+    Expression<DateTime>? endedAt,
+    Expression<double>? startOdometer,
+    Expression<double>? endOdometer,
+    Expression<String>? odometerUnit,
+    Expression<String>? syncStatus,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (userId != null) 'user_id': userId,
+      if (vehicleId != null) 'vehicle_id': vehicleId,
+      if (destination != null) 'destination': destination,
+      if (purpose != null) 'purpose': purpose,
+      if (billable != null) 'billable': billable,
+      if (startedAt != null) 'started_at': startedAt,
+      if (endedAt != null) 'ended_at': endedAt,
+      if (startOdometer != null) 'start_odometer': startOdometer,
+      if (endOdometer != null) 'end_odometer': endOdometer,
+      if (odometerUnit != null) 'odometer_unit': odometerUnit,
+      if (syncStatus != null) 'sync_status': syncStatus,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  TripRecordsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? userId,
+    Value<String>? vehicleId,
+    Value<String>? destination,
+    Value<String>? purpose,
+    Value<bool?>? billable,
+    Value<DateTime>? startedAt,
+    Value<DateTime?>? endedAt,
+    Value<double>? startOdometer,
+    Value<double?>? endOdometer,
+    Value<String>? odometerUnit,
+    Value<String>? syncStatus,
+    Value<int>? rowid,
+  }) {
+    return TripRecordsCompanion(
+      id: id ?? this.id,
+      userId: userId ?? this.userId,
+      vehicleId: vehicleId ?? this.vehicleId,
+      destination: destination ?? this.destination,
+      purpose: purpose ?? this.purpose,
+      billable: billable ?? this.billable,
+      startedAt: startedAt ?? this.startedAt,
+      endedAt: endedAt ?? this.endedAt,
+      startOdometer: startOdometer ?? this.startOdometer,
+      endOdometer: endOdometer ?? this.endOdometer,
+      odometerUnit: odometerUnit ?? this.odometerUnit,
+      syncStatus: syncStatus ?? this.syncStatus,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (userId.present) {
+      map['user_id'] = Variable<String>(userId.value);
+    }
+    if (vehicleId.present) {
+      map['vehicle_id'] = Variable<String>(vehicleId.value);
+    }
+    if (destination.present) {
+      map['destination'] = Variable<String>(destination.value);
+    }
+    if (purpose.present) {
+      map['purpose'] = Variable<String>(purpose.value);
+    }
+    if (billable.present) {
+      map['billable'] = Variable<bool>(billable.value);
+    }
+    if (startedAt.present) {
+      map['started_at'] = Variable<DateTime>(startedAt.value);
+    }
+    if (endedAt.present) {
+      map['ended_at'] = Variable<DateTime>(endedAt.value);
+    }
+    if (startOdometer.present) {
+      map['start_odometer'] = Variable<double>(startOdometer.value);
+    }
+    if (endOdometer.present) {
+      map['end_odometer'] = Variable<double>(endOdometer.value);
+    }
+    if (odometerUnit.present) {
+      map['odometer_unit'] = Variable<String>(odometerUnit.value);
+    }
+    if (syncStatus.present) {
+      map['sync_status'] = Variable<String>(syncStatus.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TripRecordsCompanion(')
+          ..write('id: $id, ')
+          ..write('userId: $userId, ')
+          ..write('vehicleId: $vehicleId, ')
+          ..write('destination: $destination, ')
+          ..write('purpose: $purpose, ')
+          ..write('billable: $billable, ')
+          ..write('startedAt: $startedAt, ')
+          ..write('endedAt: $endedAt, ')
+          ..write('startOdometer: $startOdometer, ')
+          ..write('endOdometer: $endOdometer, ')
+          ..write('odometerUnit: $odometerUnit, ')
+          ..write('syncStatus: $syncStatus, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -14283,6 +15013,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   );
   late final $HandoverReceiptRecordsTable handoverReceiptRecords =
       $HandoverReceiptRecordsTable(this);
+  late final $TripRecordsTable tripRecords = $TripRecordsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -14310,6 +15041,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     noteRecords,
     warrantyRecords,
     handoverReceiptRecords,
+    tripRecords,
   ];
 }
 
@@ -21565,6 +22297,358 @@ typedef $$HandoverReceiptRecordsTableProcessedTableManager =
       HandoverReceiptRecord,
       PrefetchHooks Function()
     >;
+typedef $$TripRecordsTableCreateCompanionBuilder =
+    TripRecordsCompanion Function({
+      required String id,
+      required String userId,
+      required String vehicleId,
+      required String destination,
+      required String purpose,
+      Value<bool?> billable,
+      required DateTime startedAt,
+      Value<DateTime?> endedAt,
+      required double startOdometer,
+      Value<double?> endOdometer,
+      required String odometerUnit,
+      required String syncStatus,
+      Value<int> rowid,
+    });
+typedef $$TripRecordsTableUpdateCompanionBuilder =
+    TripRecordsCompanion Function({
+      Value<String> id,
+      Value<String> userId,
+      Value<String> vehicleId,
+      Value<String> destination,
+      Value<String> purpose,
+      Value<bool?> billable,
+      Value<DateTime> startedAt,
+      Value<DateTime?> endedAt,
+      Value<double> startOdometer,
+      Value<double?> endOdometer,
+      Value<String> odometerUnit,
+      Value<String> syncStatus,
+      Value<int> rowid,
+    });
+
+class $$TripRecordsTableFilterComposer
+    extends Composer<_$AppDatabase, $TripRecordsTable> {
+  $$TripRecordsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get userId => $composableBuilder(
+    column: $table.userId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get vehicleId => $composableBuilder(
+    column: $table.vehicleId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get destination => $composableBuilder(
+    column: $table.destination,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get purpose => $composableBuilder(
+    column: $table.purpose,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get billable => $composableBuilder(
+    column: $table.billable,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get startedAt => $composableBuilder(
+    column: $table.startedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get endedAt => $composableBuilder(
+    column: $table.endedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get startOdometer => $composableBuilder(
+    column: $table.startOdometer,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get endOdometer => $composableBuilder(
+    column: $table.endOdometer,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get odometerUnit => $composableBuilder(
+    column: $table.odometerUnit,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get syncStatus => $composableBuilder(
+    column: $table.syncStatus,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$TripRecordsTableOrderingComposer
+    extends Composer<_$AppDatabase, $TripRecordsTable> {
+  $$TripRecordsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get userId => $composableBuilder(
+    column: $table.userId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get vehicleId => $composableBuilder(
+    column: $table.vehicleId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get destination => $composableBuilder(
+    column: $table.destination,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get purpose => $composableBuilder(
+    column: $table.purpose,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get billable => $composableBuilder(
+    column: $table.billable,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get startedAt => $composableBuilder(
+    column: $table.startedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get endedAt => $composableBuilder(
+    column: $table.endedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get startOdometer => $composableBuilder(
+    column: $table.startOdometer,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get endOdometer => $composableBuilder(
+    column: $table.endOdometer,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get odometerUnit => $composableBuilder(
+    column: $table.odometerUnit,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get syncStatus => $composableBuilder(
+    column: $table.syncStatus,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$TripRecordsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $TripRecordsTable> {
+  $$TripRecordsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get userId =>
+      $composableBuilder(column: $table.userId, builder: (column) => column);
+
+  GeneratedColumn<String> get vehicleId =>
+      $composableBuilder(column: $table.vehicleId, builder: (column) => column);
+
+  GeneratedColumn<String> get destination => $composableBuilder(
+    column: $table.destination,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get purpose =>
+      $composableBuilder(column: $table.purpose, builder: (column) => column);
+
+  GeneratedColumn<bool> get billable =>
+      $composableBuilder(column: $table.billable, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get startedAt =>
+      $composableBuilder(column: $table.startedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get endedAt =>
+      $composableBuilder(column: $table.endedAt, builder: (column) => column);
+
+  GeneratedColumn<double> get startOdometer => $composableBuilder(
+    column: $table.startOdometer,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get endOdometer => $composableBuilder(
+    column: $table.endOdometer,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get odometerUnit => $composableBuilder(
+    column: $table.odometerUnit,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get syncStatus => $composableBuilder(
+    column: $table.syncStatus,
+    builder: (column) => column,
+  );
+}
+
+class $$TripRecordsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $TripRecordsTable,
+          TripRecord,
+          $$TripRecordsTableFilterComposer,
+          $$TripRecordsTableOrderingComposer,
+          $$TripRecordsTableAnnotationComposer,
+          $$TripRecordsTableCreateCompanionBuilder,
+          $$TripRecordsTableUpdateCompanionBuilder,
+          (
+            TripRecord,
+            BaseReferences<_$AppDatabase, $TripRecordsTable, TripRecord>,
+          ),
+          TripRecord,
+          PrefetchHooks Function()
+        > {
+  $$TripRecordsTableTableManager(_$AppDatabase db, $TripRecordsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$TripRecordsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$TripRecordsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$TripRecordsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> userId = const Value.absent(),
+                Value<String> vehicleId = const Value.absent(),
+                Value<String> destination = const Value.absent(),
+                Value<String> purpose = const Value.absent(),
+                Value<bool?> billable = const Value.absent(),
+                Value<DateTime> startedAt = const Value.absent(),
+                Value<DateTime?> endedAt = const Value.absent(),
+                Value<double> startOdometer = const Value.absent(),
+                Value<double?> endOdometer = const Value.absent(),
+                Value<String> odometerUnit = const Value.absent(),
+                Value<String> syncStatus = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => TripRecordsCompanion(
+                id: id,
+                userId: userId,
+                vehicleId: vehicleId,
+                destination: destination,
+                purpose: purpose,
+                billable: billable,
+                startedAt: startedAt,
+                endedAt: endedAt,
+                startOdometer: startOdometer,
+                endOdometer: endOdometer,
+                odometerUnit: odometerUnit,
+                syncStatus: syncStatus,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String userId,
+                required String vehicleId,
+                required String destination,
+                required String purpose,
+                Value<bool?> billable = const Value.absent(),
+                required DateTime startedAt,
+                Value<DateTime?> endedAt = const Value.absent(),
+                required double startOdometer,
+                Value<double?> endOdometer = const Value.absent(),
+                required String odometerUnit,
+                required String syncStatus,
+                Value<int> rowid = const Value.absent(),
+              }) => TripRecordsCompanion.insert(
+                id: id,
+                userId: userId,
+                vehicleId: vehicleId,
+                destination: destination,
+                purpose: purpose,
+                billable: billable,
+                startedAt: startedAt,
+                endedAt: endedAt,
+                startOdometer: startOdometer,
+                endOdometer: endOdometer,
+                odometerUnit: odometerUnit,
+                syncStatus: syncStatus,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$TripRecordsTable, TripRecord>(table),
+                  BaseReferences<_$AppDatabase, $TripRecordsTable, TripRecord>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$TripRecordsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $TripRecordsTable,
+      TripRecord,
+      $$TripRecordsTableFilterComposer,
+      $$TripRecordsTableOrderingComposer,
+      $$TripRecordsTableAnnotationComposer,
+      $$TripRecordsTableCreateCompanionBuilder,
+      $$TripRecordsTableUpdateCompanionBuilder,
+      (
+        TripRecord,
+        BaseReferences<_$AppDatabase, $TripRecordsTable, TripRecord>,
+      ),
+      TripRecord,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -21623,4 +22707,6 @@ class $AppDatabaseManager {
         _db,
         _db.handoverReceiptRecords,
       );
+  $$TripRecordsTableTableManager get tripRecords =>
+      $$TripRecordsTableTableManager(_db, _db.tripRecords);
 }

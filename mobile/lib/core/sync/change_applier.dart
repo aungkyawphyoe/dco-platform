@@ -52,6 +52,8 @@ class ChangeApplier {
       }
     }
     switch (change.entityType) {
+      case OutboxEntityType.trip:
+        await _applyTrip(change, userId);
       case OutboxEntityType.vehicle:
         await _applyVehicle(change, userId);
       case OutboxEntityType.planItem:
@@ -80,6 +82,36 @@ class ChangeApplier {
         // media / user have no local tables yet; nothing to apply.
         break;
     }
+  }
+
+  Future<void> _applyTrip(SyncChange change, String userId) async {
+    final id = change.entityId;
+    if (change.op == SyncChangeOp.delete) {
+      await (_db.delete(
+        _db.tripRecords,
+      )..where((row) => row.id.equals(id) & row.userId.equals(userId))).go();
+      return;
+    }
+    final data = change.payload;
+    if (data['created_by'] != userId) return;
+    await _db
+        .into(_db.tripRecords)
+        .insertOnConflictUpdate(
+          TripRecordsCompanion.insert(
+            id: id,
+            userId: userId,
+            vehicleId: data['vehicle_id'] as String,
+            destination: data['destination'] as String,
+            purpose: data['purpose'] as String,
+            billable: Value(data['billable'] as bool?),
+            startedAt: DateTime.parse(data['started_at'] as String),
+            endedAt: Value(DateTime.parse(data['ended_at'] as String)),
+            startOdometer: (data['start_odometer'] as num).toDouble(),
+            endOdometer: Value((data['end_odometer'] as num).toDouble()),
+            odometerUnit: data['odometer_unit'] as String,
+            syncStatus: 'synced',
+          ),
+        );
   }
 
   Future<void> _applyVehicle(SyncChange change, String userId) async {

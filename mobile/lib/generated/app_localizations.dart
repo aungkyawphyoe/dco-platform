@@ -9119,6 +9119,246 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Submit incident'**
   String get incidentSubmit;
+
+  /// No description provided for @tripLogTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Trip Log'**
+  String get tripLogTitle;
+
+  /// No description provided for @tripStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start trip'**
+  String get tripStart;
+
+  /// No description provided for @tripEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'End trip'**
+  String get tripEnd;
+
+  /// No description provided for @tripInProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Trip in progress'**
+  String get tripInProgress;
+
+  /// No description provided for @tripCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel trip'**
+  String get tripCancel;
+
+  /// No description provided for @tripLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load trips. Tap to retry.'**
+  String get tripLoadFailed;
+
+  /// No description provided for @tripEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No trips yet'**
+  String get tripEmpty;
+
+  /// No description provided for @tripEmptyHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Start a trip now or log one you already finished.'**
+  String get tripEmptyHelp;
+
+  /// No description provided for @tripNoVehicle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose an owned or assigned vehicle to log a trip.'**
+  String get tripNoVehicle;
+
+  /// No description provided for @tripHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Trip history'**
+  String get tripHistory;
+
+  /// No description provided for @tripPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending sync'**
+  String get tripPending;
+
+  /// No description provided for @tripReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs review'**
+  String get tripReview;
+
+  /// No description provided for @tripRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Not accepted'**
+  String get tripRejected;
+
+  /// No description provided for @tripSynced.
+  ///
+  /// In en, this message translates to:
+  /// **'Synced'**
+  String get tripSynced;
+
+  /// No description provided for @tripLogPast.
+  ///
+  /// In en, this message translates to:
+  /// **'Log past trip'**
+  String get tripLogPast;
+
+  /// No description provided for @tripDiscard.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard trip'**
+  String get tripDiscard;
+
+  /// No description provided for @tripDiscardHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'The saved details for this trip will be removed from this device.'**
+  String get tripDiscardHelp;
+
+  /// No description provided for @tripKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep trip'**
+  String get tripKeep;
+
+  /// No description provided for @tripPurposePersonal.
+  ///
+  /// In en, this message translates to:
+  /// **'Personal'**
+  String get tripPurposePersonal;
+
+  /// No description provided for @tripPurposeBusiness.
+  ///
+  /// In en, this message translates to:
+  /// **'Business'**
+  String get tripPurposeBusiness;
+
+  /// No description provided for @tripPurposeDelivery.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery'**
+  String get tripPurposeDelivery;
+
+  /// No description provided for @tripPurposeClient.
+  ///
+  /// In en, this message translates to:
+  /// **'Client visit'**
+  String get tripPurposeClient;
+
+  /// No description provided for @tripPurposeBranch.
+  ///
+  /// In en, this message translates to:
+  /// **'Inter-branch'**
+  String get tripPurposeBranch;
+
+  /// No description provided for @tripPurposeOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get tripPurposeOther;
+
+  /// No description provided for @tripVehicle.
+  ///
+  /// In en, this message translates to:
+  /// **'Vehicle'**
+  String get tripVehicle;
+
+  /// No description provided for @tripDestination.
+  ///
+  /// In en, this message translates to:
+  /// **'Destination or route name'**
+  String get tripDestination;
+
+  /// No description provided for @tripPurpose.
+  ///
+  /// In en, this message translates to:
+  /// **'Purpose'**
+  String get tripPurpose;
+
+  /// No description provided for @tripRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter or choose a value.'**
+  String get tripRequired;
+
+  /// No description provided for @tripBillable.
+  ///
+  /// In en, this message translates to:
+  /// **'Billable status'**
+  String get tripBillable;
+
+  /// No description provided for @tripBillableUnset.
+  ///
+  /// In en, this message translates to:
+  /// **'Unspecified'**
+  String get tripBillableUnset;
+
+  /// No description provided for @tripBillableYes.
+  ///
+  /// In en, this message translates to:
+  /// **'Billable'**
+  String get tripBillableYes;
+
+  /// No description provided for @tripBillableNo.
+  ///
+  /// In en, this message translates to:
+  /// **'Non-billable'**
+  String get tripBillableNo;
+
+  /// No description provided for @tripStartTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Start date and time'**
+  String get tripStartTime;
+
+  /// No description provided for @tripEndTime.
+  ///
+  /// In en, this message translates to:
+  /// **'End date and time'**
+  String get tripEndTime;
+
+  /// No description provided for @tripStartReading.
+  ///
+  /// In en, this message translates to:
+  /// **'Starting odometer'**
+  String get tripStartReading;
+
+  /// No description provided for @tripEndReading.
+  ///
+  /// In en, this message translates to:
+  /// **'Ending odometer'**
+  String get tripEndReading;
+
+  /// No description provided for @tripOdometerHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the reading on your vehicle.'**
+  String get tripOdometerHint;
+
+  /// No description provided for @tripReadingInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a reading with at most one decimal place.'**
+  String get tripReadingInvalid;
+
+  /// No description provided for @tripReadingLower.
+  ///
+  /// In en, this message translates to:
+  /// **'The ending reading must be at least the starting reading.'**
+  String get tripReadingLower;
+
+  /// No description provided for @tripSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save. Check the vehicle, readings, and times, then try again.'**
+  String get tripSaveFailed;
 }
 
 class _AppLocalizationsDelegate

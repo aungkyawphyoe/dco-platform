@@ -7,6 +7,7 @@ enum OutboxOp {
 }
 
 abstract final class OutboxEntityType {
+  static const trip = 'trip';
   static const vehicle = 'vehicle';
   static const planItem = 'plan_item';
   static const serviceRecord = 'service_record';

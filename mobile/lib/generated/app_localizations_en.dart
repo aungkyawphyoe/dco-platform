@@ -4940,4 +4940,130 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get incidentSubmit => 'Submit incident';
+
+  @override
+  String get tripLogTitle => 'Trip Log';
+
+  @override
+  String get tripStart => 'Start trip';
+
+  @override
+  String get tripEnd => 'End trip';
+
+  @override
+  String get tripInProgress => 'Trip in progress';
+
+  @override
+  String get tripCancel => 'Cancel trip';
+
+  @override
+  String get tripLoadFailed => 'Could not load trips. Tap to retry.';
+
+  @override
+  String get tripEmpty => 'No trips yet';
+
+  @override
+  String get tripEmptyHelp =>
+      'Start a trip now or log one you already finished.';
+
+  @override
+  String get tripNoVehicle =>
+      'Choose an owned or assigned vehicle to log a trip.';
+
+  @override
+  String get tripHistory => 'Trip history';
+
+  @override
+  String get tripPending => 'Pending sync';
+
+  @override
+  String get tripReview => 'Needs review';
+
+  @override
+  String get tripRejected => 'Not accepted';
+
+  @override
+  String get tripSynced => 'Synced';
+
+  @override
+  String get tripLogPast => 'Log past trip';
+
+  @override
+  String get tripDiscard => 'Discard trip';
+
+  @override
+  String get tripDiscardHelp =>
+      'The saved details for this trip will be removed from this device.';
+
+  @override
+  String get tripKeep => 'Keep trip';
+
+  @override
+  String get tripPurposePersonal => 'Personal';
+
+  @override
+  String get tripPurposeBusiness => 'Business';
+
+  @override
+  String get tripPurposeDelivery => 'Delivery';
+
+  @override
+  String get tripPurposeClient => 'Client visit';
+
+  @override
+  String get tripPurposeBranch => 'Inter-branch';
+
+  @override
+  String get tripPurposeOther => 'Other';
+
+  @override
+  String get tripVehicle => 'Vehicle';
+
+  @override
+  String get tripDestination => 'Destination or route name';
+
+  @override
+  String get tripPurpose => 'Purpose';
+
+  @override
+  String get tripRequired => 'Enter or choose a value.';
+
+  @override
+  String get tripBillable => 'Billable status';
+
+  @override
+  String get tripBillableUnset => 'Unspecified';
+
+  @override
+  String get tripBillableYes => 'Billable';
+
+  @override
+  String get tripBillableNo => 'Non-billable';
+
+  @override
+  String get tripStartTime => 'Start date and time';
+
+  @override
+  String get tripEndTime => 'End date and time';
+
+  @override
+  String get tripStartReading => 'Starting odometer';
+
+  @override
+  String get tripEndReading => 'Ending odometer';
+
+  @override
+  String get tripOdometerHint => 'Check the reading on your vehicle.';
+
+  @override
+  String get tripReadingInvalid =>
+      'Enter a reading with at most one decimal place.';
+
+  @override
+  String get tripReadingLower =>
+      'The ending reading must be at least the starting reading.';
+
+  @override
+  String get tripSaveFailed =>
+      'Could not save. Check the vehicle, readings, and times, then try again.';
 }

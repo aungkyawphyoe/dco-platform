@@ -59,6 +59,7 @@ abstract final class AppRoutes {
   static const partNew = '/parts/new';
   static String partEdit(String id) => '/parts/$id/edit';
 
+  static const tripLog = '/trips';
   static const notes = '/notes';
   static const noteNew = '/notes/new';
   static String noteEdit(String id) => '/notes/$id';

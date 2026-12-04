@@ -310,6 +310,9 @@ class OrganizationSyncApi implements SyncApi {
     () async {
       final id = operation.entityId;
       switch (operation.entityType) {
+        case OutboxEntityType.trip:
+          await (db.update(db.tripRecords)..where((row) => row.id.equals(id)))
+              .write(const TripRecordsCompanion(syncStatus: Value('review')));
         case OutboxEntityType.serviceRecord:
           await (db.delete(
             db.serviceLineRecords,
@@ -448,6 +451,9 @@ class OrganizationSyncApi implements SyncApi {
           await (db.delete(
             db.planItemRecords,
           )..where((r) => r.vehicleId.equals(vehicle.id))).go();
+          await (db.delete(
+            db.tripRecords,
+          )..where((row) => row.vehicleId.equals(vehicle.id))).go();
           await (db.delete(
             db.vehicleRecords,
           )..where((r) => r.id.equals(vehicle.id))).go();

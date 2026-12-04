@@ -236,3 +236,7 @@ Shared Users (`/settings/shared-users`) groups active shares by recipient, expan
 ### Offline sync error presentation
 
 Background API/sync failures are displayed only on Sync Status, with localized details and retry controls. They must not trigger app-wide dialogs or interrupt local record saves, including the Service Logged screen. Before the first vehicle download completes, Dashboard offers neutral guidance linking to Sync Status without presenting the API error or suggesting the account has no vehicles. Local validation/save failures and explicit online-only operations retain their own actionable feedback.
+
+## Trip Log
+
+Dashboard Quick Actions opens Trip Log at `/trips` for Personal owners and Fleet drivers. Start Trip records an active trip on the device. End Trip and Log Past Trip queue the completed record using the current account context. See the [Trips FRD](../product/frd/trips.md).

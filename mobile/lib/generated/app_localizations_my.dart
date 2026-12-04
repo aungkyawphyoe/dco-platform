@@ -4984,4 +4984,129 @@ class AppLocalizationsMy extends AppLocalizations {
 
   @override
   String get incidentSubmit => 'ဖြစ်ရပ် ပေးပို့ရန်';
+
+  @override
+  String get tripLogTitle => 'ခရီးမှတ်တမ်း';
+
+  @override
+  String get tripStart => 'ခရီးစတင်မည်';
+
+  @override
+  String get tripEnd => 'ခရီးပြီးဆုံးမည်';
+
+  @override
+  String get tripInProgress => 'ခရီးသွားနေသည်';
+
+  @override
+  String get tripCancel => 'ခရီးကို ပယ်ဖျက်မည်';
+
+  @override
+  String get tripLoadFailed => 'ခရီးမှတ်တမ်း ဖွင့်၍မရပါ။ ထပ်စမ်းရန် နှိပ်ပါ။';
+
+  @override
+  String get tripEmpty => 'ခရီးမှတ်တမ်း မရှိသေးပါ';
+
+  @override
+  String get tripEmptyHelp =>
+      'ယခု ခရီးစတင်နိုင်သလို ပြီးခဲ့သော ခရီးကိုလည်း မှတ်တမ်းတင်နိုင်သည်။';
+
+  @override
+  String get tripNoVehicle =>
+      'ခရီးမှတ်တမ်းတင်ရန် သင်ပိုင်သော သို့မဟုတ် သင့်အား တာဝန်ပေးထားသော ယာဉ်ကို ရွေးပါ။';
+
+  @override
+  String get tripHistory => 'ပြီးခဲ့သော ခရီးများ';
+
+  @override
+  String get tripPending => 'စင့်ခ်လုပ်ရန် စောင့်နေသည်';
+
+  @override
+  String get tripReview => 'စစ်ဆေးရန် လိုသည်';
+
+  @override
+  String get tripRejected => 'လက်မခံပါ';
+
+  @override
+  String get tripSynced => 'စင့်ခ်လုပ်ပြီး';
+
+  @override
+  String get tripLogPast => 'ပြီးခဲ့သော ခရီးကို မှတ်တမ်းတင်မည်';
+
+  @override
+  String get tripDiscard => 'ခရီးမှတ်တမ်း ဖျက်မည်';
+
+  @override
+  String get tripDiscardHelp =>
+      'ဤခရီး၏ သိမ်းထားသော အချက်အလက်များကို ဤစက်မှ ဖယ်ရှားပါမည်။';
+
+  @override
+  String get tripKeep => 'ခရီးကို ဆက်သိမ်းမည်';
+
+  @override
+  String get tripPurposePersonal => 'ကိုယ်ရေးကိုယ်တာ';
+
+  @override
+  String get tripPurposeBusiness => 'လုပ်ငန်း';
+
+  @override
+  String get tripPurposeDelivery => 'ပစ္စည်းပို့ဆောင်ခြင်း';
+
+  @override
+  String get tripPurposeClient => 'ဖောက်သည်ထံ သွားရောက်ခြင်း';
+
+  @override
+  String get tripPurposeBranch => 'ရုံးခွဲအချင်းချင်း';
+
+  @override
+  String get tripPurposeOther => 'အခြား';
+
+  @override
+  String get tripVehicle => 'ယာဉ်';
+
+  @override
+  String get tripDestination => 'ခရီးဆုံး သို့မဟုတ် လမ်းကြောင်းအမည်';
+
+  @override
+  String get tripPurpose => 'ရည်ရွယ်ချက်';
+
+  @override
+  String get tripRequired => 'ဖြည့်ပါ သို့မဟုတ် ရွေးပါ။';
+
+  @override
+  String get tripBillable => 'ငွေတောင်းခံနိုင်မှု';
+
+  @override
+  String get tripBillableUnset => 'မသတ်မှတ်ရသေး';
+
+  @override
+  String get tripBillableYes => 'ငွေတောင်းခံနိုင်သည်';
+
+  @override
+  String get tripBillableNo => 'ငွေတောင်းခံ၍ မရပါ';
+
+  @override
+  String get tripStartTime => 'စတင်သည့် ရက်စွဲနှင့် အချိန်';
+
+  @override
+  String get tripEndTime => 'ပြီးဆုံးသည့် ရက်စွဲနှင့် အချိန်';
+
+  @override
+  String get tripStartReading => 'စတင်ချိန် မိုင်နှုန်းပြကိရိယာ ဖတ်ချက်';
+
+  @override
+  String get tripEndReading => 'ပြီးဆုံးချိန် မိုင်နှုန်းပြကိရိယာ ဖတ်ချက်';
+
+  @override
+  String get tripOdometerHint => 'ယာဉ်ပေါ်ရှိ ဖတ်ချက်ကို စစ်ဆေးပါ။';
+
+  @override
+  String get tripReadingInvalid => 'ဒသမတစ်နေရာအထိ ဖတ်ချက် ထည့်ပါ။';
+
+  @override
+  String get tripReadingLower =>
+      'ပြီးဆုံးချိန် ဖတ်ချက်သည် စတင်ချိန် ဖတ်ချက်ထက် မနည်းရပါ။';
+
+  @override
+  String get tripSaveFailed =>
+      'မသိမ်းနိုင်ပါ။ ယာဉ်၊ ဖတ်ချက်များနှင့် အချိန်များကို စစ်ဆေးပြီး ထပ်စမ်းပါ။';
 }

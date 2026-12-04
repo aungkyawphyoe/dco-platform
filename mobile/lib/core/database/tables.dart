@@ -420,3 +420,21 @@ class NoteRecords extends Table {
   @override
   Set<Column<Object>> get primaryKey => {id};
 }
+
+class TripRecords extends Table {
+  TextColumn get id => text()();
+  TextColumn get userId => text()();
+  TextColumn get vehicleId => text()();
+  TextColumn get destination => text()();
+  TextColumn get purpose => text()();
+  BoolColumn get billable => boolean().nullable()();
+  DateTimeColumn get startedAt => dateTime()();
+  DateTimeColumn get endedAt => dateTime().nullable()();
+  RealColumn get startOdometer => real()();
+  RealColumn get endOdometer => real().nullable()();
+  TextColumn get odometerUnit => text()();
+  TextColumn get syncStatus => text()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}

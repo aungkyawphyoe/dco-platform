@@ -1,3 +1,4 @@
+import '../../features/trips/trip_log_screen.dart';
 import '../storage/account_lifecycle.dart';
 import '../../features/pricing/presentation/gift_redemption_screen.dart';
 import '../../features/pricing/presentation/pricing_screen.dart';
@@ -508,6 +509,12 @@ final goRouterProvider = Provider<GoRouter>((ref) {
                 PartFormScreen(partId: state.pathParameters['partId']),
           ),
         ],
+      ),
+
+      GoRoute(
+        path: AppRoutes.tripLog,
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) => const TripLogScreen(),
       ),
 
       // Notes (local-only notebook)
