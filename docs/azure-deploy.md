@@ -344,3 +344,9 @@ These are the current production secret values. **Rotate if exposed.**
 4. **Do not skip the `revisionSuffix`** — Without it, you may not get a new revision.
 5. **Do not forget the `DEPLOY_TS` env var** — It forces a new revision even if nothing else changed.
 6. **Do not deploy backend changes without running migrations first** — The API no longer migrates at startup. Apply migrations with the `database-url` (administrator) credential, then deploy the image. Skipping this leaves the revision healthy while queries fail at runtime.
+
+## Trip Log and Fleet Routes rollout
+
+Apply backend migration `0054_trip_execution.sql` with the migration role before releasing the new portals or mobile app. Migration 0054 is additive. Release the API before the Driver client so route assignments and events use the new endpoints.
+
+For the optional GPS pilot, configure `TRIP_GPS_ENABLED=on` on the API and build the mobile release with `--dart-define=DCO_TRIP_GPS=true`. The driver opts in per trip. Android and iOS need location permission on the device. Verify start and finish in airplane mode, a screen lock, denied or revoked permission, interruption and resume, batch upload after reconnect, and removal of a track. Use a test trip and test fleet before broader rollout.

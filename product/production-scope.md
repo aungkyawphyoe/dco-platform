@@ -26,9 +26,9 @@ The approved target is [Personal / Driver mobile realignment](frd/mobile-persona
 
 Assignment foundations now permit multiple vehicles per Driver and multiple Drivers per vehicle, with one active link per pair. The remaining delivery phases are tracked in the approved plan.
 
-## Trips and planned Fleet Routes
+## Trips and Fleet Routes
 
-The [Trips FRD](frd/trips.md) specifies offline odometer-based trip logging for Personal owners and assigned Fleet drivers. An accepted trip completion would add a mileage source and use the existing maintenance reminder workflow. The initial local implementation includes manual logging on all Personal plans and author-only Fleet driver trip details. Fleet Admins and Managers can review the completed trip ledger. Production rollout is pending. The [Fleet Routes FRD](frd/fleet-routes.md) follows the manual log with fleet dispatch and route reporting. A separate GPS pilot requires approval of location access and retention. See the [technical design](../architecture/trips-and-routes.md) for delivery and verification.
+The [Trips FRD](frd/trips.md) describes offline odometer logging for Personal owners and assigned Fleet drivers, linked expenses, revision-checked corrections, voids, and opt-in GPS. The [Fleet Routes FRD](frd/fleet-routes.md) adds reusable plans, dispatch, offline stop progress, handoffs, cost estimates, and variance alerts. Both are implemented locally and await production rollout. Apply migration 0054 before the new clients. See the [technical design](../architecture/trips-and-routes.md) for scope, storage, and GPS rollout controls.
 
 ---
 

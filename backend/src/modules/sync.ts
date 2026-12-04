@@ -199,7 +199,10 @@ async function applyOp(app: FastifyInstance, auth: string, op: Op): Promise<"app
     return upsert(`/fuel-logs/${op.entity_id}`, `/vehicles/${vehicleId}/fuel-logs`);
   }
   if (op.entity_type === "trip" && op.op === "upsert") {
-    return finish(await call("POST", `/vehicles/${vehicleId}/trips`, payload));
+    const { vehicle_id: _vehicleId, ...change } = op.payload;
+    return op.payload.operation_id
+      ? finish(await call("PATCH", `/vehicles/${vehicleId}/trips/${op.entity_id}`, change))
+      : finish(await call("POST", `/vehicles/${vehicleId}/trips`, payload));
   }
   if (op.entity_type === "notification" && op.op === "upsert") {
     return finish(await call("PATCH", `/notifications/${op.entity_id}`, op.payload));

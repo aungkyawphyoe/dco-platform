@@ -1,14 +1,14 @@
 # Trips and Routes technical design
 
-**Status** · Planned design. The [Trips FRD](../product/frd/trips.md) and [Fleet Routes FRD](../product/frd/fleet-routes.md) define product behavior. This design describes planned contracts. The existing [OpenAPI reference](openapi.yaml) documents the implemented API.
+**Status** · Implemented locally. The [Trips FRD](../product/frd/trips.md) and [Fleet Routes FRD](../product/frd/fleet-routes.md) define product behavior. [OpenAPI](openapi.yaml) documents the HTTP contracts.
 
 ## Implemented contracts
 
-Migration `0053_trip_log.sql` adds completed trips and the organization change trigger. The mobile app stores the active trip locally in Drift schema 32. Finishing a trip writes the completed snapshot and outbox operation in the same local transaction. **Log past trip** uses the same completion contract.
+Migrations `0053_trip_log.sql` and `0054_trip_execution.sql` add trips, amendment audit, linked expenses, GPS batches, versioned route plans and dispatch events. Drift schema 33 adds corrections, route references, and a location upload queue to scope-isolated mobile data. Deploy the migration with the migration role before enabling clients.
 
-- Personal and Fleet sync accept a `trip` upsert. The record routes create completed trips only. On the server, completion checks ownership, locks the vehicle, rejects overlaps, and updates mileage in the same transaction. The overlap check serializes by vehicle and driver. Fleet conflicts follow Submission Review.
-- Drivers can pull their own accepted trips for currently assigned vehicles. Fleet Admins and Managers read the organization ledger through `GET /v1/organizations/:id/trips`. Platform Admins see the completed count on organization detail.
-- The first slice returns the current vehicle mileage through the existing sync feed. It leaves trip edits, expense links, GPS batches, route runs, and route analytics to later phases.
+Personal and Fleet sync accept completed trip upserts and revision-bound amendments. Fleet conflicts use Submission Review. Drivers download route snapshots and send events through their existing organization engine. Route event revisions capture reassignment. An authorized Fleet Admin or Manager can review conflicting events without overwriting accepted stop state.
+
+Raw GPS breadcrumbs use a dedicated API and never enter the vehicle feed. The author must retain vehicle access to fetch or remove a track. Staff reports use only summary distance and coverage. Expire and remove raw points after 30 days. The backend deletes expired batches hourly and the mobile app clears its local copy after upload or expiry.
 
 ## Record ownership
 
@@ -51,7 +51,7 @@ Use an atomic maximum update against the vehicle's current reading. Check all mi
 
 ## GPS capture and retention
 
-Use a separate track upload and fetch contract. The normal trip feed carries the GPS distance and coverage state. Breadcrumb batches are resumable and deduplicated by trip and batch ID. Keep GPS points and coordinates out of generic vehicle change feeds, analytics exports, and application logs. Label incomplete tracks when gaps, permission changes, or missing batches affect coverage. The device pilot must validate both mobile platforms under background use, permission revocation, restart, and intermittent connectivity. Define the fleet consent policy, viewer roles, retention, and deletion before enabling server uploads. See the [Trips pilot scope](../product/frd/trips.md#optional-gps-pilot).
+Use a separate track upload and fetch contract. The normal trip feed carries the GPS distance and coverage state. Breadcrumb batches are resumable and deduplicated by trip and batch ID. Keep GPS points and coordinates out of generic vehicle change feeds, analytics exports, and application logs. Label incomplete tracks when gaps, permission changes, or missing batches affect coverage. The device pilot must validate both mobile platforms under background use, permission revocation, restart, and intermittent connectivity. Enable uploads with `TRIP_GPS_ENABLED=on` after the pilot is approved. Build Android and iOS with `--dart-define=DCO_TRIP_GPS=true` to expose the per-trip consent control. See the [Trips pilot scope](../product/frd/trips.md#optional-gps-pilot).
 
 ## Reporting inputs and projections
 
@@ -64,8 +64,8 @@ Use accepted odometer trip distance for trip and route reporting. Compute energy
 | Stage | Deliverable and gate |
 | --- | --- |
 | Manual Trip Log | Apply additive schema changes, wire scoped API and outbox operations, then release shared mobile screens and the Fleet Portal list with its User Guide. Verify stale odometers, concurrent existing writers, multi-device replay, account switching, revocation, transfer, and expense reconciliation. |
-| GPS pilot | Add local recording and batch sync behind pilot controls. Verify capture and access on real devices. Approve retention and Fleet visibility before server capture. |
+| GPS pilot | Add local recording and batch sync behind pilot controls. Verify capture and access on real devices. Verify the documented consent, 30-day raw retention, author-only track access, and deletion flow. |
 | Fleet Routes | Add versioned templates, publication, cached stop lists, in-app assignment delivery, linked inspections, and handoffs. Verify stale publication, idempotent offline stop events, and reassignment while offline. |
-| Route analytics | Deliver recorded spend and planned-versus-actual distance. Reconcile totals against existing records before exposing cost allocation or alerts. |
+| Route analytics | Deliver recorded spend and planned-versus-actual distance. Reconcile estimates and weighted rates against actual completed routes and the configured thresholds. |
 
 Deploy compatible backend changes before enabling clients that send new operations. Older clients must retain access to supported entities and existing vehicle mileage synchronization. Add implemented HTTP contracts to OpenAPI during delivery. Ship the relevant Fleet Portal User Guides with each portal feature.

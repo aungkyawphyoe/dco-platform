@@ -1,4 +1,4 @@
-import { completeTrip } from "../lib/trips.js";
+import { amendTrip, completeTrip } from "../lib/trips.js";
 import { currentRecord } from "../lib/record-ownership.js";
 import { saveReminderBaseline, recalculateReminders } from "../lib/reminder-schedule.js";
 import { incomingCurrency } from '../lib/operational-currency.js';
@@ -458,7 +458,7 @@ async function recordVehicleScopedChange(
             if (!review || review.status !== "pending" || membership.role !== "org_admin") throw new AppError(409, "review_changed", "Review is no longer pending");
             const operation = review.operation as { entity_type: string; entity_id: string; vehicle_id: string };
             const params = request.params as Record<string, string>;
-            const tripRequest = request.routeOptions.url?.endsWith("/trips") === true;
+            const tripRequest = request.routeOptions.url?.includes("/trips") === true;
             if (tripRequest !== (operation.entity_type === "trip")) {
               throw new AppError(422, "review_mismatch", "Review does not match this record type");
             }
@@ -466,7 +466,11 @@ async function recordVehicleScopedChange(
               const original = z.object({ entity_type: z.literal("trip"), entity_id: uuid, vehicle_id: uuid,
                 payload: z.record(z.unknown()) }).parse(review.operation);
               if (original.vehicle_id !== params.vehicleId ||
-                  canonical({ ...original.payload, id: original.entity_id }) !== canonical(request.body)) {
+                  canonical(request.method === "PATCH" ? {
+                    ...Object.fromEntries(Object.entries(original.payload).filter(([key]) => key !== "vehicle_id")),
+                    operation_id: review.id,
+                    revision: Number(request.headers["if-match"]),
+                  } : { ...original.payload, id: original.entity_id }) !== canonical(request.body)) {
                 throw new AppError(422, "review_mismatch", "Review does not match this trip");
               }
             }
@@ -801,6 +805,24 @@ async function recordVehicleScopedChange(
         op: "upsert", payload: { id: vehicleId, name: mileageUpdate.name, mileage: reqNum(mileageUpdate.mileage) } });
     }
     reply.code(201);
+    return payload;
+  });
+
+  app.patch("/vehicles/:vehicleId/trips/:tripId", async request => {
+    await guard(request);
+    requireOwner(request);
+    const { vehicleId, tripId } = z.object({ vehicleId: uuid, tripId: uuid }).parse(request.params);
+    const actor = uid(request);
+    const orgId = requestedOrganization.getStore();
+    const staff = orgId ? await getVehicleAccessLevel(db(), actor, vehicleId) === "owner" : false;
+    const vehicle = orgId ? await getAccessibleVehicle(db(), actor, vehicleId, "full") : await getOwnedVehicle(db(), actor, vehicleId);
+    const { payload, mileageUpdate } = await amendTrip(db(), {
+      body: request.body, vehicle, tripId, actor, orgId, staff, reviewed: Boolean(reviewAuthor.getStore()),
+    });
+    if (mileageUpdate && !orgId) {
+      await fanOutVehicleChange(db(), { vehicleId, entityType: "vehicle", entityId: vehicleId,
+        op: "upsert", payload: { id: vehicleId, name: mileageUpdate.name, mileage: reqNum(mileageUpdate.mileage) } });
+    }
     return payload;
   });
 

@@ -14,3 +14,5 @@
 - Follow the [database boundary](../docs/security-database-boundary.md) and [deployment runbook](../docs/azure-deploy.md) for production migrations. Apply them with the migration role before rollout.
 
 - Trip completions use the shared record transaction and sync outboxes. Keep trip changes author-scoped for mobile and enforce ownership-period access. See the [Trips design](../architecture/trips-and-routes.md).
+
+- Keep trip amendments and dispatch events revision-bound and idempotent. Raw tracks use a separate author-only API, with 30-day retention. Never add raw points to sync payloads or portal reports.

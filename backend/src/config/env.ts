@@ -3,6 +3,7 @@ import { z } from "zod";
 export const databaseUrlSchema = z.string().default("postgres://dco:dco@localhost:5432/dco");
 
 const schema = z.object({
+  TRIP_GPS_ENABLED: z.enum(["off", "on"]).default("off"),
   APP_ENV: z.enum(["local", "dev", "stage", "prod"]).default("local"),
   AUTH_TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(3).default(0),
   AUTH_CODES_ENABLED: z.enum(["off", "on"]).default("off"),

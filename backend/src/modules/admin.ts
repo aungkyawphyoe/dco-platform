@@ -1,7 +1,7 @@
 import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { FastifyPluginAsync } from "fastify";
 import { z } from "zod";
-import { auditEvents, documents, maintenanceCatalog, ownershipMigrationReviews, planItems, serviceRecords, fuelLogs, expenses, parts, vehicleOwnershipPeriods, organizationMembers, organizationVehicles, organizations, partners, refreshTokens, transferredVehicles, trips, users, vehicles, vehicleShares, vehicleShareInvitations, workshopMembers, driverAssignments, workOrders, inspections, mediaObjects } from "../db/schema.js";
+import { auditEvents, documents, maintenanceCatalog, ownershipMigrationReviews, planItems, serviceRecords, fuelLogs, expenses, parts, vehicleOwnershipPeriods, organizationMembers, organizationVehicles, organizations, partners, refreshTokens, transferredVehicles, trips, routeRuns, users, vehicles, vehicleShares, vehicleShareInvitations, workshopMembers, driverAssignments, workOrders, inspections, mediaObjects } from "../db/schema.js";
 import { hashPassword, newId, randomToken, sha256 } from "../lib/crypto.js";
 import { AppError } from "../lib/errors.js";
 import { emailTokens } from "../db/schema.js";
@@ -85,10 +85,13 @@ export const adminPlugin: FastifyPluginAsync = async (app) => {
     const [adminUser] = await app.db.select().from(users).where(eq(users.id, organization.adminUserId)).limit(1);
     const members = await app.db.select().from(organizationMembers).where(eq(organizationMembers.orgId, organizationId));
     const [{ count: completedTripCount }] = await app.db.select({ count: sql<number>`count(*)::int` })
-      .from(trips).where(eq(trips.orgId, organizationId));
+      .from(trips).where(and(eq(trips.orgId, organizationId), isNull(trips.voidedAt)));
+    const [{ count: completedRouteCount }] = await app.db.select({ count: sql<number>`count(*)::int` })
+      .from(routeRuns).where(and(eq(routeRuns.orgId, organizationId), eq(routeRuns.state, "completed")));
     return {
       ...publicOrganization(organization),
       completed_trip_count: completedTripCount,
+      completed_route_count: completedRouteCount,
       admin_email: adminUser?.email ?? null,
       member_count: members.length,
     };

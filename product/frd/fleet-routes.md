@@ -1,6 +1,6 @@
 # Fleet Routes
 
-**Status** · Planned. The manual [Trip Log](trips.md) has an initial local implementation. The [technical design](../../architecture/trips-and-routes.md) defines the records, write rules, and delivery order.
+**Status** · Implemented locally for Fleet Portal and the Driver app. See the manual [Trip Log](trips.md) for trip records and GPS rollout controls. The [technical design](../../architecture/trips-and-routes.md) defines the records, write rules, and delivery order.
 
 ## Outcome
 
@@ -8,7 +8,7 @@ A dispatcher can publish a recurring route as a dated assignment. Drivers can wo
 
 ## Access and templates
 
-The proposed access model lets a Fleet Admin or Fleet Manager manage templates, publish a route, and review runs and variances through the Fleet Portal. An assigned driver can read their published route and submit stop progress within their assignment. The backend checks organization, driver assignment, vehicle, and ownership period on every operation.
+The access model lets a Fleet Admin or Fleet Manager manage templates, publish a route, and review runs and variances through the Fleet Portal. An assigned driver can read their published route and submit stop progress within their assignment. The backend checks organization, driver assignment, vehicle, and ownership period on every operation.
 
 A template stores a name, ordered stops, and expected distance. A stop has a stable identifier and a display label. A template can include address or location details, expected duration, and an estimated fuel or charging budget with a currency. Archiving a template removes it from new assignments and preserves prior runs.
 
@@ -20,7 +20,7 @@ A template stores a name, ordered stops, and expected distance. A stop has a sta
 4. Let the driver mark a stop **Arrived**, **Completed**, or **Skipped**, with the event time. Require a reason for **Skipped**. A driver may complete a pending stop directly if arrival was missed. Preserve the published stop order for comparison even if work happens in another order.
 5. Finish the run after the final trip segment is complete and each stop is completed or skipped. A completed trip segment alone does not finish a run with unfinished stops.
 
-Before a run starts, a manager can reassign or cancel it. The app updates cached access after reconnecting. If incompatible offline progress arrives, preserve the submission for review. During a handoff, the outgoing driver ends their trip segment and the incoming driver starts a new segment. Both segments reference the same run. A manager authorizes the handoff before the incoming driver acts. Preserve completed stops, original actor attribution, and the published plan. In-app assignments are the initial delivery method. Remote push requires its own delivery work.
+Before a run starts, a manager can reassign or cancel it. The app updates cached access after reconnecting. If incompatible offline progress arrives, preserve the submission for review. During a handoff, the outgoing driver ends their trip segment and the incoming driver starts a new segment. Both segments reference the same run. A manager authorizes the handoff before the incoming driver acts. Preserve completed stops, original actor attribution, and the published plan. Assignments and variance alerts appear in the app and portal. Drivers download each assignment before working offline.
 
 ## Spend and variance
 
@@ -30,7 +30,7 @@ Calculate distance variance as accepted odometer trip distance minus expected di
 
 Report estimated operating cost separately from spend. Estimate energy cost only for measured distance covered by suitable fuel or charging data. Add directly linked tolls and parking once. Suppress unreliable rates when cost coverage, currency, or distance is insufficient. Calculate fleet-level cost per distance from total eligible cost divided by total eligible distance.
 
-Show distance variance in the portal first. A later alert can flag a completed run when its distance exceeds the agreed threshold and the measurement is complete. Open one alert per run and metric. Re-evaluate it after an accepted correction. The initial threshold and notification channel require product validation. Add fuel or energy variance only when the plan has a comparable quantity baseline and actual consumption has credible coverage. A budget is a money value. A purchase amount alone cannot establish consumption variance.
+Show one portal alert per completed run and metric when verified distance or estimated energy exceeds its template threshold. Recompute after accepted corrections. Templates default to 15% for distance and 20% for energy. Leaving a threshold blank disables that alert. Energy variance requires a comparable quantity baseline and credible coverage. A budget is a money value. A purchase amount alone cannot establish consumption variance.
 
 ## Acceptance
 

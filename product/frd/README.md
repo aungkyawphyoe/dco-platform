@@ -63,7 +63,7 @@ Dashboard consumes Garage, Maintenance, Expenses, and Documents. Navigation: `do
 
 ### Trips and Fleet Routes
 
-[Trips](trips.md) defines the shared Personal and Fleet Trip Log and the optional GPS pilot. [Fleet Routes](fleet-routes.md) defines fleet templates, dispatch, offline stops, and route costs. Manual logging is implemented locally. The GPS pilot and Fleet Routes are planned. See the [technical design](../../architecture/trips-and-routes.md) for record ownership and delivery stages.
+[Trips](trips.md) defines the shared Personal and Fleet Trip Log and the optional GPS pilot. [Fleet Routes](fleet-routes.md) defines fleet templates, dispatch, offline stops, and route costs. Trip logging, corrections, expense links, and Fleet Routes are implemented locally. The GPS pilot has separate rollout controls. See the [technical design](../../architecture/trips-and-routes.md) for record ownership and delivery stages.
 
 ### Currency selection — 29 October 2026
 

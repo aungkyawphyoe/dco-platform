@@ -124,4 +124,5 @@ export async function applyInitSql(exec: (sql: string) => Promise<unknown>): Pro
   await exec(readSql("0051_fleet_incident_submissions.sql"));
   await exec(readSql("0052_fleet_vehicle_history.sql"));
   await exec(readSql("0053_trip_log.sql"));
+  await exec(readSql("0054_trip_execution.sql"));
 }

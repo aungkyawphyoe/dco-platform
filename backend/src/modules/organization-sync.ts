@@ -1,4 +1,4 @@
-import { publicTrip } from "../lib/trips.js";
+import { tripDetail } from "../lib/trips.js";
 import { currentRecord } from "../lib/record-ownership.js";
 import { isDeepStrictEqual } from "node:util";
 import { createHash } from "node:crypto";
@@ -27,7 +27,7 @@ type Kind = keyof typeof tables;
 async function serialize(db: Db, kind: Kind, id: string): Promise<Record<string, unknown> | null> {
   if (kind === "trip") {
     const [row] = await db.select().from(trips).where(and(eq(trips.id, id), currentRecord(trips)));
-    return row ? publicTrip(row) : null;
+    return row ? tripDetail(db, row) : null;
   }
   if (kind === "service_record") return loadService(db, id);
   if (kind === "expense") return publicExpense(db, id);
@@ -99,13 +99,18 @@ export const organizationSyncPlugin: FastifyPluginAsync = async (app) => {
   async function apply(orgId: string, token: string, operation: Operation, reviewId?: string) {
     const resource = resources[operation.entity_type];
     const create = operation.op === "upsert" && operation.expected_revision === null;
-    const url = create ? `vehicles/${operation.vehicle_id}/${resource}` : `${resource}/${operation.entity_id}`;
+    const url = create ? `vehicles/${operation.vehicle_id}/${resource}`
+      : operation.entity_type === "trip" ? `vehicles/${operation.vehicle_id}/trips/${operation.entity_id}`
+      : `${resource}/${operation.entity_id}`;
+    const payload = operation.entity_type === "trip" && !create
+      ? { ...operation.payload, vehicle_id: undefined, operation_id: operation.operation_id, revision: operation.expected_revision }
+      : { ...operation.payload, id: operation.entity_id };
     return app.inject({ method: operation.op === "delete" ? "DELETE" : create ? "POST" : "PATCH",
       url: `/v1/organizations/${orgId}/records/${url}`,
       headers: { authorization: token, "idempotency-key": operation.operation_id,
         ...(reviewId ? { "x-review-id": reviewId } : {}),
         ...(operation.expected_revision !== null ? { "if-match": String(operation.expected_revision) } : {}) },
-      ...(operation.op === "delete" ? {} : { payload: { ...operation.payload, id: operation.entity_id } }),
+      ...(operation.op === "delete" ? {} : { payload }),
     });
   }
 
@@ -140,7 +145,7 @@ export const organizationSyncPlugin: FastifyPluginAsync = async (app) => {
       if (existing && author !== userId) {
         results.push({ entity_id: operation.entity_id, operation_id: operation.operation_id, status: "rejected", error: { error: { code: "insufficient_permission", message: "Can only change own records" } } }); continue;
       }
-      if (operation.entity_type === "trip" && (operation.op !== "upsert" || operation.expected_revision !== null)) {
+      if (operation.entity_type === "trip" && operation.op !== "upsert") {
         results.push({ entity_id: operation.entity_id, operation_id: operation.operation_id, status: "rejected", error: { error: { code: "unsupported", message: "Trip operations record a completed trip" } } }); continue;
       }
       const response = await apply(orgId, request.headers.authorization!, operation);
@@ -148,7 +153,7 @@ export const organizationSyncPlugin: FastifyPluginAsync = async (app) => {
         results.push({ entity_id: operation.entity_id, operation_id: operation.operation_id, status: "applied" }); continue;
       }
       const error = response.json();
-      if (["not_assigned_to_vehicle", "admin_corrected", "revision_conflict", "invalid_plan_item", "trip_overlap"].includes(error.error?.code)) {
+      if (["not_assigned_to_vehicle", "admin_corrected", "revision_conflict", "invalid_plan_item", "trip_overlap", "route_assignment_changed"].includes(error.error?.code)) {
         const inserted = await app.db.insert(organizationReviews).values({ id: operation.operation_id, orgId, userId, vehicleId: operation.vehicle_id, operation, reason: error.error.code }).onConflictDoNothing().returning();
         if (!inserted.length) {
           const [prior] = await app.db.select().from(organizationReviews).where(eq(organizationReviews.id, operation.operation_id));

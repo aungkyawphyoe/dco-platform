@@ -1,16 +1,16 @@
 # Trips
 
-**Status** · Initial manual logging implemented locally. The first slice uses all Personal plans and author-only Fleet driver access as working defaults. The [Fleet Routes FRD](fleet-routes.md) builds on this feature. The [technical design](../../architecture/trips-and-routes.md) defines sync and delivery.
+**Status** · Implemented locally. The [Fleet Routes FRD](fleet-routes.md) builds on Trip Log. The [technical design](../../architecture/trips-and-routes.md) defines sync and delivery.
 
 ## Implementation checkpoint
 
-The mobile Trip Log opens from dashboard Quick Actions. It supports offline start, end, cancellation of an active local trip, past trip entry, and history. A trip syncs as a completed record. Personal owners and Fleet drivers use their matching outboxes. Fleet Admins and Managers can filter the portal ledger. Fleet Admins can review late or overlapping submissions. The platform Admin sees a completed trip count for the organization.
+Personal and Fleet mobile accounts can log trips offline, attach existing records, start refuel, charge, or expense entry with a trip link, correct accepted trips, and void them with a reason. Active trips stay on the device where they started. Pending Fleet conflicts use Submission Review. Fleet Admins and Managers can inspect spend and GPS coverage. Fleet Admins can correct or void accepted trips from the portal.
 
-An active trip stays on the device where it started. Cancelling that trip discards the local draft. Rejected local submissions can be discarded and logged again. Accepted-trip editing and voids, explicit expense links, and the GPS pilot are planned follow-up work. The product requirements below describe the intended full Trip Log.
+GPS recording is opt-in and gated independently of manual trips. The server accepts GPS uploads with `TRIP_GPS_ENABLED=on`. The Android or iOS build exposes the control with `--dart-define=DCO_TRIP_GPS=true`. Physical-device acceptance remains pending.
 
 ## Outcome
 
-An owner can keep a mileage log for an owned vehicle. A fleet driver can record trips for assigned vehicles, and authorized Fleet Portal staff can review completed trips, distance, purpose, and linked spend. The core workflow works offline with confirmed odometer readings. A later pilot adds optional GPS breadcrumbs.
+An owner can keep a mileage log for an owned vehicle. A fleet driver can record trips for assigned vehicles, and authorized Fleet Portal staff can review completed trips, distance, purpose, and linked spend. The core workflow works offline with confirmed odometer readings. An opt-in GPS pilot adds breadcrumbs when enabled.
 
 ## Access
 
@@ -24,11 +24,11 @@ An owner can keep a mileage log for an owned vehicle. A fleet driver can record 
 
 The API enforces entitlement, role, account context, assignment, and ownership period. Drivers and Personal owners use separate account contexts. Transferring a vehicle preserves authorized prior-owner history and begins a separate trip history for the recipient.
 
-### Working defaults and pilot decisions
+### Access and GPS policy
 
 - **Personal plan eligibility.** The first slice includes manual trip logging on every Personal plan, including Free. A pilot may restrict availability during rollout. If paid access is chosen, define the downgrade behavior for existing trip history before release.
-- **Other drivers' trip details.** The first slice gives Fleet drivers access to their own trip details for currently assigned vehicles. Fleet Admins and Managers can review their organization's trips. Review this boundary explicitly because the existing Driver product grants broader access to assigned-vehicle costs and history.
-- **GPS access and retention.** Before the pilot, decide who can read raw tracks, how long AutoX keeps them, and how a user can remove a track. The manual Trip Log does not depend on these decisions.
+- **Other drivers' trip details.** The first slice gives Fleet drivers access to their own trip details for currently assigned vehicles. Fleet Admins and Managers can review their organization's trips. Fleet Admins and Managers can see the organization ledger and GPS coverage, while the author can open the track.
+- **GPS access and retention.** Only the author can open or remove a raw track while authorized for the trip. Fleet staff can see distance and coverage. Raw points expire after 30 days. Removing a track clears its points and summary. Voiding a trip clears its GPS data and expense links.
 
 ## Record and complete a trip
 
@@ -56,7 +56,7 @@ An expense can appear on at most one trip at a time. The trip and expense must b
 
 ## Optional GPS pilot
 
-With permission, the app records breadcrumbs while the driver has an active trip. The app stores points locally and uploads them in batches after reconnecting. Show when background recording is active. Stop capture when the trip ends or is cancelled, the driver signs out, or the system revokes permission. A gap can leave the GPS distance incomplete. The trip still uses confirmed odometer mileage. Show GPS distance as its own measurement and use a planned distance only when the trip has a published plan. The pilot requires an agreed access and retention policy before storing GPS data on the server.
+With permission, the app records breadcrumbs while the driver has an active trip. The app stores points locally and uploads them in batches after reconnecting. Show when background recording is active. Stop capture when the trip ends or is cancelled, the driver signs out, or the system revokes permission. A gap can leave the GPS distance incomplete. The trip still uses confirmed odometer mileage. Show GPS distance as its own measurement and use a planned distance only when the trip has a published plan. If the operating system stops recording, reopen the active trip and resume GPS explicitly. The app reports interrupted coverage.
 
 ## Acceptance
 
