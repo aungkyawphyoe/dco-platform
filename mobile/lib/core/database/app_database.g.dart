@@ -14366,6 +14366,63 @@ class $TripRecordsTable extends TripRecords
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _revisionMeta = const VerificationMeta(
+    'revision',
+  );
+  @override
+  late final GeneratedColumn<int> revision = GeneratedColumn<int>(
+    'revision',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(1),
+  );
+  static const VerificationMeta _routeRunIdMeta = const VerificationMeta(
+    'routeRunId',
+  );
+  @override
+  late final GeneratedColumn<String> routeRunId = GeneratedColumn<String>(
+    'route_run_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _routeRunRevisionMeta = const VerificationMeta(
+    'routeRunRevision',
+  );
+  @override
+  late final GeneratedColumn<int> routeRunRevision = GeneratedColumn<int>(
+    'route_run_revision',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _expenseLinksMeta = const VerificationMeta(
+    'expenseLinks',
+  );
+  @override
+  late final GeneratedColumn<String> expenseLinks = GeneratedColumn<String>(
+    'expense_links',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('[]'),
+  );
+  static const VerificationMeta _voidedAtMeta = const VerificationMeta(
+    'voidedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> voidedAt = GeneratedColumn<DateTime>(
+    'voided_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _syncStatusMeta = const VerificationMeta(
     'syncStatus',
   );
@@ -14390,6 +14447,11 @@ class $TripRecordsTable extends TripRecords
     startOdometer,
     endOdometer,
     odometerUnit,
+    revision,
+    routeRunId,
+    routeRunRevision,
+    expenseLinks,
+    voidedAt,
     syncStatus,
   ];
   @override
@@ -14495,6 +14557,45 @@ class $TripRecordsTable extends TripRecords
     } else if (isInserting) {
       context.missing(_odometerUnitMeta);
     }
+    if (data.containsKey('revision')) {
+      context.handle(
+        _revisionMeta,
+        revision.isAcceptableOrUnknown(data['revision']!, _revisionMeta),
+      );
+    }
+    if (data.containsKey('route_run_id')) {
+      context.handle(
+        _routeRunIdMeta,
+        routeRunId.isAcceptableOrUnknown(
+          data['route_run_id']!,
+          _routeRunIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('route_run_revision')) {
+      context.handle(
+        _routeRunRevisionMeta,
+        routeRunRevision.isAcceptableOrUnknown(
+          data['route_run_revision']!,
+          _routeRunRevisionMeta,
+        ),
+      );
+    }
+    if (data.containsKey('expense_links')) {
+      context.handle(
+        _expenseLinksMeta,
+        expenseLinks.isAcceptableOrUnknown(
+          data['expense_links']!,
+          _expenseLinksMeta,
+        ),
+      );
+    }
+    if (data.containsKey('voided_at')) {
+      context.handle(
+        _voidedAtMeta,
+        voidedAt.isAcceptableOrUnknown(data['voided_at']!, _voidedAtMeta),
+      );
+    }
     if (data.containsKey('sync_status')) {
       context.handle(
         _syncStatusMeta,
@@ -14556,6 +14657,26 @@ class $TripRecordsTable extends TripRecords
         DriftSqlType.string,
         data['${effectivePrefix}odometer_unit'],
       )!,
+      revision: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}revision'],
+      )!,
+      routeRunId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}route_run_id'],
+      ),
+      routeRunRevision: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}route_run_revision'],
+      ),
+      expenseLinks: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}expense_links'],
+      )!,
+      voidedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}voided_at'],
+      ),
       syncStatus: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}sync_status'],
@@ -14581,6 +14702,11 @@ class TripRecord extends DataClass implements Insertable<TripRecord> {
   final double startOdometer;
   final double? endOdometer;
   final String odometerUnit;
+  final int revision;
+  final String? routeRunId;
+  final int? routeRunRevision;
+  final String expenseLinks;
+  final DateTime? voidedAt;
   final String syncStatus;
   const TripRecord({
     required this.id,
@@ -14594,6 +14720,11 @@ class TripRecord extends DataClass implements Insertable<TripRecord> {
     required this.startOdometer,
     this.endOdometer,
     required this.odometerUnit,
+    required this.revision,
+    this.routeRunId,
+    this.routeRunRevision,
+    required this.expenseLinks,
+    this.voidedAt,
     required this.syncStatus,
   });
   @override
@@ -14616,6 +14747,17 @@ class TripRecord extends DataClass implements Insertable<TripRecord> {
       map['end_odometer'] = Variable<double>(endOdometer);
     }
     map['odometer_unit'] = Variable<String>(odometerUnit);
+    map['revision'] = Variable<int>(revision);
+    if (!nullToAbsent || routeRunId != null) {
+      map['route_run_id'] = Variable<String>(routeRunId);
+    }
+    if (!nullToAbsent || routeRunRevision != null) {
+      map['route_run_revision'] = Variable<int>(routeRunRevision);
+    }
+    map['expense_links'] = Variable<String>(expenseLinks);
+    if (!nullToAbsent || voidedAt != null) {
+      map['voided_at'] = Variable<DateTime>(voidedAt);
+    }
     map['sync_status'] = Variable<String>(syncStatus);
     return map;
   }
@@ -14639,6 +14781,17 @@ class TripRecord extends DataClass implements Insertable<TripRecord> {
           ? const Value.absent()
           : Value(endOdometer),
       odometerUnit: Value(odometerUnit),
+      revision: Value(revision),
+      routeRunId: routeRunId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(routeRunId),
+      routeRunRevision: routeRunRevision == null && nullToAbsent
+          ? const Value.absent()
+          : Value(routeRunRevision),
+      expenseLinks: Value(expenseLinks),
+      voidedAt: voidedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(voidedAt),
       syncStatus: Value(syncStatus),
     );
   }
@@ -14660,6 +14813,11 @@ class TripRecord extends DataClass implements Insertable<TripRecord> {
       startOdometer: serializer.fromJson<double>(json['startOdometer']),
       endOdometer: serializer.fromJson<double?>(json['endOdometer']),
       odometerUnit: serializer.fromJson<String>(json['odometerUnit']),
+      revision: serializer.fromJson<int>(json['revision']),
+      routeRunId: serializer.fromJson<String?>(json['routeRunId']),
+      routeRunRevision: serializer.fromJson<int?>(json['routeRunRevision']),
+      expenseLinks: serializer.fromJson<String>(json['expenseLinks']),
+      voidedAt: serializer.fromJson<DateTime?>(json['voidedAt']),
       syncStatus: serializer.fromJson<String>(json['syncStatus']),
     );
   }
@@ -14678,6 +14836,11 @@ class TripRecord extends DataClass implements Insertable<TripRecord> {
       'startOdometer': serializer.toJson<double>(startOdometer),
       'endOdometer': serializer.toJson<double?>(endOdometer),
       'odometerUnit': serializer.toJson<String>(odometerUnit),
+      'revision': serializer.toJson<int>(revision),
+      'routeRunId': serializer.toJson<String?>(routeRunId),
+      'routeRunRevision': serializer.toJson<int?>(routeRunRevision),
+      'expenseLinks': serializer.toJson<String>(expenseLinks),
+      'voidedAt': serializer.toJson<DateTime?>(voidedAt),
       'syncStatus': serializer.toJson<String>(syncStatus),
     };
   }
@@ -14694,6 +14857,11 @@ class TripRecord extends DataClass implements Insertable<TripRecord> {
     double? startOdometer,
     Value<double?> endOdometer = const Value.absent(),
     String? odometerUnit,
+    int? revision,
+    Value<String?> routeRunId = const Value.absent(),
+    Value<int?> routeRunRevision = const Value.absent(),
+    String? expenseLinks,
+    Value<DateTime?> voidedAt = const Value.absent(),
     String? syncStatus,
   }) => TripRecord(
     id: id ?? this.id,
@@ -14707,6 +14875,13 @@ class TripRecord extends DataClass implements Insertable<TripRecord> {
     startOdometer: startOdometer ?? this.startOdometer,
     endOdometer: endOdometer.present ? endOdometer.value : this.endOdometer,
     odometerUnit: odometerUnit ?? this.odometerUnit,
+    revision: revision ?? this.revision,
+    routeRunId: routeRunId.present ? routeRunId.value : this.routeRunId,
+    routeRunRevision: routeRunRevision.present
+        ? routeRunRevision.value
+        : this.routeRunRevision,
+    expenseLinks: expenseLinks ?? this.expenseLinks,
+    voidedAt: voidedAt.present ? voidedAt.value : this.voidedAt,
     syncStatus: syncStatus ?? this.syncStatus,
   );
   TripRecord copyWithCompanion(TripRecordsCompanion data) {
@@ -14730,6 +14905,17 @@ class TripRecord extends DataClass implements Insertable<TripRecord> {
       odometerUnit: data.odometerUnit.present
           ? data.odometerUnit.value
           : this.odometerUnit,
+      revision: data.revision.present ? data.revision.value : this.revision,
+      routeRunId: data.routeRunId.present
+          ? data.routeRunId.value
+          : this.routeRunId,
+      routeRunRevision: data.routeRunRevision.present
+          ? data.routeRunRevision.value
+          : this.routeRunRevision,
+      expenseLinks: data.expenseLinks.present
+          ? data.expenseLinks.value
+          : this.expenseLinks,
+      voidedAt: data.voidedAt.present ? data.voidedAt.value : this.voidedAt,
       syncStatus: data.syncStatus.present
           ? data.syncStatus.value
           : this.syncStatus,
@@ -14750,6 +14936,11 @@ class TripRecord extends DataClass implements Insertable<TripRecord> {
           ..write('startOdometer: $startOdometer, ')
           ..write('endOdometer: $endOdometer, ')
           ..write('odometerUnit: $odometerUnit, ')
+          ..write('revision: $revision, ')
+          ..write('routeRunId: $routeRunId, ')
+          ..write('routeRunRevision: $routeRunRevision, ')
+          ..write('expenseLinks: $expenseLinks, ')
+          ..write('voidedAt: $voidedAt, ')
           ..write('syncStatus: $syncStatus')
           ..write(')'))
         .toString();
@@ -14768,6 +14959,11 @@ class TripRecord extends DataClass implements Insertable<TripRecord> {
     startOdometer,
     endOdometer,
     odometerUnit,
+    revision,
+    routeRunId,
+    routeRunRevision,
+    expenseLinks,
+    voidedAt,
     syncStatus,
   );
   @override
@@ -14785,6 +14981,11 @@ class TripRecord extends DataClass implements Insertable<TripRecord> {
           other.startOdometer == this.startOdometer &&
           other.endOdometer == this.endOdometer &&
           other.odometerUnit == this.odometerUnit &&
+          other.revision == this.revision &&
+          other.routeRunId == this.routeRunId &&
+          other.routeRunRevision == this.routeRunRevision &&
+          other.expenseLinks == this.expenseLinks &&
+          other.voidedAt == this.voidedAt &&
           other.syncStatus == this.syncStatus);
 }
 
@@ -14800,6 +15001,11 @@ class TripRecordsCompanion extends UpdateCompanion<TripRecord> {
   final Value<double> startOdometer;
   final Value<double?> endOdometer;
   final Value<String> odometerUnit;
+  final Value<int> revision;
+  final Value<String?> routeRunId;
+  final Value<int?> routeRunRevision;
+  final Value<String> expenseLinks;
+  final Value<DateTime?> voidedAt;
   final Value<String> syncStatus;
   final Value<int> rowid;
   const TripRecordsCompanion({
@@ -14814,6 +15020,11 @@ class TripRecordsCompanion extends UpdateCompanion<TripRecord> {
     this.startOdometer = const Value.absent(),
     this.endOdometer = const Value.absent(),
     this.odometerUnit = const Value.absent(),
+    this.revision = const Value.absent(),
+    this.routeRunId = const Value.absent(),
+    this.routeRunRevision = const Value.absent(),
+    this.expenseLinks = const Value.absent(),
+    this.voidedAt = const Value.absent(),
     this.syncStatus = const Value.absent(),
     this.rowid = const Value.absent(),
   });
@@ -14829,6 +15040,11 @@ class TripRecordsCompanion extends UpdateCompanion<TripRecord> {
     required double startOdometer,
     this.endOdometer = const Value.absent(),
     required String odometerUnit,
+    this.revision = const Value.absent(),
+    this.routeRunId = const Value.absent(),
+    this.routeRunRevision = const Value.absent(),
+    this.expenseLinks = const Value.absent(),
+    this.voidedAt = const Value.absent(),
     required String syncStatus,
     this.rowid = const Value.absent(),
   }) : id = Value(id),
@@ -14852,6 +15068,11 @@ class TripRecordsCompanion extends UpdateCompanion<TripRecord> {
     Expression<double>? startOdometer,
     Expression<double>? endOdometer,
     Expression<String>? odometerUnit,
+    Expression<int>? revision,
+    Expression<String>? routeRunId,
+    Expression<int>? routeRunRevision,
+    Expression<String>? expenseLinks,
+    Expression<DateTime>? voidedAt,
     Expression<String>? syncStatus,
     Expression<int>? rowid,
   }) {
@@ -14867,6 +15088,11 @@ class TripRecordsCompanion extends UpdateCompanion<TripRecord> {
       if (startOdometer != null) 'start_odometer': startOdometer,
       if (endOdometer != null) 'end_odometer': endOdometer,
       if (odometerUnit != null) 'odometer_unit': odometerUnit,
+      if (revision != null) 'revision': revision,
+      if (routeRunId != null) 'route_run_id': routeRunId,
+      if (routeRunRevision != null) 'route_run_revision': routeRunRevision,
+      if (expenseLinks != null) 'expense_links': expenseLinks,
+      if (voidedAt != null) 'voided_at': voidedAt,
       if (syncStatus != null) 'sync_status': syncStatus,
       if (rowid != null) 'rowid': rowid,
     });
@@ -14884,6 +15110,11 @@ class TripRecordsCompanion extends UpdateCompanion<TripRecord> {
     Value<double>? startOdometer,
     Value<double?>? endOdometer,
     Value<String>? odometerUnit,
+    Value<int>? revision,
+    Value<String?>? routeRunId,
+    Value<int?>? routeRunRevision,
+    Value<String>? expenseLinks,
+    Value<DateTime?>? voidedAt,
     Value<String>? syncStatus,
     Value<int>? rowid,
   }) {
@@ -14899,6 +15130,11 @@ class TripRecordsCompanion extends UpdateCompanion<TripRecord> {
       startOdometer: startOdometer ?? this.startOdometer,
       endOdometer: endOdometer ?? this.endOdometer,
       odometerUnit: odometerUnit ?? this.odometerUnit,
+      revision: revision ?? this.revision,
+      routeRunId: routeRunId ?? this.routeRunId,
+      routeRunRevision: routeRunRevision ?? this.routeRunRevision,
+      expenseLinks: expenseLinks ?? this.expenseLinks,
+      voidedAt: voidedAt ?? this.voidedAt,
       syncStatus: syncStatus ?? this.syncStatus,
       rowid: rowid ?? this.rowid,
     );
@@ -14940,6 +15176,21 @@ class TripRecordsCompanion extends UpdateCompanion<TripRecord> {
     if (odometerUnit.present) {
       map['odometer_unit'] = Variable<String>(odometerUnit.value);
     }
+    if (revision.present) {
+      map['revision'] = Variable<int>(revision.value);
+    }
+    if (routeRunId.present) {
+      map['route_run_id'] = Variable<String>(routeRunId.value);
+    }
+    if (routeRunRevision.present) {
+      map['route_run_revision'] = Variable<int>(routeRunRevision.value);
+    }
+    if (expenseLinks.present) {
+      map['expense_links'] = Variable<String>(expenseLinks.value);
+    }
+    if (voidedAt.present) {
+      map['voided_at'] = Variable<DateTime>(voidedAt.value);
+    }
     if (syncStatus.present) {
       map['sync_status'] = Variable<String>(syncStatus.value);
     }
@@ -14963,8 +15214,832 @@ class TripRecordsCompanion extends UpdateCompanion<TripRecord> {
           ..write('startOdometer: $startOdometer, ')
           ..write('endOdometer: $endOdometer, ')
           ..write('odometerUnit: $odometerUnit, ')
+          ..write('revision: $revision, ')
+          ..write('routeRunId: $routeRunId, ')
+          ..write('routeRunRevision: $routeRunRevision, ')
+          ..write('expenseLinks: $expenseLinks, ')
+          ..write('voidedAt: $voidedAt, ')
           ..write('syncStatus: $syncStatus, ')
           ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $TripGpsJobsTable extends TripGpsJobs
+    with TableInfo<$TripGpsJobsTable, TripGpsJob> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $TripGpsJobsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _tripIdMeta = const VerificationMeta('tripId');
+  @override
+  late final GeneratedColumn<String> tripId = GeneratedColumn<String>(
+    'trip_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _userIdMeta = const VerificationMeta('userId');
+  @override
+  late final GeneratedColumn<String> userId = GeneratedColumn<String>(
+    'user_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _stateMeta = const VerificationMeta('state');
+  @override
+  late final GeneratedColumn<String> state = GeneratedColumn<String>(
+    'state',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _interruptedMeta = const VerificationMeta(
+    'interrupted',
+  );
+  @override
+  late final GeneratedColumn<bool> interrupted = GeneratedColumn<bool>(
+    'interrupted',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("interrupted" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _summaryMeta = const VerificationMeta(
+    'summary',
+  );
+  @override
+  late final GeneratedColumn<String> summary = GeneratedColumn<String>(
+    'summary',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    tripId,
+    userId,
+    state,
+    interrupted,
+    createdAt,
+    summary,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'trip_gps_jobs';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<TripGpsJob> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('trip_id')) {
+      context.handle(
+        _tripIdMeta,
+        tripId.isAcceptableOrUnknown(data['trip_id']!, _tripIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_tripIdMeta);
+    }
+    if (data.containsKey('user_id')) {
+      context.handle(
+        _userIdMeta,
+        userId.isAcceptableOrUnknown(data['user_id']!, _userIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_userIdMeta);
+    }
+    if (data.containsKey('state')) {
+      context.handle(
+        _stateMeta,
+        state.isAcceptableOrUnknown(data['state']!, _stateMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_stateMeta);
+    }
+    if (data.containsKey('interrupted')) {
+      context.handle(
+        _interruptedMeta,
+        interrupted.isAcceptableOrUnknown(
+          data['interrupted']!,
+          _interruptedMeta,
+        ),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('summary')) {
+      context.handle(
+        _summaryMeta,
+        summary.isAcceptableOrUnknown(data['summary']!, _summaryMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {tripId};
+  @override
+  TripGpsJob map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return TripGpsJob(
+      tripId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}trip_id'],
+      )!,
+      userId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}user_id'],
+      )!,
+      state: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}state'],
+      )!,
+      interrupted: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}interrupted'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      summary: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}summary'],
+      ),
+    );
+  }
+
+  @override
+  $TripGpsJobsTable createAlias(String alias) {
+    return $TripGpsJobsTable(attachedDatabase, alias);
+  }
+}
+
+class TripGpsJob extends DataClass implements Insertable<TripGpsJob> {
+  final String tripId;
+  final String userId;
+  final String state;
+  final bool interrupted;
+  final DateTime createdAt;
+  final String? summary;
+  const TripGpsJob({
+    required this.tripId,
+    required this.userId,
+    required this.state,
+    required this.interrupted,
+    required this.createdAt,
+    this.summary,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['trip_id'] = Variable<String>(tripId);
+    map['user_id'] = Variable<String>(userId);
+    map['state'] = Variable<String>(state);
+    map['interrupted'] = Variable<bool>(interrupted);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    if (!nullToAbsent || summary != null) {
+      map['summary'] = Variable<String>(summary);
+    }
+    return map;
+  }
+
+  TripGpsJobsCompanion toCompanion(bool nullToAbsent) {
+    return TripGpsJobsCompanion(
+      tripId: Value(tripId),
+      userId: Value(userId),
+      state: Value(state),
+      interrupted: Value(interrupted),
+      createdAt: Value(createdAt),
+      summary: summary == null && nullToAbsent
+          ? const Value.absent()
+          : Value(summary),
+    );
+  }
+
+  factory TripGpsJob.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return TripGpsJob(
+      tripId: serializer.fromJson<String>(json['tripId']),
+      userId: serializer.fromJson<String>(json['userId']),
+      state: serializer.fromJson<String>(json['state']),
+      interrupted: serializer.fromJson<bool>(json['interrupted']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      summary: serializer.fromJson<String?>(json['summary']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'tripId': serializer.toJson<String>(tripId),
+      'userId': serializer.toJson<String>(userId),
+      'state': serializer.toJson<String>(state),
+      'interrupted': serializer.toJson<bool>(interrupted),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'summary': serializer.toJson<String?>(summary),
+    };
+  }
+
+  TripGpsJob copyWith({
+    String? tripId,
+    String? userId,
+    String? state,
+    bool? interrupted,
+    DateTime? createdAt,
+    Value<String?> summary = const Value.absent(),
+  }) => TripGpsJob(
+    tripId: tripId ?? this.tripId,
+    userId: userId ?? this.userId,
+    state: state ?? this.state,
+    interrupted: interrupted ?? this.interrupted,
+    createdAt: createdAt ?? this.createdAt,
+    summary: summary.present ? summary.value : this.summary,
+  );
+  TripGpsJob copyWithCompanion(TripGpsJobsCompanion data) {
+    return TripGpsJob(
+      tripId: data.tripId.present ? data.tripId.value : this.tripId,
+      userId: data.userId.present ? data.userId.value : this.userId,
+      state: data.state.present ? data.state.value : this.state,
+      interrupted: data.interrupted.present
+          ? data.interrupted.value
+          : this.interrupted,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      summary: data.summary.present ? data.summary.value : this.summary,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TripGpsJob(')
+          ..write('tripId: $tripId, ')
+          ..write('userId: $userId, ')
+          ..write('state: $state, ')
+          ..write('interrupted: $interrupted, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('summary: $summary')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(tripId, userId, state, interrupted, createdAt, summary);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is TripGpsJob &&
+          other.tripId == this.tripId &&
+          other.userId == this.userId &&
+          other.state == this.state &&
+          other.interrupted == this.interrupted &&
+          other.createdAt == this.createdAt &&
+          other.summary == this.summary);
+}
+
+class TripGpsJobsCompanion extends UpdateCompanion<TripGpsJob> {
+  final Value<String> tripId;
+  final Value<String> userId;
+  final Value<String> state;
+  final Value<bool> interrupted;
+  final Value<DateTime> createdAt;
+  final Value<String?> summary;
+  final Value<int> rowid;
+  const TripGpsJobsCompanion({
+    this.tripId = const Value.absent(),
+    this.userId = const Value.absent(),
+    this.state = const Value.absent(),
+    this.interrupted = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.summary = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  TripGpsJobsCompanion.insert({
+    required String tripId,
+    required String userId,
+    required String state,
+    this.interrupted = const Value.absent(),
+    required DateTime createdAt,
+    this.summary = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : tripId = Value(tripId),
+       userId = Value(userId),
+       state = Value(state),
+       createdAt = Value(createdAt);
+  static Insertable<TripGpsJob> custom({
+    Expression<String>? tripId,
+    Expression<String>? userId,
+    Expression<String>? state,
+    Expression<bool>? interrupted,
+    Expression<DateTime>? createdAt,
+    Expression<String>? summary,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (tripId != null) 'trip_id': tripId,
+      if (userId != null) 'user_id': userId,
+      if (state != null) 'state': state,
+      if (interrupted != null) 'interrupted': interrupted,
+      if (createdAt != null) 'created_at': createdAt,
+      if (summary != null) 'summary': summary,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  TripGpsJobsCompanion copyWith({
+    Value<String>? tripId,
+    Value<String>? userId,
+    Value<String>? state,
+    Value<bool>? interrupted,
+    Value<DateTime>? createdAt,
+    Value<String?>? summary,
+    Value<int>? rowid,
+  }) {
+    return TripGpsJobsCompanion(
+      tripId: tripId ?? this.tripId,
+      userId: userId ?? this.userId,
+      state: state ?? this.state,
+      interrupted: interrupted ?? this.interrupted,
+      createdAt: createdAt ?? this.createdAt,
+      summary: summary ?? this.summary,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (tripId.present) {
+      map['trip_id'] = Variable<String>(tripId.value);
+    }
+    if (userId.present) {
+      map['user_id'] = Variable<String>(userId.value);
+    }
+    if (state.present) {
+      map['state'] = Variable<String>(state.value);
+    }
+    if (interrupted.present) {
+      map['interrupted'] = Variable<bool>(interrupted.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (summary.present) {
+      map['summary'] = Variable<String>(summary.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TripGpsJobsCompanion(')
+          ..write('tripId: $tripId, ')
+          ..write('userId: $userId, ')
+          ..write('state: $state, ')
+          ..write('interrupted: $interrupted, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('summary: $summary, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $TripGpsPointsTable extends TripGpsPoints
+    with TableInfo<$TripGpsPointsTable, TripGpsPoint> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $TripGpsPointsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _tripIdMeta = const VerificationMeta('tripId');
+  @override
+  late final GeneratedColumn<String> tripId = GeneratedColumn<String>(
+    'trip_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _capturedMillisMeta = const VerificationMeta(
+    'capturedMillis',
+  );
+  @override
+  late final GeneratedColumn<int> capturedMillis = GeneratedColumn<int>(
+    'captured_millis',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _latitudeMeta = const VerificationMeta(
+    'latitude',
+  );
+  @override
+  late final GeneratedColumn<double> latitude = GeneratedColumn<double>(
+    'latitude',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _longitudeMeta = const VerificationMeta(
+    'longitude',
+  );
+  @override
+  late final GeneratedColumn<double> longitude = GeneratedColumn<double>(
+    'longitude',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _accuracyMeta = const VerificationMeta(
+    'accuracy',
+  );
+  @override
+  late final GeneratedColumn<double> accuracy = GeneratedColumn<double>(
+    'accuracy',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    tripId,
+    capturedMillis,
+    latitude,
+    longitude,
+    accuracy,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'trip_gps_points';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<TripGpsPoint> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('trip_id')) {
+      context.handle(
+        _tripIdMeta,
+        tripId.isAcceptableOrUnknown(data['trip_id']!, _tripIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_tripIdMeta);
+    }
+    if (data.containsKey('captured_millis')) {
+      context.handle(
+        _capturedMillisMeta,
+        capturedMillis.isAcceptableOrUnknown(
+          data['captured_millis']!,
+          _capturedMillisMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_capturedMillisMeta);
+    }
+    if (data.containsKey('latitude')) {
+      context.handle(
+        _latitudeMeta,
+        latitude.isAcceptableOrUnknown(data['latitude']!, _latitudeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_latitudeMeta);
+    }
+    if (data.containsKey('longitude')) {
+      context.handle(
+        _longitudeMeta,
+        longitude.isAcceptableOrUnknown(data['longitude']!, _longitudeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_longitudeMeta);
+    }
+    if (data.containsKey('accuracy')) {
+      context.handle(
+        _accuracyMeta,
+        accuracy.isAcceptableOrUnknown(data['accuracy']!, _accuracyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_accuracyMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  TripGpsPoint map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return TripGpsPoint(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      tripId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}trip_id'],
+      )!,
+      capturedMillis: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}captured_millis'],
+      )!,
+      latitude: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}latitude'],
+      )!,
+      longitude: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}longitude'],
+      )!,
+      accuracy: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}accuracy'],
+      )!,
+    );
+  }
+
+  @override
+  $TripGpsPointsTable createAlias(String alias) {
+    return $TripGpsPointsTable(attachedDatabase, alias);
+  }
+}
+
+class TripGpsPoint extends DataClass implements Insertable<TripGpsPoint> {
+  final int id;
+  final String tripId;
+  final int capturedMillis;
+  final double latitude;
+  final double longitude;
+  final double accuracy;
+  const TripGpsPoint({
+    required this.id,
+    required this.tripId,
+    required this.capturedMillis,
+    required this.latitude,
+    required this.longitude,
+    required this.accuracy,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['trip_id'] = Variable<String>(tripId);
+    map['captured_millis'] = Variable<int>(capturedMillis);
+    map['latitude'] = Variable<double>(latitude);
+    map['longitude'] = Variable<double>(longitude);
+    map['accuracy'] = Variable<double>(accuracy);
+    return map;
+  }
+
+  TripGpsPointsCompanion toCompanion(bool nullToAbsent) {
+    return TripGpsPointsCompanion(
+      id: Value(id),
+      tripId: Value(tripId),
+      capturedMillis: Value(capturedMillis),
+      latitude: Value(latitude),
+      longitude: Value(longitude),
+      accuracy: Value(accuracy),
+    );
+  }
+
+  factory TripGpsPoint.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return TripGpsPoint(
+      id: serializer.fromJson<int>(json['id']),
+      tripId: serializer.fromJson<String>(json['tripId']),
+      capturedMillis: serializer.fromJson<int>(json['capturedMillis']),
+      latitude: serializer.fromJson<double>(json['latitude']),
+      longitude: serializer.fromJson<double>(json['longitude']),
+      accuracy: serializer.fromJson<double>(json['accuracy']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'tripId': serializer.toJson<String>(tripId),
+      'capturedMillis': serializer.toJson<int>(capturedMillis),
+      'latitude': serializer.toJson<double>(latitude),
+      'longitude': serializer.toJson<double>(longitude),
+      'accuracy': serializer.toJson<double>(accuracy),
+    };
+  }
+
+  TripGpsPoint copyWith({
+    int? id,
+    String? tripId,
+    int? capturedMillis,
+    double? latitude,
+    double? longitude,
+    double? accuracy,
+  }) => TripGpsPoint(
+    id: id ?? this.id,
+    tripId: tripId ?? this.tripId,
+    capturedMillis: capturedMillis ?? this.capturedMillis,
+    latitude: latitude ?? this.latitude,
+    longitude: longitude ?? this.longitude,
+    accuracy: accuracy ?? this.accuracy,
+  );
+  TripGpsPoint copyWithCompanion(TripGpsPointsCompanion data) {
+    return TripGpsPoint(
+      id: data.id.present ? data.id.value : this.id,
+      tripId: data.tripId.present ? data.tripId.value : this.tripId,
+      capturedMillis: data.capturedMillis.present
+          ? data.capturedMillis.value
+          : this.capturedMillis,
+      latitude: data.latitude.present ? data.latitude.value : this.latitude,
+      longitude: data.longitude.present ? data.longitude.value : this.longitude,
+      accuracy: data.accuracy.present ? data.accuracy.value : this.accuracy,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TripGpsPoint(')
+          ..write('id: $id, ')
+          ..write('tripId: $tripId, ')
+          ..write('capturedMillis: $capturedMillis, ')
+          ..write('latitude: $latitude, ')
+          ..write('longitude: $longitude, ')
+          ..write('accuracy: $accuracy')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, tripId, capturedMillis, latitude, longitude, accuracy);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is TripGpsPoint &&
+          other.id == this.id &&
+          other.tripId == this.tripId &&
+          other.capturedMillis == this.capturedMillis &&
+          other.latitude == this.latitude &&
+          other.longitude == this.longitude &&
+          other.accuracy == this.accuracy);
+}
+
+class TripGpsPointsCompanion extends UpdateCompanion<TripGpsPoint> {
+  final Value<int> id;
+  final Value<String> tripId;
+  final Value<int> capturedMillis;
+  final Value<double> latitude;
+  final Value<double> longitude;
+  final Value<double> accuracy;
+  const TripGpsPointsCompanion({
+    this.id = const Value.absent(),
+    this.tripId = const Value.absent(),
+    this.capturedMillis = const Value.absent(),
+    this.latitude = const Value.absent(),
+    this.longitude = const Value.absent(),
+    this.accuracy = const Value.absent(),
+  });
+  TripGpsPointsCompanion.insert({
+    this.id = const Value.absent(),
+    required String tripId,
+    required int capturedMillis,
+    required double latitude,
+    required double longitude,
+    required double accuracy,
+  }) : tripId = Value(tripId),
+       capturedMillis = Value(capturedMillis),
+       latitude = Value(latitude),
+       longitude = Value(longitude),
+       accuracy = Value(accuracy);
+  static Insertable<TripGpsPoint> custom({
+    Expression<int>? id,
+    Expression<String>? tripId,
+    Expression<int>? capturedMillis,
+    Expression<double>? latitude,
+    Expression<double>? longitude,
+    Expression<double>? accuracy,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (tripId != null) 'trip_id': tripId,
+      if (capturedMillis != null) 'captured_millis': capturedMillis,
+      if (latitude != null) 'latitude': latitude,
+      if (longitude != null) 'longitude': longitude,
+      if (accuracy != null) 'accuracy': accuracy,
+    });
+  }
+
+  TripGpsPointsCompanion copyWith({
+    Value<int>? id,
+    Value<String>? tripId,
+    Value<int>? capturedMillis,
+    Value<double>? latitude,
+    Value<double>? longitude,
+    Value<double>? accuracy,
+  }) {
+    return TripGpsPointsCompanion(
+      id: id ?? this.id,
+      tripId: tripId ?? this.tripId,
+      capturedMillis: capturedMillis ?? this.capturedMillis,
+      latitude: latitude ?? this.latitude,
+      longitude: longitude ?? this.longitude,
+      accuracy: accuracy ?? this.accuracy,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (tripId.present) {
+      map['trip_id'] = Variable<String>(tripId.value);
+    }
+    if (capturedMillis.present) {
+      map['captured_millis'] = Variable<int>(capturedMillis.value);
+    }
+    if (latitude.present) {
+      map['latitude'] = Variable<double>(latitude.value);
+    }
+    if (longitude.present) {
+      map['longitude'] = Variable<double>(longitude.value);
+    }
+    if (accuracy.present) {
+      map['accuracy'] = Variable<double>(accuracy.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TripGpsPointsCompanion(')
+          ..write('id: $id, ')
+          ..write('tripId: $tripId, ')
+          ..write('capturedMillis: $capturedMillis, ')
+          ..write('latitude: $latitude, ')
+          ..write('longitude: $longitude, ')
+          ..write('accuracy: $accuracy')
           ..write(')'))
         .toString();
   }
@@ -15014,6 +16089,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $HandoverReceiptRecordsTable handoverReceiptRecords =
       $HandoverReceiptRecordsTable(this);
   late final $TripRecordsTable tripRecords = $TripRecordsTable(this);
+  late final $TripGpsJobsTable tripGpsJobs = $TripGpsJobsTable(this);
+  late final $TripGpsPointsTable tripGpsPoints = $TripGpsPointsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -15042,6 +16119,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     warrantyRecords,
     handoverReceiptRecords,
     tripRecords,
+    tripGpsJobs,
+    tripGpsPoints,
   ];
 }
 
@@ -22310,6 +23389,11 @@ typedef $$TripRecordsTableCreateCompanionBuilder =
       required double startOdometer,
       Value<double?> endOdometer,
       required String odometerUnit,
+      Value<int> revision,
+      Value<String?> routeRunId,
+      Value<int?> routeRunRevision,
+      Value<String> expenseLinks,
+      Value<DateTime?> voidedAt,
       required String syncStatus,
       Value<int> rowid,
     });
@@ -22326,6 +23410,11 @@ typedef $$TripRecordsTableUpdateCompanionBuilder =
       Value<double> startOdometer,
       Value<double?> endOdometer,
       Value<String> odometerUnit,
+      Value<int> revision,
+      Value<String?> routeRunId,
+      Value<int?> routeRunRevision,
+      Value<String> expenseLinks,
+      Value<DateTime?> voidedAt,
       Value<String> syncStatus,
       Value<int> rowid,
     });
@@ -22391,6 +23480,31 @@ class $$TripRecordsTableFilterComposer
 
   ColumnFilters<String> get odometerUnit => $composableBuilder(
     column: $table.odometerUnit,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get revision => $composableBuilder(
+    column: $table.revision,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get routeRunId => $composableBuilder(
+    column: $table.routeRunId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get routeRunRevision => $composableBuilder(
+    column: $table.routeRunRevision,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get expenseLinks => $composableBuilder(
+    column: $table.expenseLinks,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get voidedAt => $composableBuilder(
+    column: $table.voidedAt,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -22464,6 +23578,31 @@ class $$TripRecordsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get revision => $composableBuilder(
+    column: $table.revision,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get routeRunId => $composableBuilder(
+    column: $table.routeRunId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get routeRunRevision => $composableBuilder(
+    column: $table.routeRunRevision,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get expenseLinks => $composableBuilder(
+    column: $table.expenseLinks,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get voidedAt => $composableBuilder(
+    column: $table.voidedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get syncStatus => $composableBuilder(
     column: $table.syncStatus,
     builder: (column) => ColumnOrderings(column),
@@ -22520,6 +23659,27 @@ class $$TripRecordsTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<int> get revision =>
+      $composableBuilder(column: $table.revision, builder: (column) => column);
+
+  GeneratedColumn<String> get routeRunId => $composableBuilder(
+    column: $table.routeRunId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get routeRunRevision => $composableBuilder(
+    column: $table.routeRunRevision,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get expenseLinks => $composableBuilder(
+    column: $table.expenseLinks,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get voidedAt =>
+      $composableBuilder(column: $table.voidedAt, builder: (column) => column);
+
   GeneratedColumn<String> get syncStatus => $composableBuilder(
     column: $table.syncStatus,
     builder: (column) => column,
@@ -22568,6 +23728,11 @@ class $$TripRecordsTableTableManager
                 Value<double> startOdometer = const Value.absent(),
                 Value<double?> endOdometer = const Value.absent(),
                 Value<String> odometerUnit = const Value.absent(),
+                Value<int> revision = const Value.absent(),
+                Value<String?> routeRunId = const Value.absent(),
+                Value<int?> routeRunRevision = const Value.absent(),
+                Value<String> expenseLinks = const Value.absent(),
+                Value<DateTime?> voidedAt = const Value.absent(),
                 Value<String> syncStatus = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => TripRecordsCompanion(
@@ -22582,6 +23747,11 @@ class $$TripRecordsTableTableManager
                 startOdometer: startOdometer,
                 endOdometer: endOdometer,
                 odometerUnit: odometerUnit,
+                revision: revision,
+                routeRunId: routeRunId,
+                routeRunRevision: routeRunRevision,
+                expenseLinks: expenseLinks,
+                voidedAt: voidedAt,
                 syncStatus: syncStatus,
                 rowid: rowid,
               ),
@@ -22598,6 +23768,11 @@ class $$TripRecordsTableTableManager
                 required double startOdometer,
                 Value<double?> endOdometer = const Value.absent(),
                 required String odometerUnit,
+                Value<int> revision = const Value.absent(),
+                Value<String?> routeRunId = const Value.absent(),
+                Value<int?> routeRunRevision = const Value.absent(),
+                Value<String> expenseLinks = const Value.absent(),
+                Value<DateTime?> voidedAt = const Value.absent(),
                 required String syncStatus,
                 Value<int> rowid = const Value.absent(),
               }) => TripRecordsCompanion.insert(
@@ -22612,6 +23787,11 @@ class $$TripRecordsTableTableManager
                 startOdometer: startOdometer,
                 endOdometer: endOdometer,
                 odometerUnit: odometerUnit,
+                revision: revision,
+                routeRunId: routeRunId,
+                routeRunRevision: routeRunRevision,
+                expenseLinks: expenseLinks,
+                voidedAt: voidedAt,
                 syncStatus: syncStatus,
                 rowid: rowid,
               ),
@@ -22647,6 +23827,460 @@ typedef $$TripRecordsTableProcessedTableManager =
         BaseReferences<_$AppDatabase, $TripRecordsTable, TripRecord>,
       ),
       TripRecord,
+      PrefetchHooks Function()
+    >;
+typedef $$TripGpsJobsTableCreateCompanionBuilder =
+    TripGpsJobsCompanion Function({
+      required String tripId,
+      required String userId,
+      required String state,
+      Value<bool> interrupted,
+      required DateTime createdAt,
+      Value<String?> summary,
+      Value<int> rowid,
+    });
+typedef $$TripGpsJobsTableUpdateCompanionBuilder =
+    TripGpsJobsCompanion Function({
+      Value<String> tripId,
+      Value<String> userId,
+      Value<String> state,
+      Value<bool> interrupted,
+      Value<DateTime> createdAt,
+      Value<String?> summary,
+      Value<int> rowid,
+    });
+
+class $$TripGpsJobsTableFilterComposer
+    extends Composer<_$AppDatabase, $TripGpsJobsTable> {
+  $$TripGpsJobsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get tripId => $composableBuilder(
+    column: $table.tripId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get userId => $composableBuilder(
+    column: $table.userId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get state => $composableBuilder(
+    column: $table.state,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get interrupted => $composableBuilder(
+    column: $table.interrupted,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get summary => $composableBuilder(
+    column: $table.summary,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$TripGpsJobsTableOrderingComposer
+    extends Composer<_$AppDatabase, $TripGpsJobsTable> {
+  $$TripGpsJobsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get tripId => $composableBuilder(
+    column: $table.tripId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get userId => $composableBuilder(
+    column: $table.userId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get state => $composableBuilder(
+    column: $table.state,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get interrupted => $composableBuilder(
+    column: $table.interrupted,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get summary => $composableBuilder(
+    column: $table.summary,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$TripGpsJobsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $TripGpsJobsTable> {
+  $$TripGpsJobsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get tripId =>
+      $composableBuilder(column: $table.tripId, builder: (column) => column);
+
+  GeneratedColumn<String> get userId =>
+      $composableBuilder(column: $table.userId, builder: (column) => column);
+
+  GeneratedColumn<String> get state =>
+      $composableBuilder(column: $table.state, builder: (column) => column);
+
+  GeneratedColumn<bool> get interrupted => $composableBuilder(
+    column: $table.interrupted,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<String> get summary =>
+      $composableBuilder(column: $table.summary, builder: (column) => column);
+}
+
+class $$TripGpsJobsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $TripGpsJobsTable,
+          TripGpsJob,
+          $$TripGpsJobsTableFilterComposer,
+          $$TripGpsJobsTableOrderingComposer,
+          $$TripGpsJobsTableAnnotationComposer,
+          $$TripGpsJobsTableCreateCompanionBuilder,
+          $$TripGpsJobsTableUpdateCompanionBuilder,
+          (
+            TripGpsJob,
+            BaseReferences<_$AppDatabase, $TripGpsJobsTable, TripGpsJob>,
+          ),
+          TripGpsJob,
+          PrefetchHooks Function()
+        > {
+  $$TripGpsJobsTableTableManager(_$AppDatabase db, $TripGpsJobsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$TripGpsJobsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$TripGpsJobsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$TripGpsJobsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> tripId = const Value.absent(),
+                Value<String> userId = const Value.absent(),
+                Value<String> state = const Value.absent(),
+                Value<bool> interrupted = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<String?> summary = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => TripGpsJobsCompanion(
+                tripId: tripId,
+                userId: userId,
+                state: state,
+                interrupted: interrupted,
+                createdAt: createdAt,
+                summary: summary,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String tripId,
+                required String userId,
+                required String state,
+                Value<bool> interrupted = const Value.absent(),
+                required DateTime createdAt,
+                Value<String?> summary = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => TripGpsJobsCompanion.insert(
+                tripId: tripId,
+                userId: userId,
+                state: state,
+                interrupted: interrupted,
+                createdAt: createdAt,
+                summary: summary,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$TripGpsJobsTable, TripGpsJob>(table),
+                  BaseReferences<_$AppDatabase, $TripGpsJobsTable, TripGpsJob>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$TripGpsJobsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $TripGpsJobsTable,
+      TripGpsJob,
+      $$TripGpsJobsTableFilterComposer,
+      $$TripGpsJobsTableOrderingComposer,
+      $$TripGpsJobsTableAnnotationComposer,
+      $$TripGpsJobsTableCreateCompanionBuilder,
+      $$TripGpsJobsTableUpdateCompanionBuilder,
+      (
+        TripGpsJob,
+        BaseReferences<_$AppDatabase, $TripGpsJobsTable, TripGpsJob>,
+      ),
+      TripGpsJob,
+      PrefetchHooks Function()
+    >;
+typedef $$TripGpsPointsTableCreateCompanionBuilder =
+    TripGpsPointsCompanion Function({
+      Value<int> id,
+      required String tripId,
+      required int capturedMillis,
+      required double latitude,
+      required double longitude,
+      required double accuracy,
+    });
+typedef $$TripGpsPointsTableUpdateCompanionBuilder =
+    TripGpsPointsCompanion Function({
+      Value<int> id,
+      Value<String> tripId,
+      Value<int> capturedMillis,
+      Value<double> latitude,
+      Value<double> longitude,
+      Value<double> accuracy,
+    });
+
+class $$TripGpsPointsTableFilterComposer
+    extends Composer<_$AppDatabase, $TripGpsPointsTable> {
+  $$TripGpsPointsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get tripId => $composableBuilder(
+    column: $table.tripId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get capturedMillis => $composableBuilder(
+    column: $table.capturedMillis,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get latitude => $composableBuilder(
+    column: $table.latitude,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get longitude => $composableBuilder(
+    column: $table.longitude,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get accuracy => $composableBuilder(
+    column: $table.accuracy,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$TripGpsPointsTableOrderingComposer
+    extends Composer<_$AppDatabase, $TripGpsPointsTable> {
+  $$TripGpsPointsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get tripId => $composableBuilder(
+    column: $table.tripId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get capturedMillis => $composableBuilder(
+    column: $table.capturedMillis,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get latitude => $composableBuilder(
+    column: $table.latitude,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get longitude => $composableBuilder(
+    column: $table.longitude,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get accuracy => $composableBuilder(
+    column: $table.accuracy,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$TripGpsPointsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $TripGpsPointsTable> {
+  $$TripGpsPointsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get tripId =>
+      $composableBuilder(column: $table.tripId, builder: (column) => column);
+
+  GeneratedColumn<int> get capturedMillis => $composableBuilder(
+    column: $table.capturedMillis,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get latitude =>
+      $composableBuilder(column: $table.latitude, builder: (column) => column);
+
+  GeneratedColumn<double> get longitude =>
+      $composableBuilder(column: $table.longitude, builder: (column) => column);
+
+  GeneratedColumn<double> get accuracy =>
+      $composableBuilder(column: $table.accuracy, builder: (column) => column);
+}
+
+class $$TripGpsPointsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $TripGpsPointsTable,
+          TripGpsPoint,
+          $$TripGpsPointsTableFilterComposer,
+          $$TripGpsPointsTableOrderingComposer,
+          $$TripGpsPointsTableAnnotationComposer,
+          $$TripGpsPointsTableCreateCompanionBuilder,
+          $$TripGpsPointsTableUpdateCompanionBuilder,
+          (
+            TripGpsPoint,
+            BaseReferences<_$AppDatabase, $TripGpsPointsTable, TripGpsPoint>,
+          ),
+          TripGpsPoint,
+          PrefetchHooks Function()
+        > {
+  $$TripGpsPointsTableTableManager(_$AppDatabase db, $TripGpsPointsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$TripGpsPointsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$TripGpsPointsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$TripGpsPointsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> tripId = const Value.absent(),
+                Value<int> capturedMillis = const Value.absent(),
+                Value<double> latitude = const Value.absent(),
+                Value<double> longitude = const Value.absent(),
+                Value<double> accuracy = const Value.absent(),
+              }) => TripGpsPointsCompanion(
+                id: id,
+                tripId: tripId,
+                capturedMillis: capturedMillis,
+                latitude: latitude,
+                longitude: longitude,
+                accuracy: accuracy,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String tripId,
+                required int capturedMillis,
+                required double latitude,
+                required double longitude,
+                required double accuracy,
+              }) => TripGpsPointsCompanion.insert(
+                id: id,
+                tripId: tripId,
+                capturedMillis: capturedMillis,
+                latitude: latitude,
+                longitude: longitude,
+                accuracy: accuracy,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$TripGpsPointsTable, TripGpsPoint>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $TripGpsPointsTable,
+                    TripGpsPoint
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$TripGpsPointsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $TripGpsPointsTable,
+      TripGpsPoint,
+      $$TripGpsPointsTableFilterComposer,
+      $$TripGpsPointsTableOrderingComposer,
+      $$TripGpsPointsTableAnnotationComposer,
+      $$TripGpsPointsTableCreateCompanionBuilder,
+      $$TripGpsPointsTableUpdateCompanionBuilder,
+      (
+        TripGpsPoint,
+        BaseReferences<_$AppDatabase, $TripGpsPointsTable, TripGpsPoint>,
+      ),
+      TripGpsPoint,
       PrefetchHooks Function()
     >;
 
@@ -22709,4 +24343,8 @@ class $AppDatabaseManager {
       );
   $$TripRecordsTableTableManager get tripRecords =>
       $$TripRecordsTableTableManager(_db, _db.tripRecords);
+  $$TripGpsJobsTableTableManager get tripGpsJobs =>
+      $$TripGpsJobsTableTableManager(_db, _db.tripGpsJobs);
+  $$TripGpsPointsTableTableManager get tripGpsPoints =>
+      $$TripGpsPointsTableTableManager(_db, _db.tripGpsPoints);
 }

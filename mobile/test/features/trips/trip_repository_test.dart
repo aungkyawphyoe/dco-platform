@@ -89,7 +89,19 @@ void main() {
         ),
         userId: 'owner',
       );
-      expect((await open('owner').watch().first).single.syncStatus, 'synced');
+      final synced = (await open('owner').watch().first).single;
+      expect(synced.syncStatus, 'synced');
+      await open('owner').amend(synced, {'destination': 'Head office'});
+      final correction = (await db.select(db.outboxEntries).get()).single;
+      expect(
+        jsonDecode(correction.payload),
+        allOf(
+          containsPair('destination', 'Head office'),
+          containsPair('revision', 1),
+          contains('operation_id'),
+        ),
+      );
+      expect((await open('owner').watch().first).single.destination, 'Office');
     },
   );
 }

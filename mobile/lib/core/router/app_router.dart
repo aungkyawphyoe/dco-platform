@@ -1,3 +1,4 @@
+import '../../features/fleet_routes/driver_routes_screen.dart';
 import '../../features/trips/trip_log_screen.dart';
 import '../storage/account_lifecycle.dart';
 import '../../features/pricing/presentation/gift_redemption_screen.dart';
@@ -269,7 +270,7 @@ final goRouterProvider = Provider<GoRouter>((ref) {
                       GoRoute(
                         path: 'new',
                         parentNavigatorKey: rootNavigatorKey,
-                        builder: (context, state) => const FuelLogEntryScreen(),
+                        builder: (context, state) => FuelLogEntryScreen(tripId: state.extra is String ? state.extra as String : null),
                       ),
                       GoRoute(
                         path: 'success',
@@ -371,7 +372,7 @@ final goRouterProvider = Provider<GoRouter>((ref) {
                   GoRoute(
                     path: 'new',
                     parentNavigatorKey: rootNavigatorKey,
-                    builder: (context, state) => const ExpenseFormScreen(),
+                    builder: (context, state) => ExpenseFormScreen(tripId: state.extra is String ? state.extra as String : null),
                   ),
                   GoRoute(
                     path: 'success',
@@ -514,7 +515,13 @@ final goRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.tripLog,
         parentNavigatorKey: rootNavigatorKey,
-        builder: (context, state) => const TripLogScreen(),
+        builder: (context, state) => TripLogScreen(route: state.extra is Map<String, dynamic> ? state.extra as Map<String, dynamic> : null),
+      ),
+
+      GoRoute(
+        path: AppRoutes.driverRoutes,
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) => const DriverRoutesScreen(),
       ),
 
       // Notes (local-only notebook)
@@ -657,7 +664,7 @@ final goRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.driverInspectionNew,
         parentNavigatorKey: rootNavigatorKey,
-        builder: (context, state) => const DriverInspectionScreen(),
+        builder: (context, state) => DriverInspectionScreen(preTripOnly: state.extra == true),
       ),
       GoRoute(
         path: AppRoutes.driverMaintenancePlan,

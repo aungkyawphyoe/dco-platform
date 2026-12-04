@@ -86,6 +86,14 @@ class ChangeApplier {
 
   Future<void> _applyTrip(SyncChange change, String userId) async {
     final id = change.entityId;
+    if (change.op == SyncChangeOp.delete || change.payload['voided_at'] != null) {
+      final own = await (_db.select(_db.tripRecords)
+        ..where((row) => row.id.equals(id) & row.userId.equals(userId))).getSingleOrNull();
+      if (own != null) {
+        await (_db.delete(_db.tripGpsPoints)..where((row) => row.tripId.equals(id))).go();
+        await (_db.delete(_db.tripGpsJobs)..where((row) => row.tripId.equals(id))).go();
+      }
+    }
     if (change.op == SyncChangeOp.delete) {
       await (_db.delete(
         _db.tripRecords,
@@ -109,6 +117,11 @@ class ChangeApplier {
             startOdometer: (data['start_odometer'] as num).toDouble(),
             endOdometer: Value((data['end_odometer'] as num).toDouble()),
             odometerUnit: data['odometer_unit'] as String,
+            revision: Value(data['revision'] as int? ?? 1),
+            routeRunId: Value(data['route_run_id'] as String?),
+            routeRunRevision: Value(data['route_run_revision'] as int?),
+            expenseLinks: Value(jsonEncode(data['expense_links'] ?? [])),
+            voidedAt: Value(_dt(data['voided_at'])),
             syncStatus: 'synced',
           ),
         );

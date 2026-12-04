@@ -1,3 +1,4 @@
+import 'package:dco_mobile/features/trips/trip_repository.dart';
 import 'package:dco_mobile/features/documents/presentation/widgets/log_attachments.dart';
 import 'package:dco_mobile/features/documents/domain/entities/document.dart';
 import 'package:dco_mobile/core/analytics/analytics.dart';
@@ -46,7 +47,8 @@ class ChargeFormScreen extends ConsumerWidget {
 }
 
 class FuelLogEntryScreen extends ConsumerWidget {
-  const FuelLogEntryScreen({super.key, this.logId});
+  final String? tripId;
+  const FuelLogEntryScreen({super.key, this.logId, this.tripId});
 
   final String? logId;
 
@@ -54,15 +56,16 @@ class FuelLogEntryScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final vehicle = ref.watch(activeVehicleProvider).valueOrNull;
     if (vehicle != null && fuelLogKindFor(vehicle) == FuelLogKind.charge) {
-      return ChargeFormScreen(logId: logId);
+      return FuelLogForm(kind: FuelLogKind.charge, logId: logId, tripId: tripId);
     }
-    return RefuelFormScreen(logId: logId);
+    return FuelLogForm(kind: FuelLogKind.refuel, logId: logId, tripId: tripId);
   }
 }
 
 class FuelLogForm extends ConsumerStatefulWidget {
-  const FuelLogForm({super.key, required this.kind, this.logId});
+  const FuelLogForm({super.key, required this.kind, this.logId, this.tripId});
 
+  final String? tripId;
   final FuelLogKind kind;
   final String? logId;
 
@@ -74,6 +77,7 @@ class FuelLogForm extends ConsumerStatefulWidget {
 
 class _FuelLogFormState extends ConsumerState<FuelLogForm> {
   String? _recordCurrency;
+  bool _attachTrip = true;
   final _attachments = GlobalKey<LogAttachmentsState>();
   bool _allowPop = false;
   Future<void> _cancelAttachments() async {
@@ -269,6 +273,16 @@ class _FuelLogFormState extends ConsumerState<FuelLogForm> {
         },
       );
       attachments?.markSaved();
+      if (_attachTrip && widget.tripId != null && mounted) {
+        try {
+          final trips = ref.read(tripRepositoryProvider);
+          final trip = await trips?.read(widget.tripId!);
+          if (trip?.vehicleId != vehicle.id) throw StateError('Trip vehicle changed');
+          await trips!.linkCreated(widget.tripId!, 'fuel_log', saved.id);
+        } catch (_) {
+          if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context)!.tripLinkFailed)));
+        }
+      }
       ref
           .read(analyticsProvider)
           .track(
@@ -422,6 +436,9 @@ class _FuelLogFormState extends ConsumerState<FuelLogForm> {
               child: ListView(
                 padding: EdgeInsets.all(tokens.space.s5),
                 children: [
+                  if (widget.tripId != null)
+                    CheckboxListTile(value: _attachTrip, title: Text(s.tripAttachToTrip),
+                      onChanged: (value) => setState(() => _attachTrip = value ?? false)),
                   DcoTextField(
                     key: const Key('fuel-log-date'),
                     label: s.fuelLogFormDate,

@@ -433,8 +433,34 @@ class TripRecords extends Table {
   RealColumn get startOdometer => real()();
   RealColumn get endOdometer => real().nullable()();
   TextColumn get odometerUnit => text()();
+  IntColumn get revision => integer().withDefault(const Constant(1))();
+  TextColumn get routeRunId => text().nullable()();
+  IntColumn get routeRunRevision => integer().nullable()();
+  TextColumn get expenseLinks => text().withDefault(const Constant('[]'))();
+  DateTimeColumn get voidedAt => dateTime().nullable()();
   TextColumn get syncStatus => text()();
 
   @override
   Set<Column<Object>> get primaryKey => {id};
+}
+
+class TripGpsJobs extends Table {
+  TextColumn get tripId => text()();
+  TextColumn get userId => text()();
+  TextColumn get state => text()();
+  BoolColumn get interrupted => boolean().withDefault(const Constant(false))();
+  DateTimeColumn get createdAt => dateTime()();
+  TextColumn get summary => text().nullable()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {tripId};
+}
+
+class TripGpsPoints extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get tripId => text()();
+  IntColumn get capturedMillis => integer()();
+  RealColumn get latitude => real()();
+  RealColumn get longitude => real()();
+  RealColumn get accuracy => real()();
 }

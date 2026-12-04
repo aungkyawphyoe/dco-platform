@@ -5066,4 +5066,113 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get tripSaveFailed =>
       'Could not save. Check the vehicle, readings, and times, then try again.';
+
+  @override
+  String get tripEdit => 'Edit trip';
+
+  @override
+  String get tripSaveChanges => 'Save changes';
+
+  @override
+  String get tripVoid => 'Void trip';
+
+  @override
+  String get tripVoided => 'Voided';
+
+  @override
+  String get tripVoidReason => 'Reason for voiding this trip';
+
+  @override
+  String get tripLinkedExpenses => 'Linked expenses';
+
+  @override
+  String get tripNoExpenses => 'No linked expenses.';
+
+  @override
+  String get tripAttachExpenses => 'Choose linked expenses';
+
+  @override
+  String get tripAddFuel => 'Refuel or charge';
+
+  @override
+  String get tripAddExpense => 'Log toll or parking';
+
+  @override
+  String get tripParking => 'Parking';
+
+  @override
+  String get tripTolls => 'Tolls';
+
+  @override
+  String get tripAttachToTrip => 'Link this record to the trip';
+
+  @override
+  String get tripLinkFailed =>
+      'Saved the record. Open Trip Log to link it again.';
+
+  @override
+  String get tripGpsTitle => 'Trip GPS';
+
+  @override
+  String get tripGpsTracking => 'GPS recording is active';
+
+  @override
+  String get tripGpsRecord => 'Record GPS path';
+
+  @override
+  String get tripGpsConsent =>
+      'Tracks this trip until you end it, even with the screen locked. Only you can view the path. AutoX keeps raw points for up to 30 days.';
+
+  @override
+  String get tripGpsUnavailable =>
+      'GPS is unavailable. You can still use the odometer.';
+
+  @override
+  String get tripGpsResume => 'Resume GPS recording';
+
+  @override
+  String get tripGpsPending => 'GPS upload pending';
+
+  @override
+  String get tripGpsComplete => 'GPS coverage complete';
+
+  @override
+  String get tripGpsPartial => 'GPS coverage incomplete';
+
+  @override
+  String get tripGpsRemove => 'Remove GPS path';
+
+  @override
+  String get routesTitle => 'Routes';
+
+  @override
+  String get routesRefresh => 'Sync routes';
+
+  @override
+  String get routesEmpty =>
+      'No assigned routes. Connect to download your assignments.';
+
+  @override
+  String get routesProgressReview => 'Some stop or route updates need review.';
+
+  @override
+  String get routesInspection => 'Pre-trip inspection';
+
+  @override
+  String get routesCompleted => 'Completed';
+
+  @override
+  String get routesSkipped => 'Skipped';
+
+  @override
+  String get routesArrived => 'Arrived';
+
+  @override
+  String get routesStopPending => 'Pending';
+
+  @override
+  String get routesFinish => 'Finish route';
+
+  @override
+  String get routesSkipReason => 'Reason for skipping';
 }

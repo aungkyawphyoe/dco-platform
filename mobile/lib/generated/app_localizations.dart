@@ -9359,6 +9359,216 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not save. Check the vehicle, readings, and times, then try again.'**
   String get tripSaveFailed;
+
+  /// No description provided for @tripEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit trip'**
+  String get tripEdit;
+
+  /// No description provided for @tripSaveChanges.
+  ///
+  /// In en, this message translates to:
+  /// **'Save changes'**
+  String get tripSaveChanges;
+
+  /// No description provided for @tripVoid.
+  ///
+  /// In en, this message translates to:
+  /// **'Void trip'**
+  String get tripVoid;
+
+  /// No description provided for @tripVoided.
+  ///
+  /// In en, this message translates to:
+  /// **'Voided'**
+  String get tripVoided;
+
+  /// No description provided for @tripVoidReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason for voiding this trip'**
+  String get tripVoidReason;
+
+  /// No description provided for @tripLinkedExpenses.
+  ///
+  /// In en, this message translates to:
+  /// **'Linked expenses'**
+  String get tripLinkedExpenses;
+
+  /// No description provided for @tripNoExpenses.
+  ///
+  /// In en, this message translates to:
+  /// **'No linked expenses.'**
+  String get tripNoExpenses;
+
+  /// No description provided for @tripAttachExpenses.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose linked expenses'**
+  String get tripAttachExpenses;
+
+  /// No description provided for @tripAddFuel.
+  ///
+  /// In en, this message translates to:
+  /// **'Refuel or charge'**
+  String get tripAddFuel;
+
+  /// No description provided for @tripAddExpense.
+  ///
+  /// In en, this message translates to:
+  /// **'Log toll or parking'**
+  String get tripAddExpense;
+
+  /// No description provided for @tripParking.
+  ///
+  /// In en, this message translates to:
+  /// **'Parking'**
+  String get tripParking;
+
+  /// No description provided for @tripTolls.
+  ///
+  /// In en, this message translates to:
+  /// **'Tolls'**
+  String get tripTolls;
+
+  /// No description provided for @tripAttachToTrip.
+  ///
+  /// In en, this message translates to:
+  /// **'Link this record to the trip'**
+  String get tripAttachToTrip;
+
+  /// No description provided for @tripLinkFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved the record. Open Trip Log to link it again.'**
+  String get tripLinkFailed;
+
+  /// No description provided for @tripGpsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Trip GPS'**
+  String get tripGpsTitle;
+
+  /// No description provided for @tripGpsTracking.
+  ///
+  /// In en, this message translates to:
+  /// **'GPS recording is active'**
+  String get tripGpsTracking;
+
+  /// No description provided for @tripGpsRecord.
+  ///
+  /// In en, this message translates to:
+  /// **'Record GPS path'**
+  String get tripGpsRecord;
+
+  /// No description provided for @tripGpsConsent.
+  ///
+  /// In en, this message translates to:
+  /// **'Tracks this trip until you end it, even with the screen locked. Only you can view the path. AutoX keeps raw points for up to 30 days.'**
+  String get tripGpsConsent;
+
+  /// No description provided for @tripGpsUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'GPS is unavailable. You can still use the odometer.'**
+  String get tripGpsUnavailable;
+
+  /// No description provided for @tripGpsResume.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume GPS recording'**
+  String get tripGpsResume;
+
+  /// No description provided for @tripGpsPending.
+  ///
+  /// In en, this message translates to:
+  /// **'GPS upload pending'**
+  String get tripGpsPending;
+
+  /// No description provided for @tripGpsComplete.
+  ///
+  /// In en, this message translates to:
+  /// **'GPS coverage complete'**
+  String get tripGpsComplete;
+
+  /// No description provided for @tripGpsPartial.
+  ///
+  /// In en, this message translates to:
+  /// **'GPS coverage incomplete'**
+  String get tripGpsPartial;
+
+  /// No description provided for @tripGpsRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove GPS path'**
+  String get tripGpsRemove;
+
+  /// No description provided for @routesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Routes'**
+  String get routesTitle;
+
+  /// No description provided for @routesRefresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync routes'**
+  String get routesRefresh;
+
+  /// No description provided for @routesEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No assigned routes. Connect to download your assignments.'**
+  String get routesEmpty;
+
+  /// No description provided for @routesProgressReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Some stop or route updates need review.'**
+  String get routesProgressReview;
+
+  /// No description provided for @routesInspection.
+  ///
+  /// In en, this message translates to:
+  /// **'Pre-trip inspection'**
+  String get routesInspection;
+
+  /// No description provided for @routesCompleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Completed'**
+  String get routesCompleted;
+
+  /// No description provided for @routesSkipped.
+  ///
+  /// In en, this message translates to:
+  /// **'Skipped'**
+  String get routesSkipped;
+
+  /// No description provided for @routesArrived.
+  ///
+  /// In en, this message translates to:
+  /// **'Arrived'**
+  String get routesArrived;
+
+  /// No description provided for @routesStopPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending'**
+  String get routesStopPending;
+
+  /// No description provided for @routesFinish.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish route'**
+  String get routesFinish;
+
+  /// No description provided for @routesSkipReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason for skipping'**
+  String get routesSkipReason;
 }
 
 class _AppLocalizationsDelegate

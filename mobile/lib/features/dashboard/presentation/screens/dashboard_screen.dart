@@ -358,6 +358,12 @@ class _PopulatedDashboard extends ConsumerWidget {
             ),
             if (ref.watch(driverOrganizationIdProvider) != null) ...[
               QuickActionItem(
+                label: s.routesTitle,
+                icon: Icons.alt_route,
+                color: tokens.chart.other,
+                onTap: () => context.push(AppRoutes.driverRoutes),
+              ),
+              QuickActionItem(
                 label: s.driverQuickReportIssue,
                 icon: Icons.report_problem_outlined,
                 color: tokens.chart.other,

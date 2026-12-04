@@ -60,6 +60,7 @@ abstract final class AppRoutes {
   static String partEdit(String id) => '/parts/$id/edit';
 
   static const tripLog = '/trips';
+  static const driverRoutes = '/driver/routes';
   static const notes = '/notes';
   static const noteNew = '/notes/new';
   static String noteEdit(String id) => '/notes/$id';

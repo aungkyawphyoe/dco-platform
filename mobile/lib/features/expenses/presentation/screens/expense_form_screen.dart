@@ -1,3 +1,4 @@
+import 'package:dco_mobile/features/trips/trip_repository.dart';
 import 'dart:io';
 
 import 'package:dco_mobile/core/media/attachment_image_compressor.dart';
@@ -29,9 +30,10 @@ import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 
 class ExpenseFormScreen extends ConsumerStatefulWidget {
-  const ExpenseFormScreen({super.key, this.expenseId});
+  const ExpenseFormScreen({super.key, this.expenseId, this.tripId});
 
   final String? expenseId;
+  final String? tripId;
 
   bool get isEditing => expenseId != null;
 
@@ -40,6 +42,8 @@ class ExpenseFormScreen extends ConsumerStatefulWidget {
 }
 
 class _ExpenseFormScreenState extends ConsumerState<ExpenseFormScreen> {
+  bool _attachTrip = true;
+  bool get _eligibleTripCategory => _category == ExpenseCategory.tolls || _category == ExpenseCategory.parking;
   String? _recordCurrency;
   final _categoryLabel = TextEditingController();
   final _amount = TextEditingController();
@@ -166,6 +170,17 @@ class _ExpenseFormScreenState extends ConsumerState<ExpenseFormScreen> {
           draft: draft,
         );
         _draftFiles.retain(_receiptPath);
+        if (_attachTrip && _eligibleTripCategory && widget.tripId != null && mounted) {
+          try {
+            final trips = ref.read(tripRepositoryProvider);
+            final trip = await trips?.read(widget.tripId!);
+            if (trip?.vehicleId != vehicle.id) throw StateError('Trip vehicle changed');
+            await trips!.linkCreated(widget.tripId!, 'expense', created.id);
+          } catch (_) {
+            if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text(AppLocalizations.of(context)!.tripLinkFailed)));
+          }
+        }
         if (mounted) {
           ref.read(analyticsProvider).track(AnalyticsEvent.expenseAdded);
         }
@@ -520,6 +535,9 @@ class _ExpenseFormScreenState extends ConsumerState<ExpenseFormScreen> {
                   ).textTheme.bodySmall?.copyWith(color: tokens.text.caption),
                 ),
                 SizedBox(height: tokens.space.s4),
+                if (widget.tripId != null && _eligibleTripCategory)
+                  CheckboxListTile(value: _attachTrip, title: Text(s.tripAttachToTrip),
+                    onChanged: (value) => setState(() => _attachTrip = value ?? false)),
                 DcoTextField(
                   key: const Key('expense-category'),
                   label: s.expenseFormCategory,

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../core/database/app_database.dart';
 import '../../core/providers.dart';
@@ -7,9 +8,15 @@ import '../../generated/app_localizations.dart';
 import '../garage/domain/entities/vehicle.dart';
 import '../garage/providers.dart';
 import 'trip_repository.dart';
+import 'trip_details.dart';
+import 'trip_gps.dart';
+import '../fleet_routes/route_workspace.dart';
+import '../../core/router/routes.dart';
 
 class TripLogScreen extends ConsumerWidget {
-  const TripLogScreen({super.key});
+  const TripLogScreen({super.key, this.route});
+
+  final RouteRun? route;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -32,19 +39,29 @@ class TripLogScreen extends ConsumerWidget {
         .toList();
     final active = entries.where((trip) => trip.endedAt == null).firstOrNull;
     final repository = ref.watch(tripRepositoryProvider);
+    final routeVehicles = route == null
+        ? vehicles
+        : vehicles
+              .where((vehicle) => vehicle.id == route?['vehicle_id'])
+              .toList();
 
-    void open({bool past = false, TripRecord? ending}) {
-      if (repository == null || vehicles.isEmpty) return;
+    void open({bool past = false, TripRecord? ending, TripRecord? editing}) {
+      final choices = ending != null || editing != null
+          ? vehicles
+          : routeVehicles;
+      if (repository == null || choices.isEmpty) return;
       showModalBottomSheet<void>(
         context: context,
         isScrollControlled: true,
         useSafeArea: true,
         builder: (_) => _TripForm(
           repository: repository,
-          vehicles: vehicles,
+          vehicles: choices,
           initialVehicleId: currentVehicle?.id,
           past: past,
           ending: ending,
+          editing: editing,
+          route: route,
         ),
       );
     }
@@ -76,6 +93,40 @@ class TripLogScreen extends ConsumerWidget {
                           Text(
                             '${vehicles.firstWhere((vehicle) => vehicle.id == active.vehicleId).displayName} • ${active.startOdometer.toStringAsFixed(1)} ${active.odometerUnit}',
                           ),
+                          if (repository != null) ...[
+                            TripGpsStatus(
+                              tripId: active.id,
+                              repository: repository,
+                            ),
+                            Wrap(
+                              spacing: 8,
+                              children: [
+                                TextButton(
+                                  onPressed: () =>
+                                      showTripDetails(context, active.id),
+                                  child: Text(strings.tripLinkedExpenses),
+                                ),
+                                TextButton(
+                                  onPressed: () => _openLog(
+                                    context,
+                                    ref,
+                                    active,
+                                    AppRoutes.fuelLogNew,
+                                  ),
+                                  child: Text(strings.tripAddFuel),
+                                ),
+                                TextButton(
+                                  onPressed: () => _openLog(
+                                    context,
+                                    ref,
+                                    active,
+                                    AppRoutes.expenseNew,
+                                  ),
+                                  child: Text(strings.tripAddExpense),
+                                ),
+                              ],
+                            ),
+                          ],
                           TextButton(
                             onPressed: repository == null
                                 ? null
@@ -129,6 +180,11 @@ class TripLogScreen extends ConsumerWidget {
                       key: ValueKey(trip.id),
                       contentPadding: EdgeInsets.zero,
                       title: Text(trip.destination),
+                      onTap: () => showTripDetails(
+                        context,
+                        trip.id,
+                        edit: () => open(editing: trip),
+                      ),
                       subtitle: Text(
                         [
                           MaterialLocalizations.of(
@@ -140,12 +196,15 @@ class TripLogScreen extends ConsumerWidget {
                               )
                               .displayName,
                           _purposeLabel(strings, trip.purpose),
-                          switch (trip.syncStatus) {
-                            'pending' => strings.tripPending,
-                            'review' => strings.tripReview,
-                            'rejected' => strings.tripRejected,
-                            _ => strings.tripSynced,
-                          },
+                          if (trip.voidedAt != null)
+                            strings.tripVoided
+                          else
+                            switch (trip.syncStatus) {
+                              'pending' => strings.tripPending,
+                              'review' => strings.tripReview,
+                              'rejected' => strings.tripRejected,
+                              _ => strings.tripSynced,
+                            },
                         ].join(' • '),
                       ),
                       trailing: Column(
@@ -180,13 +239,17 @@ class TripLogScreen extends ConsumerWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (active == null)
+              if (active == null && route == null)
                 TextButton(
                   onPressed: vehicles.isEmpty ? null : () => open(past: true),
                   child: Text(strings.tripLogPast),
                 ),
               FilledButton.icon(
-                onPressed: vehicles.isEmpty || history.isLoading
+                onPressed:
+                    (active == null
+                            ? routeVehicles.isEmpty
+                            : vehicles.isEmpty) ||
+                        history.isLoading
                     ? null
                     : () => open(ending: active),
                 icon: Icon(
@@ -201,6 +264,24 @@ class TripLogScreen extends ConsumerWidget {
         ),
       ),
     );
+  }
+
+  Future<void> _openLog(
+    BuildContext context,
+    WidgetRef ref,
+    TripRecord trip,
+    String path,
+  ) async {
+    try {
+      await ref.read(setActiveVehicleProvider)(trip.vehicleId);
+      if (context.mounted) context.push(path, extra: trip.id);
+    } catch (_) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(AppLocalizations.of(context)!.tripSaveFailed)),
+        );
+      }
+    }
   }
 
   Future<void> _discard(
@@ -249,6 +330,8 @@ class _TripForm extends StatefulWidget {
     required this.initialVehicleId,
     required this.past,
     required this.ending,
+    this.editing,
+    this.route,
   });
 
   final TripRepository repository;
@@ -256,6 +339,8 @@ class _TripForm extends StatefulWidget {
   final String? initialVehicleId;
   final bool past;
   final TripRecord? ending;
+  final TripRecord? editing;
+  final RouteRun? route;
 
   @override
   State<_TripForm> createState() => _TripFormState();
@@ -273,15 +358,33 @@ class _TripFormState extends State<_TripForm> {
   DateTime? endedAt;
   bool saving = false;
   bool failed = false;
+  bool recordGps = false;
+
+  bool get isBackdated => widget.past || widget.editing != null;
 
   @override
   void initState() {
     super.initState();
-    final id = widget.ending?.vehicleId ?? widget.initialVehicleId;
+    final id =
+        widget.editing?.vehicleId ??
+        widget.ending?.vehicleId ??
+        widget.initialVehicleId;
     vehicle =
         widget.vehicles.where((item) => item.id == id).firstOrNull ??
         widget.vehicles.first;
-    if (!widget.past) _prefill();
+    if (widget.editing case final edit?) {
+      destination.text = edit.destination;
+      purpose = edit.purpose;
+      billable = edit.billable;
+      first.text = edit.startOdometer.toStringAsFixed(1);
+      last.text = edit.endOdometer!.toStringAsFixed(1);
+      startedAt = edit.startedAt.toLocal();
+      endedAt = edit.endedAt!.toLocal();
+    } else {
+      final plan = widget.route?['plan'] as Map?;
+      if (plan != null) destination.text = plan['name'] as String;
+      if (!widget.past) _prefill();
+    }
   }
 
   void _prefill() {
@@ -345,7 +448,7 @@ class _TripFormState extends State<_TripForm> {
     if (!form.currentState!.validate() || saving) return;
     final startTime = startedAt;
     final endTime = endedAt;
-    if (widget.past &&
+    if (isBackdated &&
         (startTime == null ||
             endTime == null ||
             !endTime.isAfter(startTime) ||
@@ -360,6 +463,16 @@ class _TripFormState extends State<_TripForm> {
     try {
       if (widget.ending case final trip?) {
         await widget.repository.finish(trip, _reading(last)!);
+      } else if (widget.editing case final trip?) {
+        await widget.repository.amend(trip, {
+          'destination': destination.text.trim(),
+          'purpose': purpose!,
+          'billable': billable,
+          'start_odometer': _reading(first)!,
+          'end_odometer': _reading(last)!,
+          'started_at': startTime!.toUtc().toIso8601String(),
+          'ended_at': endTime!.toUtc().toIso8601String(),
+        });
       } else if (widget.past) {
         await widget.repository.logPast(
           vehicle: vehicle.id,
@@ -372,13 +485,34 @@ class _TripFormState extends State<_TripForm> {
           endReading: _reading(last)!,
         );
       } else {
-        await widget.repository.start(
+        final strings = AppLocalizations.of(context)!;
+        final id = await widget.repository.start(
           vehicle: vehicle.id,
           destination: destination.text.trim(),
           purpose: purpose!,
           billable: billable,
           reading: _reading(first)!,
+          route: widget.route,
         );
+        if (recordGps) {
+          var started = false;
+          try {
+            started =
+                await widget.repository.gps?.start(
+                  id,
+                  title: strings.tripGpsTitle,
+                  notification: strings.tripGpsTracking,
+                ) ??
+                false;
+          } catch (_) {
+            // The odometer trip is already saved.
+          }
+          if (!started && mounted) {
+            ScaffoldMessenger.of(
+              context,
+            ).showSnackBar(SnackBar(content: Text(strings.tripGpsUnavailable)));
+          }
+        }
       }
       if (mounted) Navigator.pop(context);
     } on Exception {
@@ -402,7 +536,9 @@ class _TripFormState extends State<_TripForm> {
   Widget build(BuildContext context) {
     final strings = AppLocalizations.of(context)!;
     final ending = widget.ending;
-    final title = ending != null
+    final title = widget.editing != null
+        ? strings.tripEdit
+        : ending != null
         ? strings.tripEnd
         : widget.past
         ? strings.tripLogPast
@@ -422,8 +558,8 @@ class _TripFormState extends State<_TripForm> {
       controller: controller,
       decoration: InputDecoration(
         labelText: label,
-        suffixText: 'km',
-        helperText: widget.past ? null : strings.tripOdometerHint,
+        suffixText: widget.editing?.odometerUnit ?? 'km',
+        helperText: isBackdated ? null : strings.tripOdometerHint,
       ),
       keyboardType: const TextInputType.numberWithOptions(decimal: true),
       validator: (_) {
@@ -451,7 +587,9 @@ class _TripFormState extends State<_TripForm> {
               children: [
                 Text(title, style: Theme.of(context).textTheme.headlineSmall),
                 const SizedBox(height: 16),
-                if (ending != null || widget.vehicles.length == 1)
+                if (ending != null ||
+                    widget.editing != null ||
+                    widget.vehicles.length == 1)
                   Text(
                     vehicle.displayName,
                     style: Theme.of(context).textTheme.titleMedium,
@@ -493,6 +631,7 @@ class _TripFormState extends State<_TripForm> {
                   ),
                   const SizedBox(height: 8),
                   DropdownButtonFormField<String>(
+                    initialValue: purpose,
                     decoration: InputDecoration(labelText: strings.tripPurpose),
                     items: [
                       for (final code in purposes)
@@ -507,7 +646,11 @@ class _TripFormState extends State<_TripForm> {
                   ),
                   if (widget.repository.fleet)
                     DropdownButtonFormField<String>(
-                      initialValue: 'unset',
+                      initialValue: billable == null
+                          ? 'unset'
+                          : billable!
+                          ? 'yes'
+                          : 'no',
                       decoration: InputDecoration(
                         labelText: strings.tripBillable,
                       ),
@@ -528,7 +671,7 @@ class _TripFormState extends State<_TripForm> {
                       onChanged: (value) =>
                           billable = value == 'unset' ? null : value == 'yes',
                     ),
-                  if (widget.past) ...[
+                  if (isBackdated) ...[
                     OutlinedButton(
                       onPressed: () => _chooseDate(true),
                       child: Text(when(startedAt, strings.tripStartTime)),
@@ -545,7 +688,7 @@ class _TripFormState extends State<_TripForm> {
                     finalReading: false,
                   ),
                 ],
-                if (ending != null || widget.past) ...[
+                if (ending != null || isBackdated) ...[
                   const SizedBox(height: 12),
                   readingField(
                     last,
@@ -553,6 +696,16 @@ class _TripFormState extends State<_TripForm> {
                     finalReading: true,
                   ),
                 ],
+                if (ending == null && !isBackdated && TripGpsRecorder.supported)
+                  SwitchListTile.adaptive(
+                    contentPadding: EdgeInsets.zero,
+                    value: recordGps,
+                    title: Text(strings.tripGpsRecord),
+                    subtitle: Text(strings.tripGpsConsent),
+                    onChanged: saving
+                        ? null
+                        : (value) => setState(() => recordGps = value),
+                  ),
                 if (failed)
                   Padding(
                     padding: const EdgeInsets.only(top: 12),

@@ -14,7 +14,9 @@ import 'package:go_router/go_router.dart';
 /// A failed required item surfaces as `failed` and auto-creates a work
 /// order server-side.
 class DriverInspectionScreen extends ConsumerStatefulWidget {
-  const DriverInspectionScreen({super.key});
+  const DriverInspectionScreen({super.key, this.preTripOnly = false});
+
+  final bool preTripOnly;
 
   @override
   ConsumerState<DriverInspectionScreen> createState() =>
@@ -106,7 +108,7 @@ class _DriverInspectionScreenState
           ),
         ),
       );
-      context.pop();
+      context.pop(completed.id);
     } catch (_) {
       if (!mounted) return;
       setState(() => _saving = false);
@@ -222,7 +224,7 @@ class _DriverInspectionScreenState
                       value: 'pre_trip',
                       child: Text(s.driverInspectionTypePre),
                     ),
-                    DropdownMenuItem(
+                    if (!widget.preTripOnly) DropdownMenuItem(
                       value: 'post_trip',
                       child: Text(s.driverInspectionTypePost),
                     ),

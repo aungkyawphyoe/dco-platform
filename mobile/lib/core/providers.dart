@@ -1,3 +1,4 @@
+import '../features/trips/trip_gps.dart';
 import 'storage/account_lifecycle.dart';
 import 'entities/driving_license.dart';
 import 'currency/currency_conflict_repository.dart';
@@ -386,6 +387,8 @@ final syncAccountCoordinatorProvider = Provider<SyncAccountCoordinator>(
 );
 
 final syncEngineProvider = Provider<SyncEngine>((ref) {
+  final recordDb = ref.watch(recordDatabaseProvider);
+  final org = ref.watch(driverOrganizationIdProvider);
   final engine = SyncEngine(
     db: ref.watch(recordDatabaseProvider),
     api: ref.watch(syncApiProvider),
@@ -402,7 +405,8 @@ final syncEngineProvider = Provider<SyncEngine>((ref) {
       ref.watch(recordDatabaseProvider),
       authoritative: ref.watch(driverOrganizationIdProvider) != null,
     ),
-    batchSize: ref.watch(driverOrganizationIdProvider) == null ? 25 : 1,
+    batchSize: org == null ? 25 : 1,
+    afterPull: tripGpsEnabled ? (user) => uploadTripTracks(recordDb, ref.read(dioProvider), user, org) : null,
     autoSyncEnabled: () => ref.read(autoSyncProvider),
   );
   final coordinator = ref.read(syncAccountCoordinatorProvider);

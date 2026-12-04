@@ -15,3 +15,5 @@
 - Use the shared `DcoCard` and [design tokens](../docs/design-system.md). Generate tokens from the [theme sources](../docs/theme/README.md). Check both themes, both languages, and narrow layouts for UI changes.
 
 - The Trip Log keeps active trips in scoped Drift. End Trip and Log Past Trip enqueue a single completed record through the existing outbox. Display pending and review outcomes before reporting a trip as synced.
+
+- Use the organization outbox for offline route events. Store GPS separately from the trip outbox and start location only with explicit consent. A GPS-enabled build uses `--dart-define=DCO_TRIP_GPS=true`.

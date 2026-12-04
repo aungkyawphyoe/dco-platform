@@ -240,3 +240,5 @@ Background API/sync failures are displayed only on Sync Status, with localized d
 ## Trip Log
 
 Dashboard Quick Actions opens Trip Log at `/trips` for Personal owners and Fleet drivers. Start Trip records an active trip on the device. End Trip and Log Past Trip queue the completed record using the current account context. See the [Trips FRD](../product/frd/trips.md).
+
+Fleet Driver **Routes** at `/driver/routes` opens cached assignments and pre-trip inspections. Trip details offer linked expenses, revisions, and location controls when GPS is enabled.

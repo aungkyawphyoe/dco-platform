@@ -70,6 +70,7 @@ class SyncEngine {
     required MediaApi mediaApi,
     required String? Function() currentUser,
     required bool Function() autoSyncEnabled,
+    this.afterPull,
     OutboxWriter? outbox,
     ChangeApplier? applier,
     Uuid uuid = const Uuid(),
@@ -97,6 +98,7 @@ class SyncEngine {
   final bool Function() _autoSyncEnabled;
   final OutboxWriter _outbox;
   final ChangeApplier _applier;
+  final Future<void> Function(String user)? afterPull;
   final Uuid _uuid;
   final Duration _debounce;
   final int _batchSize;
@@ -196,6 +198,7 @@ class SyncEngine {
         await _pushAll(userId);
       }
       await _pullAll(userId);
+      if (!_pausedForAccountChange) await afterPull?.call(userId);
       final remaining =
           await (_db.select(_db.outboxEntries)
                 ..where((row) => row.userId.equals(userId))
