@@ -18,3 +18,5 @@ Every new user-facing Fleet Portal feature must include an in-page User Guide at
 Use the shared guide components and follow the acceptance checks in [Fleet Portal User Guides](../docs/fleet-portal-user-guides.md).
 
 - **Fleet → Trips** uses accepted odometer submissions. Keep the ledger restricted to Fleet Admins and Managers and update the Trip Guide when filters or review behavior change.
+
+- **Fleet → Routes** manages templates, assignments, route progress, and variance alerts. Distinguish recorded spend, estimated operating cost, and missing coverage in the ledger and User Guide.

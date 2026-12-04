@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Badge } from "@dco/ui/components/badge";
 import { Button } from "@dco/ui/components/button";
 import { Card } from "@dco/ui/components/card";
@@ -11,12 +11,13 @@ import { Select } from "@dco/ui/components/select";
 import { SkeletonTable } from "@dco/ui/components/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeadCell, TableRow } from "@dco/ui/components/table";
 import { FleetGuideHeader } from "@/components/guides/fleet-guide-header";
-import { apiGet } from "@/lib/api/client";
+import { apiGet, apiPatch } from "@/lib/api/client";
 import { useMembers, useVehicles } from "@/lib/api/hooks";
 import type { paths } from "@/lib/api/schema";
 import { useOrgId, useOrgRole } from "@/lib/auth/session-context";
 
 type TripList = paths["/organizations/{id}/trips"]["get"]["responses"][200]["content"]["application/json"];
+type TripRow = TripList["items"][number];
 const purposeLabels: Record<string, string> = {
   delivery: "Delivery", client_visit: "Client visit", inter_branch: "Inter-branch", other: "Other",
 };
@@ -28,10 +29,23 @@ export default function TripsPage() {
   if (!org || (role !== "org_admin" && role !== "org_manager")) {
     return <FleetGuideHeader guide="trips" title="Trips" description="Fleet Admin or Manager access is required." />;
   }
-  return <TripLedger key={org} org={org} />;
+  return <TripLedger key={org} org={org} canCorrect={role === "org_admin"} />;
 }
 
-function TripLedger({ org }: { org: string }) {
+function TripLedger({ org, canCorrect }: { org: string; canCorrect: boolean }) {
+  const [selected, setSelected] = useState<TripRow | null>(null);
+  const cache = useQueryClient();
+  const correction = useMutation({
+    mutationFn: ({ trip, body }: { trip: TripRow; body: Record<string, unknown> }) =>
+      apiPatch(`/organizations/${org}/records/vehicles/${trip.vehicle_id}/trips/${trip.id}`, {
+        ...body, operation_id: crypto.randomUUID(), revision: trip.revision,
+      }),
+    onSuccess: async () => {
+      setSelected(null);
+      await cache.invalidateQueries({ queryKey: ["fleet", "trips", org] });
+      await cache.invalidateQueries({ queryKey: ["routes", org] });
+    },
+  });
   const [filters, setFilters] = useState("");
   const [choices, setChoices] = useState({ vehicle_id: "", driver_id: "", purpose: "", billable: "" });
   function changeChoice(key: keyof typeof choices, value: string) {
@@ -80,6 +94,10 @@ function TripLedger({ org }: { org: string }) {
           <Button type="submit">Apply filters</Button>
         </form>
       </Card>
+      {selected && <TripDetail key={selected.id} trip={selected} editable={canCorrect &&
+        selected.voided_at == null && selected.vehicle_name != null}
+        save={(body) => correction.mutate({ trip: selected, body })} busy={correction.isPending}
+        error={correction.error instanceof Error ? correction.error.message : ""} close={() => setSelected(null)} />}
       <Card>
         {list.isPending ? <div className="p-4" role="status" aria-label="Loading trips"><SkeletonTable rows={4} cols={5} /></div>
           : list.isError ? <div className="flex flex-wrap items-center gap-3 p-4" role="alert">
@@ -102,7 +120,11 @@ function TripLedger({ org }: { org: string }) {
                 <TableBody>
                   {list.data.items.map(trip => (
                     <TableRow key={trip.id}>
-                      <TableCell className="min-w-48 font-medium">{trip.destination}</TableCell>
+                      <TableCell className="min-w-48 font-medium">
+                        <button type="button" onClick={() => { correction.reset(); setSelected(trip); }}
+                          className="text-left underline decoration-line underline-offset-4 focus-visible:outline-focus">{trip.destination}</button>
+                        {trip.voided_at && <div><Badge tone="neutral">Voided</Badge></div>}
+                      </TableCell>
                       <TableCell>{trip.vehicle_name ?? "Transferred vehicle"}
                         <div className="text-sm text-ink-caption">{trip.driver_name ?? "Driver"}</div>
                       </TableCell>
@@ -133,4 +155,56 @@ function TripLedger({ org }: { org: string }) {
       </Card>
     </div>
   );
+}
+
+function TripDetail({ trip, editable, save, busy, error, close }: {
+  trip: TripRow; editable: boolean; save: (body: Record<string, unknown>) => void;
+  busy: boolean; error: string; close: () => void;
+}) {
+  const [purpose, setPurpose] = useState<string>(trip.purpose);
+  const [billable, setBillable] = useState(trip.billable == null ? "unset" : String(trip.billable));
+  const [reason, setReason] = useState("");
+  const totals = new Map<string, number>();
+  for (const expense of trip.expense_links ?? []) {
+    if (expense.currency && typeof expense.amount === "number") {
+      totals.set(expense.currency, (totals.get(expense.currency) ?? 0) + expense.amount);
+    }
+  }
+  return <Card className="space-y-3 p-4">
+    <div className="flex items-center justify-between gap-2">
+      <h2 className="text-lg font-semibold">{trip.destination}</h2>
+      <Button variant="secondary" onClick={close}>Close details</Button>
+    </div>
+    <p className="text-sm text-ink-caption">Recorded spend {totals.size ? [...totals].map(([currency, amount]) =>
+      `${decimal.format(amount)} ${currency}`).join(" · ") : "Unavailable"}</p>
+    {(trip.expense_links?.length ?? 0) > 0 && <ul className="text-sm">{trip.expense_links?.map(expense =>
+      <li key={`${expense.kind}:${expense.source_id}`}>{expense.category ?? expense.kind} · {typeof expense.amount === "number" ? decimal.format(expense.amount) : "Unavailable"} {expense.currency}</li>)}</ul>}
+    {trip.gps?.distance_km != null && <p className="text-sm">
+      GPS {decimal.format(trip.gps.distance_km)} km · {trip.gps.complete ? "Complete coverage" : "Incomplete coverage"}</p>}
+    {editable && <form className="space-y-3" onSubmit={event => {
+      event.preventDefault();
+      const form = new FormData(event.currentTarget);
+      save({ destination: String(form.get("destination")).trim(), purpose,
+        billable: billable === "unset" ? null : billable === "true",
+        start_odometer: Number(form.get("start")), end_odometer: Number(form.get("end")) });
+    }}>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Input label="Destination" name="destination" defaultValue={trip.destination} maxLength={200} required />
+        <Input label={`Starting odometer (${trip.odometer_unit})`} name="start" type="number" min="0" step="0.1" required defaultValue={trip.start_odometer} />
+        <Input label={`Ending odometer (${trip.odometer_unit})`} name="end" type="number" min="0" step="0.1" required defaultValue={trip.end_odometer} />
+        <Select label="Purpose" value={purpose} onChange={setPurpose} options={Object.entries(purposeLabels)
+          .map(([value, label]) => ({ value, label }))} />
+        <Select label="Billable status" value={billable} onChange={setBillable} options={[
+          { value: "unset", label: "Unspecified" }, { value: "true", label: "Billable" }, { value: "false", label: "Non-billable" },
+        ]} />
+      </div>
+      <Button type="submit" disabled={busy}>Save correction</Button>
+      <div className="flex flex-wrap items-end gap-2">
+        <Input label="Reason for voiding" maxLength={500} value={reason} onChange={event => setReason(event.target.value)} />
+        <Button type="button" variant="secondary" disabled={busy || !reason.trim()}
+          onClick={() => { if (window.confirm("Void this trip and release its expense links?")) save({ void: true, reason: reason.trim() }); }}>Void trip</Button>
+      </div>
+    </form>}
+    {error && <p role="alert" className="text-sm text-danger">{error}</p>}
+  </Card>;
 }

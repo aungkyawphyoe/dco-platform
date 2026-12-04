@@ -27,7 +27,7 @@ interface Review {
 const resources: Record<string, string> = { expense: "expenses", service_record: "service-records", fuel_log: "fuel-logs", document: "documents", part: "parts" };
 
 const labels: Record<string, string> = {
-  destination: "Destination", purpose: "Purpose", billable: "Billable",
+  destination: "Destination", purpose: "Purpose", billable: "Billable", reason: "Reason", void: "Void trip",
   started_at: "Started", ended_at: "Ended", start_odometer: "Starting odometer",
   end_odometer: "Ending odometer", odometer_unit: "Distance unit",
   currency: "Original currency",
@@ -64,7 +64,9 @@ export default function ReviewsPage() {
     setBusy(review.id); setError(null);
     try {
       if (review.operation.entity_type === "trip") {
-        setComparison({ id: review.id, record: null });
+        const records = await apiGet<{ items: Record<string, unknown>[] }>(
+          `/organizations/${orgId}/trips?trip_id=${review.operation.entity_id}`);
+        setComparison({ id: review.id, record: records.items[0] ?? null });
         return;
       }
       const records = await apiGet<{ items: Record<string, unknown>[] }>(`/organizations/${orgId}/records/vehicles/${review.vehicle_id}/${resources[review.operation.entity_type]}`);

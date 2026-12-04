@@ -82,6 +82,21 @@ const guides = {
     ],
     note: "Fleet Admins and Managers manage the board. Mechanics see orders assigned to them.",
   },
+  routes: {
+    overview: "Publish an ordered stop list for an assigned driver, then review route progress and costs.",
+    tasks: [
+      { title: "Publish a route", steps: [
+        "Create a template with ordered stops and an expected distance. Set a budget or an alert threshold if available.",
+        "Choose Publish, select a vehicle and its assigned driver, and enter the start time in the reporting timezone.",
+        "Ask the driver to open Routes while connected before working offline.",
+      ] },
+      { title: "Review the run", steps: [
+        "Open View run to see stop progress, odometer variance, and the linked expense amounts.",
+        "Read recorded spend separately from estimated operating cost. The estimate needs sufficient energy and distance coverage.",
+        "Use Hand off after the outgoing trip has synced. Review stale submissions under the run.",
+      ] },
+    ],
+  },
   trips: {
     overview: "Review completed odometer trips for your organization. Fleet Admins and Managers can access Trips.",
     tasks: [{ title: "Find a completed trip", steps: [
