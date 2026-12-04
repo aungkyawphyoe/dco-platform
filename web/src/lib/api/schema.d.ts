@@ -4,6 +4,879 @@
  */
 
 export interface paths {
+    "/vehicles/{vehicleId}/trips/{tripId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vehicleId: string;
+                tripId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Correct an accepted trip or replace its expense links */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    vehicleId: string;
+                    tripId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["TripPatch"];
+                };
+            };
+            responses: {
+                /** @description Result */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TripRecord"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/trips/{tripId}/track": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tripId: string;
+            };
+            cookie?: never;
+        };
+        /** Read the author’s recorded GPS track */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    tripId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Result */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TripTrack"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        /** Remove the author’s recorded GPS track */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    tripId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Result */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/trips/{tripId}/track/batches/{batchId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tripId: string;
+                batchId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** Upload a GPS breadcrumb batch */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    tripId: string;
+                    batchId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        points: components["schemas"]["TripPoint"][];
+                    };
+                };
+            };
+            responses: {
+                /** @description Result */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/trips/{tripId}/track/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tripId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Finalize a GPS track after all batches are uploaded */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    tripId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        batch_ids: string[];
+                        interrupted: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description Result */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TripTrackSummary"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/organizations/{organizationId}/records/vehicles/{vehicleId}/trips/{tripId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: string;
+                vehicleId: string;
+                tripId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Correct an accepted trip or replace its expense links */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    organizationId: string;
+                    vehicleId: string;
+                    tripId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["TripPatch"];
+                };
+            };
+            responses: {
+                /** @description Result */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TripRecord"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/organizations/{organizationId}/records/trips/{tripId}/track": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: string;
+                tripId: string;
+            };
+            cookie?: never;
+        };
+        /** Read the author’s recorded GPS track */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    organizationId: string;
+                    tripId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Result */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TripTrack"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        /** Remove the author’s recorded GPS track */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    organizationId: string;
+                    tripId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Result */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/organizations/{organizationId}/records/trips/{tripId}/track/batches/{batchId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: string;
+                tripId: string;
+                batchId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** Upload a GPS breadcrumb batch */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    organizationId: string;
+                    tripId: string;
+                    batchId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        points: components["schemas"]["TripPoint"][];
+                    };
+                };
+            };
+            responses: {
+                /** @description Result */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/organizations/{organizationId}/records/trips/{tripId}/track/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: string;
+                tripId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Finalize a GPS track after all batches are uploaded */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    organizationId: string;
+                    tripId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        batch_ids: string[];
+                        interrupted: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description Result */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TripTrackSummary"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/organizations/{id}/route-templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** List route templates */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Result */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Create a reusable route template */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        plan: components["schemas"]["RoutePlan"];
+                    };
+                };
+            };
+            responses: {
+                /** @description Result */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/organizations/{id}/route-templates/{templateId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                templateId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Edit or archive a route template */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                    templateId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        revision: number;
+                        plan?: components["schemas"]["RoutePlan"];
+                        archived?: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description Result */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/organizations/{id}/route-runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** Read published route runs with stop progress and cost metrics */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Result */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Publish a versioned route template to an assigned driver */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        /** Format: uuid */
+                        template_id: string;
+                        template_revision: number;
+                        /** Format: uuid */
+                        vehicle_id: string;
+                        /** Format: uuid */
+                        driver_id: string;
+                        /** Format: date-time */
+                        scheduled_at: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Result */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/organizations/{id}/route-runs/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** Compare eligible route costs and weighted distance rates */
+        get: {
+            parameters: {
+                query: {
+                    from: string;
+                    through: string;
+                };
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Weighted cost rates, currency and coverage */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/organizations/{id}/route-runs/{runId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                runId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Cancel, reassign or hand off a route run */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                    runId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        revision: number;
+                        /** Format: uuid */
+                        driver_id?: string;
+                        cancel?: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description Result */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/organizations/{id}/route-runs/{runId}/events/{eventId}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                runId: string;
+                eventId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Resolve a conflicting route submission */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                    runId: string;
+                    eventId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        revision: number;
+                        /** @enum {string} */
+                        decision: "accept" | "reject";
+                    };
+                };
+            };
+            responses: {
+                /** @description Result */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/organizations/{id}/driver-routes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** Download assigned route plans and stop events */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Result */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/organizations/{id}/driver-routes/{runId}/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                runId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Submit an offline-capable route event */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                    runId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["RouteEventInput"];
+                };
+            };
+            responses: {
+                /** @description Result */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/vehicles/{vehicleId}/trips": {
         parameters: {
             query?: never;
@@ -122,6 +995,7 @@ export interface paths {
             parameters: {
                 query?: {
                     page?: number;
+                    trip_id?: string;
                     vehicle_id?: string;
                     driver_id?: string;
                     purpose?: "delivery" | "client_visit" | "inter_branch" | "other";
@@ -148,6 +1022,10 @@ export interface paths {
                             items: (components["schemas"]["TripRecord"] & {
                                 driver_name: string | null;
                                 vehicle_name: string | null;
+                                gps?: {
+                                    distance_km: number | null;
+                                    complete: boolean;
+                                } | null;
                             })[];
                             has_more: boolean;
                             timezone: string;
@@ -6694,6 +7572,52 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/organizations/{id}/members/{userId}/reset-password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reset an organization member's password
+         * @description Org Admin only. Issues a temporary password for an active non-admin member, revokes existing sessions, and requires a password change at next sign-in.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                    userId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Temporary password returned once */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            temporary_password: string;
+                        };
+                    };
+                };
+                403: components["responses"]["Error"];
+                404: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/organizations/{id}/vehicles": {
         parameters: {
             query?: never;
@@ -7143,6 +8067,54 @@ export interface paths {
                 403: components["responses"]["Error"];
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/organizations/{id}/vehicles/{vehicleId}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List events from the vehicle's current fleet ownership period */
+        get: {
+            parameters: {
+                query?: {
+                    kind?: "incident" | "work_order" | "service";
+                    page?: number;
+                };
+                header?: never;
+                path: {
+                    id: string;
+                    vehicleId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Up to 30 events, newest first. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            hasMore: boolean;
+                            items: components["schemas"]["VehicleHistoryEntry"][];
+                        };
+                    };
+                };
+                403: components["responses"]["Error"];
+                404: components["responses"]["Error"];
+                422: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -8782,10 +9754,16 @@ export interface paths {
             };
             cookie?: never;
         };
-        /** List work orders; drivers see their own */
+        /**
+         * List fleet work orders
+         * @description Mechanics see only work orders assigned to them.
+         */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    /** @description Return work orders for this vehicle. */
+                    vehicle_id?: string;
+                };
                 header?: never;
                 path: {
                     id: string;
@@ -8801,6 +9779,7 @@ export interface paths {
                     };
                     content?: never;
                 };
+                422: components["responses"]["Error"];
             };
         };
         put?: never;
@@ -12104,6 +13083,94 @@ export interface components {
             end_odometer: number;
             /** @enum {string} */
             odometer_unit: "mi" | "km";
+            /** Format: uuid */
+            route_run_id?: string | null;
+            route_run_revision?: number | null;
+            expense_links?: components["schemas"]["TripExpenseLink"][];
+        };
+        TripExpenseLink: {
+            /** @enum {string} */
+            kind: "expense" | "fuel_log";
+            /** Format: uuid */
+            source_id: string;
+            category?: string;
+            amount?: number;
+            currency?: string;
+        };
+        TripPatch: {
+            /** Format: uuid */
+            operation_id: string;
+            revision: number;
+            destination?: string;
+            purpose?: string;
+            billable?: boolean | null;
+            /** Format: date-time */
+            started_at?: string;
+            /** Format: date-time */
+            ended_at?: string;
+            start_odometer?: number;
+            end_odometer?: number;
+            void?: boolean;
+            reason?: string;
+            expense_links?: components["schemas"]["TripExpenseLink"][];
+        };
+        TripPoint: {
+            /** Format: date-time */
+            at: string;
+            lat: number;
+            lon: number;
+            accuracy: number;
+        };
+        TripTrackSummary: {
+            distance_km?: number | null;
+            point_count?: number;
+            complete?: boolean;
+            /** Format: date-time */
+            expires_at?: string;
+        };
+        TripTrack: {
+            summary?: components["schemas"]["TripTrackSummary"];
+            points?: components["schemas"]["TripPoint"][];
+        };
+        RoutePlan: {
+            name: string;
+            stops: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                address?: string | null;
+            }[];
+            expected_distance_km: number;
+            expected_duration_min?: number | null;
+            energy_budget?: {
+                amount: number;
+                currency: string;
+            } | null;
+            expected_energy?: {
+                quantity: number;
+                /** @enum {string} */
+                unit: "L" | "kWh";
+            } | null;
+            distance_alert_percent?: number | null;
+            energy_alert_percent?: number | null;
+        };
+        RouteEventInput: {
+            /** Format: uuid */
+            id: string;
+            revision: number;
+            /** Format: date-time */
+            event_at: string;
+            action: {
+                /** @enum {string} */
+                kind: "start" | "stop" | "finish" | "inspection";
+                /** Format: uuid */
+                stop_id?: string;
+                /** @enum {string} */
+                state?: "arrived" | "completed" | "skipped";
+                reason?: string;
+                /** Format: uuid */
+                inspection_id?: string;
+            };
         };
         TripRecord: components["schemas"]["TripCompletion"] & {
             /** Format: uuid */
@@ -12111,6 +13178,61 @@ export interface components {
             /** Format: uuid */
             created_by: string;
             revision: number;
+            /** Format: date-time */
+            voided_at?: string | null;
+            /** Format: uuid */
+            admin_corrected_by?: string | null;
+        };
+        VehicleHistoryEntry: {
+            /** @enum {string} */
+            kind: "incident";
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            occurred_at: string;
+            title: string;
+            description: string;
+            /** @enum {string} */
+            status: "open" | "closed";
+            work_orders: {
+                /** Format: uuid */
+                id: string;
+                description: string;
+            }[];
+        } | {
+            /** @enum {string} */
+            kind: "work_order";
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            occurred_at: string;
+            title: string;
+            description: string;
+            /** @enum {string} */
+            status: "reported" | "in_progress" | "completed" | "cancelled";
+            /** Format: date-time */
+            resolved_at: string | null;
+            resolution_notes: string | null;
+            /** Format: date-time */
+            cancelled_at: string | null;
+            cancellation_reason: string | null;
+            /** Format: uuid */
+            service_record_id: string | null;
+        } | {
+            /** @enum {string} */
+            kind: "service";
+            /** Format: uuid */
+            id: string;
+            /** Format: date */
+            occurred_at: string;
+            title: string;
+            description: string | null;
+            total_cost: number;
+            currency: string;
+            odometer: number | null;
+            workshop_name: string | null;
+            /** Format: uuid */
+            work_order_id: string | null;
         };
         FleetIncident: {
             /** Format: uuid */
@@ -13191,6 +14313,7 @@ export interface components {
             updated_at: string;
         };
         AdminOrganizationDetail: components["schemas"]["AdminOrganization"] & {
+            completed_route_count?: number;
             completed_trip_count?: number;
             member_count: number;
         };

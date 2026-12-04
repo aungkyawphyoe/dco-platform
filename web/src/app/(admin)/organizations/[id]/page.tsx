@@ -286,6 +286,9 @@ export default function OrganizationDetailPage({
                   ...(organization.completed_trip_count == null ? [] : [{
                     label: "Completed trips", value: organization.completed_trip_count, mono: true,
                   }]),
+                  ...(organization.completed_route_count == null ? [] : [{
+                    label: "Completed routes", value: organization.completed_route_count, mono: true,
+                  }]),
                   {
                     label: "Created",
                     value: dateFormat.format(new Date(organization.created_at)),

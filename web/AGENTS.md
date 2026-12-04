@@ -13,3 +13,5 @@
 - Use the [Admin FRD](../product/frd/admin.md) for behavior and the [shared design system](../docs/design-system.md) for UI. Regenerate shared tokens from the [theme sources](../docs/theme/README.md).
 
 - The organization detail shows the aggregate completed trip count. Keep driver destinations, odometer readings, and route history in the Fleet Portal.
+
+- Organization detail shows completed trip and route counts. Keep raw location data and individual trip details outside the platform Admin client.
