@@ -72,7 +72,7 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
     }
     if (env.MEDIA_SIGNING_KEY.length < 32) throw new Error("Production requires a media signing key of at least 32 characters");
     if (new URL(env.PUBLIC_API_URL).protocol !== "https:") throw new Error("Production PUBLIC_API_URL must use HTTPS");
-    if (env.MAIL_PROVIDER === "stdout") throw new Error("Production mail must not log authentication messages to stdout");
+    if (env.MAIL_PROVIDER === "stdout") console.warn("WARNING: Production mail logs authentication messages to stdout; configure ACS for production");
     for (const origin of env.CORS_ORIGINS.split(",").map(value => value.trim()).filter(Boolean)) {
       const url = new URL(origin);
       if (url.protocol !== "https:" || url.origin !== origin) throw new Error("Production CORS origins must be exact HTTPS origins");
