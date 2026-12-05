@@ -14,6 +14,9 @@ export const fleetPurposes = ["delivery", "client_visit", "inter_branch", "other
 
 const completion = z.object({
   id: uuid,
+  origin: z.string().trim().max(200).nullish(),
+  driver_label: z.string().trim().max(120).nullish(),
+  note: z.string().trim().max(1000).nullish(),
   destination: z.string().trim().min(1).max(200),
   purpose: z.enum([...personalPurposes, ...fleetPurposes]),
   billable: z.boolean().nullish(),
@@ -32,6 +35,9 @@ type Trip = typeof trips.$inferSelect;
 export function publicTrip(row: Trip) {
   return {
     id: row.id, vehicle_id: row.vehicleId, created_by: row.createdBy,
+    origin: row.origin,
+    driver_label: row.driverLabel,
+    note: row.note,
     destination: row.destination, purpose: row.purpose, billable: row.billable,
     started_at: row.startedAt.toISOString(), ended_at: row.endedAt.toISOString(),
     start_odometer: Number(row.startOdometer), end_odometer: Number(row.endOdometer),
@@ -50,6 +56,9 @@ export async function tripDetail(db: Db, row: Trip) {
 export const tripPatch = z.object({
   operation_id: uuid,
   revision: z.number().int().positive(),
+  origin: completion.shape.origin,
+  driver_label: completion.shape.driver_label,
+  note: completion.shape.note,
   destination: completion.shape.destination.optional(),
   purpose: completion.shape.purpose.optional(),
   billable: z.boolean().nullable().optional(),
@@ -113,6 +122,9 @@ export async function completeTrip(db: Db, input: {
   await db.select({ id: users.id }).from(users).where(eq(users.id, author)).for("update");
   const proposed = {
     id: body.id, vehicleId: vehicle.id, ownershipPeriodId: period.id, orgId: orgId ?? null,
+    origin: body.origin ?? null,
+    driverLabel: body.driver_label ?? null,
+    note: body.note ?? null,
     createdBy: author, destination: body.destination, purpose: body.purpose, billable: body.billable ?? null,
     startedAt, endedAt, startOdometer: String(body.start_odometer),
     endOdometer: String(body.end_odometer), odometerUnit: body.odometer_unit, revision: 1,
@@ -218,6 +230,9 @@ export async function amendTrip(db: Db, input: {
   }
   const [row] = await db.update(trips).set({
     purpose, billable, startedAt, endedAt, startOdometer: String(startOdometer), endOdometer: String(endOdometer),
+    origin: change.origin === undefined ? trip.origin : change.origin,
+    driverLabel: change.driver_label === undefined ? trip.driverLabel : change.driver_label,
+    note: change.note === undefined ? trip.note : change.note,
     destination: change.destination ?? trip.destination, revision: trip.revision + 1,
     voidedAt: change.void ? new Date() : null, adminCorrectedBy: staff ? actor : trip.adminCorrectedBy,
   }).where(eq(trips.id, trip.id)).returning();

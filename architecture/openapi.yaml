@@ -6475,6 +6475,9 @@ components:
       required: [id, destination, purpose, started_at, ended_at, start_odometer, end_odometer, odometer_unit]
       properties:
         id: { type: string, format: uuid }
+        origin: { type: string, nullable: true, maxLength: 200 }
+        driver_label: { type: string, nullable: true, maxLength: 120 }
+        note: { type: string, nullable: true, maxLength: 1000 }
         destination: { type: string, maxLength: 200 }
         purpose: { type: string, enum: [personal, business, delivery, client_visit, inter_branch, other] }
         billable: { type: boolean, nullable: true }
@@ -6503,6 +6506,9 @@ components:
       properties:
         operation_id: { type: string, format: uuid }
         revision: { type: integer, minimum: 1 }
+        origin: { type: string, nullable: true, maxLength: 200 }
+        driver_label: { type: string, nullable: true, maxLength: 120 }
+        note: { type: string, nullable: true, maxLength: 1000 }
         destination: { type: string, maxLength: 200 }
         purpose: { type: string }
         billable: { type: boolean, nullable: true }

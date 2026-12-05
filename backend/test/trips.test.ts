@@ -20,7 +20,7 @@ it("syncs a free owner's trip once and advances only a higher odometer", async (
     const time = Date.now();
     const operation = {
       entity_id: uuid(), entity_type: "trip", op: "upsert", client_ts: new Date(time).toISOString(),
-      payload: { vehicle_id: vehicleId, destination: "Office", purpose: "business",
+      payload: { vehicle_id: vehicleId, origin: "Home", destination: "Office", driver_label: "Aye", note: "Delivery", purpose: "business",
         started_at: new Date(time + 1000).toISOString(), ended_at: new Date(time + 2000).toISOString(),
         start_odometer: 100, end_odometer: 108, odometer_unit: "km" },
     };
@@ -41,7 +41,7 @@ it("syncs a free owner's trip once and advances only a higher odometer", async (
     expect(second.json().results[0].status, second.body).toMatch(/applied|idempotent/);
     const changed = await app.inject({ url: "/v1/sync/changes?cursor=", headers });
     expect(changed.json().changes).toContainEqual(expect.objectContaining({
-      entity_type: "trip", entity_id: operation.entity_id, payload: expect.objectContaining({ end_odometer: 108 }),
+      entity_type: "trip", entity_id: operation.entity_id, payload: expect.objectContaining({ end_odometer: 108, origin: "Home", driver_label: "Aye", note: "Delivery" }),
     }));
     expect(Number((await db.select().from(vehicles).where(eq(vehicles.id, vehicleId)))[0].mileage)).toBe(122.4);
   } finally {
