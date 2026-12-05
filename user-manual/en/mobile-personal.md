@@ -133,7 +133,7 @@ Use Trip Log to keep a mileage history for an owned vehicle. AutoX calculates tr
 2. Confirm your vehicle, departure time, and starting odometer. Enter the destination and choose Personal or Business.
 3. Tap Start trip. When you arrive and park, return to Trip Log and tap End trip.
 4. Confirm the arrival time and ending odometer, then tap End trip. Check distance and sync status in Trip history.
-5. For an earlier trip, open Add trip and turn on Trip already completed. Enter the actual times and both readings, then tap Save completed trip.
+5. For an earlier trip, open Add trip. Enter the actual times and both readings, then tap Save completed trip.
 
 You can save a trip without internet. Pending sync means the app has saved the trip on your phone. Trip Log uses odometer readings, so it needs no location permission.
 

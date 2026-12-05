@@ -272,7 +272,7 @@ export default [
           "Confirm your vehicle, departure time, and starting odometer. Enter the destination and choose Personal or Business.",
           "Tap Start trip. When you arrive and park, return to Trip Log and tap End trip.",
           "Confirm the arrival time and ending odometer, then tap End trip. Check distance and sync status in Trip history.",
-          "For an earlier trip, open Add trip and turn on Trip already completed. Enter the actual times and both readings, then tap Save completed trip."
+          "For an earlier trip, open Add trip. Enter the actual times and both readings, then tap Save completed trip."
         ]
       },
       {
