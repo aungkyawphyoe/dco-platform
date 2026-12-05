@@ -5033,7 +5033,33 @@ class AppLocalizationsMy extends AppLocalizations {
   String get tripAdd => 'ခရီးထည့်မည်';
 
   @override
+  String tripUseReading(String reading) {
+    return '$reading ကို သုံးမည်';
+  }
+
+  @override
+  String get tripOrigin => 'ထွက်ခွာရာနေရာ';
+
+  @override
+  String get tripClock => 'အချိန်';
+
+  @override
+  String get tripMoreDetails => 'အသေးစိတ်';
+
+  @override
+  String get tripReason => 'ရည်ရွယ်ချက်';
+
+  @override
+  String get tripEnergyCost => 'ခန့်မှန်းစွမ်းအင်ကုန်ကျစရိတ်';
+
+  @override
+  String get tripEstimateUnavailable => 'မရရှိနိုင်ပါ';
+
+  @override
   String get tripDeparture => 'ထွက်ခွာခြင်း';
+
+  @override
+  String get tripFinishLater => 'ခရီးကို နောက်မှ ပြီးဆုံးရန် ကွက်လပ်ထားပါ။';
 
   @override
   String get tripArrival => 'ရောက်ရှိခြင်း';

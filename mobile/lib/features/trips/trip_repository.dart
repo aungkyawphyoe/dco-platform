@@ -76,6 +76,9 @@ class TripRepository {
 
   Future<String> start({
     required String vehicle,
+    String? origin,
+    String? driverLabel,
+    String? note,
     required String destination,
     required String purpose,
     required bool? billable,
@@ -113,6 +116,9 @@ class TripRepository {
             id: id,
             userId: user,
             vehicleId: vehicle,
+            origin: Value(origin),
+            driverLabel: Value(driverLabel),
+            note: Value(note),
             destination: destination,
             purpose: purpose,
             billable: Value(billable),
@@ -132,6 +138,7 @@ class TripRepository {
     TripRecord snapshot,
     double reading, {
     DateTime? endedAt,
+    String? note,
     String? destination,
   }) async {
     if (endedAt != null &&
@@ -163,6 +170,7 @@ class TripRepository {
         db.tripRecords,
       )..where((row) => row.id.equals(active.id))).write(
         TripRecordsCompanion(
+          note: Value(note ?? active.note),
           destination: Value(destination ?? active.destination),
           endedAt: Value(arrival),
           endOdometer: Value(reading),
@@ -170,7 +178,10 @@ class TripRepository {
         ),
       );
       await _queue(
-        active.copyWith(destination: destination ?? active.destination),
+        active.copyWith(
+          note: Value(note ?? active.note),
+          destination: destination ?? active.destination,
+        ),
         arrival,
         reading,
       );
@@ -193,6 +204,9 @@ class TripRepository {
 
   Future<void> logPast({
     required String vehicle,
+    String? origin,
+    String? driverLabel,
+    String? note,
     required String destination,
     required String purpose,
     required bool? billable,
@@ -210,6 +224,9 @@ class TripRepository {
         id: const Uuid().v4(),
         userId: user,
         vehicleId: vehicle,
+        origin: origin,
+        driverLabel: driverLabel,
+        note: note,
         destination: destination,
         purpose: purpose,
         billable: billable,
@@ -236,6 +253,9 @@ class TripRepository {
         op: OutboxOp.upsert,
         payload: {
           'vehicle_id': row.vehicleId,
+          'origin': row.origin,
+          'driver_label': row.driverLabel,
+          'note': row.note,
           'destination': row.destination,
           'purpose': row.purpose,
           'billable': row.billable,

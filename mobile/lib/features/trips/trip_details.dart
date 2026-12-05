@@ -2,6 +2,8 @@ import 'dart:math' as math;
 
 import 'package:drift/drift.dart' hide Column;
 import 'package:flutter/material.dart';
+import '../garage/providers.dart';
+import 'trip_cost.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/database/app_database.dart';
@@ -116,6 +118,17 @@ class _TripDetails extends ConsumerWidget {
     final summary = track?.valueOrNull?['summary'] as Map?;
     final points = (track?.valueOrNull?['points'] as List? ?? [])
         .cast<Map<String, dynamic>>();
+    final vehicle = ref
+        .watch(garageVehiclesProvider)
+        .valueOrNull
+        ?.where((v) => v.id == trip.vehicleId)
+        .firstOrNull;
+    final locale = MaterialLocalizations.of(context);
+    String stamp(DateTime value) {
+      final local = value.toLocal();
+      return '${locale.formatShortDate(local)} · ${locale.formatTimeOfDay(TimeOfDay.fromDateTime(local))}';
+    }
+
     return SafeArea(
       child: SingleChildScrollView(
         padding: const EdgeInsets.all(24),
@@ -124,9 +137,32 @@ class _TripDetails extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              trip.destination,
+              [trip.origin, trip.destination]
+                  .whereType<String>()
+                  .where((name) => name.isNotEmpty)
+                  .join(' → '),
               style: Theme.of(context).textTheme.headlineSmall,
             ),
+            Text(
+              '${s.tripDeparture}: ${stamp(trip.startedAt)} · ${trip.startOdometer} ${trip.odometerUnit}',
+            ),
+            if (trip.endedAt case final end?)
+              Text(
+                '${s.tripArrival}: ${stamp(end)} · ${trip.endOdometer} ${trip.odometerUnit}',
+              ),
+            if (vehicle != null)
+              TripCost(
+                vehicle: vehicle,
+                end: trip.endedAt?.toLocal() ?? DateTime.now(),
+                distance: trip.endOdometer == null
+                    ? null
+                    : trip.endOdometer! - trip.startOdometer,
+                unit: trip.odometerUnit,
+              ),
+            if (trip.driverLabel?.isNotEmpty == true)
+              Text('${s.fleetRoleOrgDriver}: ${trip.driverLabel}'),
+            if (trip.note?.isNotEmpty == true)
+              Text('${s.planItemFormNotes}: ${trip.note}'),
             const SizedBox(height: 12),
             Text(
               s.tripLinkedExpenses,

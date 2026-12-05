@@ -425,6 +425,9 @@ class TripRecords extends Table {
   TextColumn get id => text()();
   TextColumn get userId => text()();
   TextColumn get vehicleId => text()();
+  TextColumn get origin => text().nullable()();
+  TextColumn get driverLabel => text().nullable()();
+  TextColumn get note => text().nullable()();
   TextColumn get destination => text()();
   TextColumn get purpose => text()();
   BoolColumn get billable => boolean().nullable()();

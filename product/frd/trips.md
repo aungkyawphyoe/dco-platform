@@ -8,7 +8,7 @@ Personal and Fleet mobile accounts can log trips offline, attach existing record
 
 GPS recording is opt-in and gated independently of manual trips. The server accepts GPS uploads with `TRIP_GPS_ENABLED=on`. The Android or iOS build exposes the control with `--dart-define=DCO_TRIP_GPS=true`. Physical-device acceptance remains pending.
 
-The first redesign increment adds the full-screen form, a single Add trip entry point, editable timestamps, and a distance preview. The next increment adds the departure place and trip note, the estimated fuel or charging cost, and Saved Places across Trips, Fuel, and Maintenance.
+The first redesign increment adds the full-screen form, a single Add trip entry point, editable timestamps, and a distance preview. Both endpoints have separate date and time controls. The form also supports origin, driver, reason, notes, and an estimated energy cost from compatible vehicle logs. Saved Places remains planned across Trips, Fuel, and Maintenance.
 
 ## Outcome
 
@@ -38,7 +38,7 @@ The API enforces entitlement, role, account context, assignment, and ownership p
 2. Confirm the departure date, time, and odometer. Enter the destination and choose a purpose. Use Personal or Business for Personal trips and Delivery, Client Visit, Inter-branch, or Other for Fleet trips. Record billable status separately for Fleet.
 3. Select **Start trip** to save an active trip on the device. Restore it when the app reopens. Offer **End trip** and **Cancel Trip**. Cancellation leaves vehicle mileage and existing expenses intact.
 4. Select **End trip** to confirm the arrival, date, time, and final odometer. Show the distance when both readings are valid. Save locally and show the sync status.
-5. To enter a completed trip, open **Add trip** and enable **Trip already completed**. Enter the actual departure and arrival times and both readings, then select **Save completed trip**.
+5. To enter a completed trip, open **Add trip**. Enter the actual departure and arrival times and both readings, then select **Save completed trip**.
 
 Arrival must follow departure. The final reading must be at least the starting reading. Completed trips use the same ownership, overlap, and mileage rules regardless of when the driver enters them.
 

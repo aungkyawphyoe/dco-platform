@@ -58,13 +58,18 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 33;
+  int get schemaVersion => 34;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (migrator) => migrator.createAll(),
     onUpgrade: (migrator, from, to) async {
       if (from < 32) await migrator.createTable(tripRecords);
+      if (from >= 32 && from < 34) {
+        await migrator.addColumn(tripRecords, tripRecords.origin);
+        await migrator.addColumn(tripRecords, tripRecords.driverLabel);
+        await migrator.addColumn(tripRecords, tripRecords.note);
+      }
       if (from == 32) {
         await migrator.addColumn(tripRecords, tripRecords.revision);
         await migrator.addColumn(tripRecords, tripRecords.routeRunId);

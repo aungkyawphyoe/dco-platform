@@ -14275,6 +14275,35 @@ class $TripRecordsTable extends TripRecords
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _originMeta = const VerificationMeta('origin');
+  @override
+  late final GeneratedColumn<String> origin = GeneratedColumn<String>(
+    'origin',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _driverLabelMeta = const VerificationMeta(
+    'driverLabel',
+  );
+  @override
+  late final GeneratedColumn<String> driverLabel = GeneratedColumn<String>(
+    'driver_label',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _noteMeta = const VerificationMeta('note');
+  @override
+  late final GeneratedColumn<String> note = GeneratedColumn<String>(
+    'note',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _destinationMeta = const VerificationMeta(
     'destination',
   );
@@ -14439,6 +14468,9 @@ class $TripRecordsTable extends TripRecords
     id,
     userId,
     vehicleId,
+    origin,
+    driverLabel,
+    note,
     destination,
     purpose,
     billable,
@@ -14486,6 +14518,27 @@ class $TripRecordsTable extends TripRecords
       );
     } else if (isInserting) {
       context.missing(_vehicleIdMeta);
+    }
+    if (data.containsKey('origin')) {
+      context.handle(
+        _originMeta,
+        origin.isAcceptableOrUnknown(data['origin']!, _originMeta),
+      );
+    }
+    if (data.containsKey('driver_label')) {
+      context.handle(
+        _driverLabelMeta,
+        driverLabel.isAcceptableOrUnknown(
+          data['driver_label']!,
+          _driverLabelMeta,
+        ),
+      );
+    }
+    if (data.containsKey('note')) {
+      context.handle(
+        _noteMeta,
+        note.isAcceptableOrUnknown(data['note']!, _noteMeta),
+      );
     }
     if (data.containsKey('destination')) {
       context.handle(
@@ -14625,6 +14678,18 @@ class $TripRecordsTable extends TripRecords
         DriftSqlType.string,
         data['${effectivePrefix}vehicle_id'],
       )!,
+      origin: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}origin'],
+      ),
+      driverLabel: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}driver_label'],
+      ),
+      note: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}note'],
+      ),
       destination: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}destination'],
@@ -14694,6 +14759,9 @@ class TripRecord extends DataClass implements Insertable<TripRecord> {
   final String id;
   final String userId;
   final String vehicleId;
+  final String? origin;
+  final String? driverLabel;
+  final String? note;
   final String destination;
   final String purpose;
   final bool? billable;
@@ -14712,6 +14780,9 @@ class TripRecord extends DataClass implements Insertable<TripRecord> {
     required this.id,
     required this.userId,
     required this.vehicleId,
+    this.origin,
+    this.driverLabel,
+    this.note,
     required this.destination,
     required this.purpose,
     this.billable,
@@ -14733,6 +14804,15 @@ class TripRecord extends DataClass implements Insertable<TripRecord> {
     map['id'] = Variable<String>(id);
     map['user_id'] = Variable<String>(userId);
     map['vehicle_id'] = Variable<String>(vehicleId);
+    if (!nullToAbsent || origin != null) {
+      map['origin'] = Variable<String>(origin);
+    }
+    if (!nullToAbsent || driverLabel != null) {
+      map['driver_label'] = Variable<String>(driverLabel);
+    }
+    if (!nullToAbsent || note != null) {
+      map['note'] = Variable<String>(note);
+    }
     map['destination'] = Variable<String>(destination);
     map['purpose'] = Variable<String>(purpose);
     if (!nullToAbsent || billable != null) {
@@ -14767,6 +14847,13 @@ class TripRecord extends DataClass implements Insertable<TripRecord> {
       id: Value(id),
       userId: Value(userId),
       vehicleId: Value(vehicleId),
+      origin: origin == null && nullToAbsent
+          ? const Value.absent()
+          : Value(origin),
+      driverLabel: driverLabel == null && nullToAbsent
+          ? const Value.absent()
+          : Value(driverLabel),
+      note: note == null && nullToAbsent ? const Value.absent() : Value(note),
       destination: Value(destination),
       purpose: Value(purpose),
       billable: billable == null && nullToAbsent
@@ -14805,6 +14892,9 @@ class TripRecord extends DataClass implements Insertable<TripRecord> {
       id: serializer.fromJson<String>(json['id']),
       userId: serializer.fromJson<String>(json['userId']),
       vehicleId: serializer.fromJson<String>(json['vehicleId']),
+      origin: serializer.fromJson<String?>(json['origin']),
+      driverLabel: serializer.fromJson<String?>(json['driverLabel']),
+      note: serializer.fromJson<String?>(json['note']),
       destination: serializer.fromJson<String>(json['destination']),
       purpose: serializer.fromJson<String>(json['purpose']),
       billable: serializer.fromJson<bool?>(json['billable']),
@@ -14828,6 +14918,9 @@ class TripRecord extends DataClass implements Insertable<TripRecord> {
       'id': serializer.toJson<String>(id),
       'userId': serializer.toJson<String>(userId),
       'vehicleId': serializer.toJson<String>(vehicleId),
+      'origin': serializer.toJson<String?>(origin),
+      'driverLabel': serializer.toJson<String?>(driverLabel),
+      'note': serializer.toJson<String?>(note),
       'destination': serializer.toJson<String>(destination),
       'purpose': serializer.toJson<String>(purpose),
       'billable': serializer.toJson<bool?>(billable),
@@ -14849,6 +14942,9 @@ class TripRecord extends DataClass implements Insertable<TripRecord> {
     String? id,
     String? userId,
     String? vehicleId,
+    Value<String?> origin = const Value.absent(),
+    Value<String?> driverLabel = const Value.absent(),
+    Value<String?> note = const Value.absent(),
     String? destination,
     String? purpose,
     Value<bool?> billable = const Value.absent(),
@@ -14867,6 +14963,9 @@ class TripRecord extends DataClass implements Insertable<TripRecord> {
     id: id ?? this.id,
     userId: userId ?? this.userId,
     vehicleId: vehicleId ?? this.vehicleId,
+    origin: origin.present ? origin.value : this.origin,
+    driverLabel: driverLabel.present ? driverLabel.value : this.driverLabel,
+    note: note.present ? note.value : this.note,
     destination: destination ?? this.destination,
     purpose: purpose ?? this.purpose,
     billable: billable.present ? billable.value : this.billable,
@@ -14889,6 +14988,11 @@ class TripRecord extends DataClass implements Insertable<TripRecord> {
       id: data.id.present ? data.id.value : this.id,
       userId: data.userId.present ? data.userId.value : this.userId,
       vehicleId: data.vehicleId.present ? data.vehicleId.value : this.vehicleId,
+      origin: data.origin.present ? data.origin.value : this.origin,
+      driverLabel: data.driverLabel.present
+          ? data.driverLabel.value
+          : this.driverLabel,
+      note: data.note.present ? data.note.value : this.note,
       destination: data.destination.present
           ? data.destination.value
           : this.destination,
@@ -14928,6 +15032,9 @@ class TripRecord extends DataClass implements Insertable<TripRecord> {
           ..write('id: $id, ')
           ..write('userId: $userId, ')
           ..write('vehicleId: $vehicleId, ')
+          ..write('origin: $origin, ')
+          ..write('driverLabel: $driverLabel, ')
+          ..write('note: $note, ')
           ..write('destination: $destination, ')
           ..write('purpose: $purpose, ')
           ..write('billable: $billable, ')
@@ -14951,6 +15058,9 @@ class TripRecord extends DataClass implements Insertable<TripRecord> {
     id,
     userId,
     vehicleId,
+    origin,
+    driverLabel,
+    note,
     destination,
     purpose,
     billable,
@@ -14973,6 +15083,9 @@ class TripRecord extends DataClass implements Insertable<TripRecord> {
           other.id == this.id &&
           other.userId == this.userId &&
           other.vehicleId == this.vehicleId &&
+          other.origin == this.origin &&
+          other.driverLabel == this.driverLabel &&
+          other.note == this.note &&
           other.destination == this.destination &&
           other.purpose == this.purpose &&
           other.billable == this.billable &&
@@ -14993,6 +15106,9 @@ class TripRecordsCompanion extends UpdateCompanion<TripRecord> {
   final Value<String> id;
   final Value<String> userId;
   final Value<String> vehicleId;
+  final Value<String?> origin;
+  final Value<String?> driverLabel;
+  final Value<String?> note;
   final Value<String> destination;
   final Value<String> purpose;
   final Value<bool?> billable;
@@ -15012,6 +15128,9 @@ class TripRecordsCompanion extends UpdateCompanion<TripRecord> {
     this.id = const Value.absent(),
     this.userId = const Value.absent(),
     this.vehicleId = const Value.absent(),
+    this.origin = const Value.absent(),
+    this.driverLabel = const Value.absent(),
+    this.note = const Value.absent(),
     this.destination = const Value.absent(),
     this.purpose = const Value.absent(),
     this.billable = const Value.absent(),
@@ -15032,6 +15151,9 @@ class TripRecordsCompanion extends UpdateCompanion<TripRecord> {
     required String id,
     required String userId,
     required String vehicleId,
+    this.origin = const Value.absent(),
+    this.driverLabel = const Value.absent(),
+    this.note = const Value.absent(),
     required String destination,
     required String purpose,
     this.billable = const Value.absent(),
@@ -15060,6 +15182,9 @@ class TripRecordsCompanion extends UpdateCompanion<TripRecord> {
     Expression<String>? id,
     Expression<String>? userId,
     Expression<String>? vehicleId,
+    Expression<String>? origin,
+    Expression<String>? driverLabel,
+    Expression<String>? note,
     Expression<String>? destination,
     Expression<String>? purpose,
     Expression<bool>? billable,
@@ -15080,6 +15205,9 @@ class TripRecordsCompanion extends UpdateCompanion<TripRecord> {
       if (id != null) 'id': id,
       if (userId != null) 'user_id': userId,
       if (vehicleId != null) 'vehicle_id': vehicleId,
+      if (origin != null) 'origin': origin,
+      if (driverLabel != null) 'driver_label': driverLabel,
+      if (note != null) 'note': note,
       if (destination != null) 'destination': destination,
       if (purpose != null) 'purpose': purpose,
       if (billable != null) 'billable': billable,
@@ -15102,6 +15230,9 @@ class TripRecordsCompanion extends UpdateCompanion<TripRecord> {
     Value<String>? id,
     Value<String>? userId,
     Value<String>? vehicleId,
+    Value<String?>? origin,
+    Value<String?>? driverLabel,
+    Value<String?>? note,
     Value<String>? destination,
     Value<String>? purpose,
     Value<bool?>? billable,
@@ -15122,6 +15253,9 @@ class TripRecordsCompanion extends UpdateCompanion<TripRecord> {
       id: id ?? this.id,
       userId: userId ?? this.userId,
       vehicleId: vehicleId ?? this.vehicleId,
+      origin: origin ?? this.origin,
+      driverLabel: driverLabel ?? this.driverLabel,
+      note: note ?? this.note,
       destination: destination ?? this.destination,
       purpose: purpose ?? this.purpose,
       billable: billable ?? this.billable,
@@ -15151,6 +15285,15 @@ class TripRecordsCompanion extends UpdateCompanion<TripRecord> {
     }
     if (vehicleId.present) {
       map['vehicle_id'] = Variable<String>(vehicleId.value);
+    }
+    if (origin.present) {
+      map['origin'] = Variable<String>(origin.value);
+    }
+    if (driverLabel.present) {
+      map['driver_label'] = Variable<String>(driverLabel.value);
+    }
+    if (note.present) {
+      map['note'] = Variable<String>(note.value);
     }
     if (destination.present) {
       map['destination'] = Variable<String>(destination.value);
@@ -15206,6 +15349,9 @@ class TripRecordsCompanion extends UpdateCompanion<TripRecord> {
           ..write('id: $id, ')
           ..write('userId: $userId, ')
           ..write('vehicleId: $vehicleId, ')
+          ..write('origin: $origin, ')
+          ..write('driverLabel: $driverLabel, ')
+          ..write('note: $note, ')
           ..write('destination: $destination, ')
           ..write('purpose: $purpose, ')
           ..write('billable: $billable, ')
@@ -23381,6 +23527,9 @@ typedef $$TripRecordsTableCreateCompanionBuilder =
       required String id,
       required String userId,
       required String vehicleId,
+      Value<String?> origin,
+      Value<String?> driverLabel,
+      Value<String?> note,
       required String destination,
       required String purpose,
       Value<bool?> billable,
@@ -23402,6 +23551,9 @@ typedef $$TripRecordsTableUpdateCompanionBuilder =
       Value<String> id,
       Value<String> userId,
       Value<String> vehicleId,
+      Value<String?> origin,
+      Value<String?> driverLabel,
+      Value<String?> note,
       Value<String> destination,
       Value<String> purpose,
       Value<bool?> billable,
@@ -23440,6 +23592,21 @@ class $$TripRecordsTableFilterComposer
 
   ColumnFilters<String> get vehicleId => $composableBuilder(
     column: $table.vehicleId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get origin => $composableBuilder(
+    column: $table.origin,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get driverLabel => $composableBuilder(
+    column: $table.driverLabel,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get note => $composableBuilder(
+    column: $table.note,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -23538,6 +23705,21 @@ class $$TripRecordsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get origin => $composableBuilder(
+    column: $table.origin,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get driverLabel => $composableBuilder(
+    column: $table.driverLabel,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get destination => $composableBuilder(
     column: $table.destination,
     builder: (column) => ColumnOrderings(column),
@@ -23626,6 +23808,17 @@ class $$TripRecordsTableAnnotationComposer
 
   GeneratedColumn<String> get vehicleId =>
       $composableBuilder(column: $table.vehicleId, builder: (column) => column);
+
+  GeneratedColumn<String> get origin =>
+      $composableBuilder(column: $table.origin, builder: (column) => column);
+
+  GeneratedColumn<String> get driverLabel => $composableBuilder(
+    column: $table.driverLabel,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get note =>
+      $composableBuilder(column: $table.note, builder: (column) => column);
 
   GeneratedColumn<String> get destination => $composableBuilder(
     column: $table.destination,
@@ -23720,6 +23913,9 @@ class $$TripRecordsTableTableManager
                 Value<String> id = const Value.absent(),
                 Value<String> userId = const Value.absent(),
                 Value<String> vehicleId = const Value.absent(),
+                Value<String?> origin = const Value.absent(),
+                Value<String?> driverLabel = const Value.absent(),
+                Value<String?> note = const Value.absent(),
                 Value<String> destination = const Value.absent(),
                 Value<String> purpose = const Value.absent(),
                 Value<bool?> billable = const Value.absent(),
@@ -23739,6 +23935,9 @@ class $$TripRecordsTableTableManager
                 id: id,
                 userId: userId,
                 vehicleId: vehicleId,
+                origin: origin,
+                driverLabel: driverLabel,
+                note: note,
                 destination: destination,
                 purpose: purpose,
                 billable: billable,
@@ -23760,6 +23959,9 @@ class $$TripRecordsTableTableManager
                 required String id,
                 required String userId,
                 required String vehicleId,
+                Value<String?> origin = const Value.absent(),
+                Value<String?> driverLabel = const Value.absent(),
+                Value<String?> note = const Value.absent(),
                 required String destination,
                 required String purpose,
                 Value<bool?> billable = const Value.absent(),
@@ -23779,6 +23981,9 @@ class $$TripRecordsTableTableManager
                 id: id,
                 userId: userId,
                 vehicleId: vehicleId,
+                origin: origin,
+                driverLabel: driverLabel,
+                note: note,
                 destination: destination,
                 purpose: purpose,
                 billable: billable,

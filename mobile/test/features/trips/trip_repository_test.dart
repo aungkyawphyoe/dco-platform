@@ -61,6 +61,9 @@ void main() {
       await open('owner').start(
         vehicle: 'vehicle',
         destination: 'Office',
+        origin: 'Home',
+        driverLabel: 'Aye',
+        note: 'Collect parts',
         purpose: 'business',
         billable: null,
         reading: 100,
@@ -86,6 +89,9 @@ void main() {
       final operation = (await db.select(db.outboxEntries).get()).single;
       expect(operation.entityType, 'trip');
       final body = jsonDecode(operation.payload) as Map<String, dynamic>;
+      expect(body, containsPair('origin', 'Home'));
+      expect(body, containsPair('driver_label', 'Aye'));
+      expect(body, containsPair('note', 'Collect parts'));
       expect(body, containsPair('end_odometer', 108));
       expect(body, containsPair('destination', 'Branch office'));
       expect(body, containsPair('ended_at', arrival.toIso8601String()));

@@ -4989,7 +4989,33 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tripAdd => 'Add trip';
 
   @override
+  String tripUseReading(String reading) {
+    return 'Use $reading';
+  }
+
+  @override
+  String get tripOrigin => 'Origin';
+
+  @override
+  String get tripClock => 'Time';
+
+  @override
+  String get tripMoreDetails => 'More details';
+
+  @override
+  String get tripReason => 'Reason';
+
+  @override
+  String get tripEnergyCost => 'Estimated energy cost';
+
+  @override
+  String get tripEstimateUnavailable => 'Unavailable';
+
+  @override
   String get tripDeparture => 'Departure';
+
+  @override
+  String get tripFinishLater => 'Leave blank to finish the trip later.';
 
   @override
   String get tripArrival => 'Arrival';

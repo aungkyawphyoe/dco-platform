@@ -8,6 +8,7 @@ import '../../generated/app_localizations.dart';
 import '../garage/domain/entities/vehicle.dart';
 import '../garage/providers.dart';
 import 'trip_repository.dart';
+import 'trip_cost.dart';
 import 'trip_details.dart';
 import 'trip_gps.dart';
 import '../fleet_routes/route_workspace.dart';
@@ -84,7 +85,9 @@ class TripLogScreen extends ConsumerWidget {
                           Text(strings.tripInProgress),
                           const SizedBox(height: 8),
                           Text(
-                            active.destination,
+                            active.destination.isEmpty
+                                ? active.origin ?? strings.tripInProgress
+                                : active.destination,
                             style: Theme.of(context).textTheme.headlineSmall,
                           ),
                           const SizedBox(height: 4),
@@ -310,7 +313,7 @@ String _purposeLabel(AppLocalizations strings, String purpose) =>
       _ => strings.tripPurposeOther,
     };
 
-class _TripForm extends StatefulWidget {
+class _TripForm extends ConsumerStatefulWidget {
   const _TripForm({
     required this.repository,
     required this.vehicles,
@@ -328,11 +331,14 @@ class _TripForm extends StatefulWidget {
   final RouteRun? route;
 
   @override
-  State<_TripForm> createState() => _TripFormState();
+  ConsumerState<_TripForm> createState() => _TripFormState();
 }
 
-class _TripFormState extends State<_TripForm> {
+class _TripFormState extends ConsumerState<_TripForm> {
   final form = GlobalKey<FormState>();
+  final origin = TextEditingController();
+  final driverLabel = TextEditingController();
+  final note = TextEditingController();
   final destination = TextEditingController();
   final first = TextEditingController();
   final last = TextEditingController();
@@ -345,7 +351,9 @@ class _TripFormState extends State<_TripForm> {
   bool failed = false;
   bool recordGps = false;
 
-  bool completeOnSave = false;
+  final openedAt = DateTime.now();
+  bool get completeOnSave =>
+      widget.ending == null && last.text.trim().isNotEmpty;
 
   bool get completesTrip =>
       completeOnSave || widget.editing != null || widget.ending != null;
@@ -354,6 +362,7 @@ class _TripFormState extends State<_TripForm> {
   @override
   void initState() {
     super.initState();
+    purpose = widget.repository.fleet ? 'other' : 'personal';
     final id =
         widget.editing?.vehicleId ??
         widget.ending?.vehicleId ??
@@ -361,6 +370,13 @@ class _TripFormState extends State<_TripForm> {
     vehicle =
         widget.vehicles.where((item) => item.id == id).firstOrNull ??
         widget.vehicles.first;
+    origin.text = (widget.editing ?? widget.ending)?.origin ?? '';
+    driverLabel.text =
+        (widget.editing ?? widget.ending)?.driverLabel ??
+        ref.read(authUserProvider)?.displayName ??
+        ref.read(authUserProvider)?.username ??
+        '';
+    note.text = (widget.editing ?? widget.ending)?.note ?? '';
     if (widget.editing case final edit?) {
       destination.text = edit.destination;
       purpose = edit.purpose;
@@ -390,6 +406,9 @@ class _TripFormState extends State<_TripForm> {
 
   @override
   void dispose() {
+    origin.dispose();
+    driverLabel.dispose();
+    note.dispose();
     destination.dispose();
     first.dispose();
     last.dispose();
@@ -403,20 +422,24 @@ class _TripFormState extends State<_TripForm> {
     return value != null && value <= 60000000000 ? value : null;
   }
 
-  Future<void> _chooseDate(bool start) async {
+  Future<void> _chooseDate(bool start, bool chooseTime) async {
     final now = DateTime.now();
     final initial = (start ? startedAt : endedAt) ?? now;
-    final day = await showDatePicker(
-      context: context,
-      initialDate: initial,
-      firstDate: DateTime(1900),
-      lastDate: now,
-    );
+    final day = chooseTime
+        ? initial
+        : await showDatePicker(
+            context: context,
+            initialDate: initial,
+            firstDate: DateTime(1900),
+            lastDate: now,
+          );
     if (day == null || !mounted) return;
-    final time = await showTimePicker(
-      context: context,
-      initialTime: TimeOfDay.fromDateTime(initial),
-    );
+    final time = !chooseTime
+        ? TimeOfDay.fromDateTime(initial)
+        : await showTimePicker(
+            context: context,
+            initialTime: TimeOfDay.fromDateTime(initial),
+          );
     if (time == null || !mounted) return;
     final chosen = DateTime(
       day.year,
@@ -445,13 +468,11 @@ class _TripFormState extends State<_TripForm> {
   Future<void> _save() async {
     if (!form.currentState!.validate() || saving) return;
     final now = DateTime.now();
-    final startTime = widget.ending?.startedAt ?? startedAt;
+    final startTime = widget.ending?.startedAt ?? startedAt ?? openedAt;
     final endTime = endedAt ?? now;
-    if ((startTime != null && startTime.isAfter(now)) ||
+    if (startTime.isAfter(now) ||
         (completesTrip &&
-            (startTime == null ||
-                !endTime.isAfter(startTime) ||
-                endTime.isAfter(now)))) {
+            (!endTime.isAfter(startTime) || endTime.isAfter(now)))) {
       setState(() => failed = true);
       return;
     }
@@ -465,25 +486,32 @@ class _TripFormState extends State<_TripForm> {
           trip,
           _reading(last)!,
           endedAt: endTime,
+          note: note.text.trim(),
           destination: destination.text.trim(),
         );
       } else if (widget.editing case final trip?) {
         await widget.repository.amend(trip, {
+          'origin': origin.text.trim(),
+          'driver_label': driverLabel.text.trim(),
+          'note': note.text.trim(),
           'destination': destination.text.trim(),
           'purpose': purpose!,
           'billable': billable,
           'start_odometer': _reading(first)!,
           'end_odometer': _reading(last)!,
-          'started_at': startTime!.toUtc().toIso8601String(),
+          'started_at': startTime.toUtc().toIso8601String(),
           'ended_at': endTime.toUtc().toIso8601String(),
         });
       } else if (completeOnSave) {
         await widget.repository.logPast(
+          origin: origin.text.trim(),
+          driverLabel: driverLabel.text.trim(),
+          note: note.text.trim(),
           vehicle: vehicle.id,
           destination: destination.text.trim(),
           purpose: purpose!,
           billable: billable,
-          startedAt: startTime!,
+          startedAt: startTime,
           endedAt: endTime,
           startReading: _reading(first)!,
           endReading: _reading(last)!,
@@ -491,6 +519,9 @@ class _TripFormState extends State<_TripForm> {
       } else {
         final strings = AppLocalizations.of(context)!;
         final id = await widget.repository.start(
+          origin: origin.text.trim(),
+          driverLabel: driverLabel.text.trim(),
+          note: note.text.trim(),
           vehicle: vehicle.id,
           destination: destination.text.trim(),
           purpose: purpose!,
@@ -572,13 +603,18 @@ class _TripFormState extends State<_TripForm> {
         labelText: label,
         suffixText:
             ending?.odometerUnit ?? widget.editing?.odometerUnit ?? 'km',
-        helperText: !finalReading && startedAt == null
+        helperText: finalReading && widget.editing == null && ending == null
+            ? strings.tripFinishLater
+            : !finalReading && startedAt == null
             ? strings.tripOdometerHint
             : null,
       ),
       keyboardType: const TextInputType.numberWithOptions(decimal: true),
       onChanged: (_) => setState(() {}),
       validator: (_) {
+        if (finalReading && !completesTrip && controller.text.trim().isEmpty) {
+          return null;
+        }
         final reading = _reading(controller);
         if (reading == null) return strings.tripReadingInvalid;
         final start = ending?.startOdometer ?? _reading(first);
@@ -588,6 +624,32 @@ class _TripFormState extends State<_TripForm> {
         return null;
       },
     );
+
+    Widget stamp(bool start) {
+      final value = start ? startedAt ?? openedAt : endedAt ?? DateTime.now();
+      final disabled = saving || (start && widget.route != null);
+      return Row(
+        children: [
+          Expanded(
+            child: OutlinedButton(
+              onPressed: disabled ? null : () => _chooseDate(start, false),
+              child: Text(
+                '${strings.planItemFormDate} · ${format.formatShortDate(value)}',
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: OutlinedButton(
+              onPressed: disabled ? null : () => _chooseDate(start, true),
+              child: Text(
+                '${strings.tripClock} · ${format.formatTimeOfDay(TimeOfDay.fromDateTime(value))}',
+              ),
+            ),
+          ),
+        ],
+      );
+    }
 
     final startReading = ending?.startOdometer ?? _reading(first);
     final endReading = _reading(last);
@@ -641,31 +703,55 @@ class _TripFormState extends State<_TripForm> {
                         },
                       ),
                     const SizedBox(height: 16),
+                    if (canRecordGps && TripGpsRecorder.supported)
+                      SwitchListTile.adaptive(
+                        contentPadding: EdgeInsets.zero,
+                        value: recordGps,
+                        title: Text(strings.tripGpsRecord),
+                        subtitle: Text(strings.tripGpsConsent),
+                        onChanged: saving
+                            ? null
+                            : (value) => setState(() => recordGps = value),
+                      ),
                     Text(
                       strings.tripDeparture,
                       style: Theme.of(context).textTheme.titleMedium,
                     ),
                     if (ending == null) ...[
-                      OutlinedButton(
-                        onPressed: saving || widget.route != null
-                            ? null
-                            : () => _chooseDate(true),
-                        child: Text(
-                          when(
-                            startedAt ?? DateTime.now(),
-                            strings.tripStartTime,
-                          ),
+                      TextFormField(
+                        controller: origin,
+                        maxLength: 200,
+                        decoration: InputDecoration(
+                          labelText: strings.tripOrigin,
                         ),
                       ),
+                      stamp(true),
+                      if (widget.editing == null)
+                        Align(
+                          alignment: AlignmentDirectional.centerEnd,
+                          child: TextButton(
+                            onPressed: saving ? null : () => setState(_prefill),
+                            child: Text(
+                              strings.tripUseReading(
+                                '${MileageUnit.km.toDisplay(vehicle.mileage).toStringAsFixed(1)} km',
+                              ),
+                            ),
+                          ),
+                        ),
                       readingField(
                         first,
                         strings.tripStartReading,
                         finalReading: false,
                       ),
-                    ] else
+                    ] else ...[
+                      Text(origin.text),
                       Text(
                         when(ending.startedAt.toLocal(), strings.tripStartTime),
                       ),
+                      Text(
+                        '${strings.tripStartReading}: ${ending.startOdometer} ${ending.odometerUnit}',
+                      ),
+                    ],
                     const SizedBox(height: 24),
                     Text(
                       strings.tripArrival,
@@ -678,106 +764,100 @@ class _TripFormState extends State<_TripForm> {
                         labelText: strings.tripDestination,
                       ),
                       validator: (value) =>
-                          value == null || value.trim().isEmpty
+                          completesTrip &&
+                              (value == null || value.trim().isEmpty)
                           ? strings.tripRequired
                           : null,
                     ),
-                    if (widget.editing == null &&
-                        ending == null &&
-                        widget.route == null)
-                      SwitchListTile.adaptive(
-                        contentPadding: EdgeInsets.zero,
-                        title: Text(strings.tripAlreadyCompleted),
-                        value: completeOnSave,
-                        onChanged: saving
-                            ? null
-                            : (value) => setState(() {
-                                completeOnSave = value;
-                                if (value) recordGps = false;
-                              }),
-                      ),
-                    if (completesTrip) ...[
-                      OutlinedButton(
-                        onPressed: saving ? null : () => _chooseDate(false),
-                        child: Text(
-                          when(endedAt ?? DateTime.now(), strings.tripEndTime),
-                        ),
-                      ),
+                    if (widget.route == null || completesTrip) ...[
+                      stamp(false),
                       readingField(
                         last,
                         strings.tripEndReading,
                         finalReading: true,
                       ),
-                      if (startReading != null &&
-                          endReading != null &&
-                          endReading >= startReading)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 12),
-                          child: Text(
-                            strings.tripOdometerDistance(
-                              '${(endReading - startReading).toStringAsFixed(1)} $unit',
-                            ),
-                            style: Theme.of(context).textTheme.titleMedium,
+                    ],
+                    TripCost(
+                      vehicle: vehicle,
+                      end: endedAt ?? DateTime.now(),
+                      distance:
+                          startReading != null &&
+                              endReading != null &&
+                              endReading >= startReading
+                          ? endReading - startReading
+                          : null,
+                      unit: unit,
+                    ),
+                    ExpansionTile(
+                      title: Text(strings.tripMoreDetails),
+                      maintainState: true,
+                      children: [
+                        TextFormField(
+                          controller: driverLabel,
+                          maxLength: 120,
+                          readOnly: widget.repository.fleet || ending != null,
+                          decoration: InputDecoration(
+                            labelText: strings.fleetRoleOrgDriver,
                           ),
                         ),
-                    ],
-                    if (ending == null) ...[
-                      const SizedBox(height: 24),
-                      DropdownButtonFormField<String>(
-                        initialValue: purpose,
-                        decoration: InputDecoration(
-                          labelText: strings.tripPurpose,
-                        ),
-                        items: [
-                          for (final code in purposes)
-                            DropdownMenuItem(
-                              value: code,
-                              child: Text(_purposeLabel(strings, code)),
+                        if (ending != null)
+                          Text(_purposeLabel(strings, ending.purpose)),
+                        if (ending == null) ...[
+                          DropdownButtonFormField<String>(
+                            initialValue: purpose,
+                            decoration: InputDecoration(
+                              labelText: strings.tripReason,
+                            ),
+                            items: [
+                              for (final code in purposes)
+                                DropdownMenuItem(
+                                  value: code,
+                                  child: Text(_purposeLabel(strings, code)),
+                                ),
+                            ],
+                            onChanged: (value) => purpose = value,
+                            validator: (value) =>
+                                value == null ? strings.tripRequired : null,
+                          ),
+                          if (widget.repository.fleet)
+                            DropdownButtonFormField<String>(
+                              initialValue: billable == null
+                                  ? 'unset'
+                                  : billable!
+                                  ? 'yes'
+                                  : 'no',
+                              decoration: InputDecoration(
+                                labelText: strings.tripBillable,
+                              ),
+                              items: [
+                                DropdownMenuItem(
+                                  value: 'unset',
+                                  child: Text(strings.tripBillableUnset),
+                                ),
+                                DropdownMenuItem(
+                                  value: 'yes',
+                                  child: Text(strings.tripBillableYes),
+                                ),
+                                DropdownMenuItem(
+                                  value: 'no',
+                                  child: Text(strings.tripBillableNo),
+                                ),
+                              ],
+                              onChanged: (value) => billable = value == 'unset'
+                                  ? null
+                                  : value == 'yes',
                             ),
                         ],
-                        onChanged: (value) => purpose = value,
-                        validator: (value) =>
-                            value == null ? strings.tripRequired : null,
-                      ),
-                      if (widget.repository.fleet)
-                        DropdownButtonFormField<String>(
-                          initialValue: billable == null
-                              ? 'unset'
-                              : billable!
-                              ? 'yes'
-                              : 'no',
+                        TextFormField(
+                          controller: note,
+                          maxLength: 1000,
+                          maxLines: 3,
                           decoration: InputDecoration(
-                            labelText: strings.tripBillable,
+                            labelText: strings.planItemFormNotes,
                           ),
-                          items: [
-                            DropdownMenuItem(
-                              value: 'unset',
-                              child: Text(strings.tripBillableUnset),
-                            ),
-                            DropdownMenuItem(
-                              value: 'yes',
-                              child: Text(strings.tripBillableYes),
-                            ),
-                            DropdownMenuItem(
-                              value: 'no',
-                              child: Text(strings.tripBillableNo),
-                            ),
-                          ],
-                          onChanged: (value) => billable = value == 'unset'
-                              ? null
-                              : value == 'yes',
                         ),
-                    ],
-                    if (canRecordGps && TripGpsRecorder.supported)
-                      SwitchListTile.adaptive(
-                        contentPadding: EdgeInsets.zero,
-                        value: recordGps,
-                        title: Text(strings.tripGpsRecord),
-                        subtitle: Text(strings.tripGpsConsent),
-                        onChanged: saving
-                            ? null
-                            : (value) => setState(() => recordGps = value),
-                      ),
+                      ],
+                    ),
                     if (failed)
                       Padding(
                         padding: const EdgeInsets.only(top: 12),

@@ -9210,11 +9210,59 @@ abstract class AppLocalizations {
   /// **'Add trip'**
   String get tripAdd;
 
+  /// No description provided for @tripUseReading.
+  ///
+  /// In en, this message translates to:
+  /// **'Use {reading}'**
+  String tripUseReading(String reading);
+
+  /// No description provided for @tripOrigin.
+  ///
+  /// In en, this message translates to:
+  /// **'Origin'**
+  String get tripOrigin;
+
+  /// No description provided for @tripClock.
+  ///
+  /// In en, this message translates to:
+  /// **'Time'**
+  String get tripClock;
+
+  /// No description provided for @tripMoreDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'More details'**
+  String get tripMoreDetails;
+
+  /// No description provided for @tripReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason'**
+  String get tripReason;
+
+  /// No description provided for @tripEnergyCost.
+  ///
+  /// In en, this message translates to:
+  /// **'Estimated energy cost'**
+  String get tripEnergyCost;
+
+  /// No description provided for @tripEstimateUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Unavailable'**
+  String get tripEstimateUnavailable;
+
   /// No description provided for @tripDeparture.
   ///
   /// In en, this message translates to:
   /// **'Departure'**
   String get tripDeparture;
+
+  /// No description provided for @tripFinishLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave blank to finish the trip later.'**
+  String get tripFinishLater;
 
   /// No description provided for @tripArrival.
   ///
