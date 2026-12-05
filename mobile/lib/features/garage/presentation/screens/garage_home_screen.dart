@@ -76,7 +76,12 @@ class GarageHomeScreen extends ConsumerWidget {
           }
           final ordered = _activeFirst(items, active?.id);
           return ListView(
-            padding: const EdgeInsets.all(DcoLayout.screenPadding),
+            padding: EdgeInsets.fromLTRB(
+              DcoLayout.screenPadding,
+              DcoLayout.screenPadding,
+              DcoLayout.screenPadding,
+              personal ? DcoLayout.bottomBarInset : DcoLayout.screenPadding,
+            ),
             children: [
               for (final vehicle in ordered)
                 Padding(

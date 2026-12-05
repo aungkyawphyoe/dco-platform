@@ -26,4 +26,7 @@ abstract final class DcoLayout {
 
   /// Minimum tap target.
   static const double minTapTarget = 48;
+
+  /// Clearance for a pinned bottom bar on a full-screen route.
+  static const double bottomBarInset = 96;
 }

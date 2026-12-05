@@ -9,6 +9,7 @@ import 'package:dco_mobile/core/providers.dart';
 import 'package:dco_mobile/core/router/app_router.dart';
 import 'package:dco_mobile/core/router/app_shell.dart';
 import 'package:dco_mobile/core/theme/dco_theme.dart';
+import 'package:dco_mobile/core/widgets/custom_floating_nav_bar.dart';
 import 'package:dco_mobile/core/router/routes.dart';
 import 'package:dco_mobile/core/storage/memory_token_store.dart';
 import 'package:dco_mobile/features/auth/presentation/screens/login_screen.dart';
@@ -117,9 +118,7 @@ void main() {
     },
   );
 
-  testWidgets('bottom navigation shows every destination and switches tabs', (
-    tester,
-  ) async {
+  testWidgets('floating navigation switches tabs', (tester) async {
     final router = GoRouter(
       initialLocation: '/garage',
       routes: [
@@ -161,26 +160,26 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    final navigation = find.byType(NavigationBar);
-    final tabs = find.descendant(
-      of: navigation,
-      matching: find.byType(NavigationDestination),
+    final navigation = find.byType(CustomFloatingNavBar);
+    expect(tester.widget<CustomFloatingNavBar>(navigation).items, hasLength(4));
+    expect(tester.widget<CustomFloatingNavBar>(navigation).currentIndex, 0);
+
+    await tester.tap(
+      find.descendant(
+        of: navigation,
+        matching: find.byIcon(Icons.build_outlined),
+      ),
     );
-    expect(tabs, findsNWidgets(4));
-    expect(tester.widget<NavigationBar>(navigation).selectedIndex, 0);
-    final destinations = tester
-        .widgetList<NavigationDestination>(tabs)
-        .toList();
-    for (final tab in destinations) {
-      expect(
-        find.descendant(of: navigation, matching: find.text(tab.label)),
-        findsOneWidget,
-      );
-    }
-    await tester.tap(tabs.at(1));
     await tester.pumpAndSettle();
-    expect(tester.widget<NavigationBar>(navigation).selectedIndex, 1);
-    await tester.tap(tabs.first);
+    expect(tester.widget<CustomFloatingNavBar>(navigation).currentIndex, 1);
+    expect(find.text('Page /maintenance'), findsOneWidget);
+
+    await tester.tap(
+      find.descendant(
+        of: navigation,
+        matching: find.byIcon(Icons.directions_car_outlined),
+      ),
+    );
     await tester.pumpAndSettle();
     expect(find.text('Page /garage'), findsOneWidget);
     expect(tester.takeException(), isNull);

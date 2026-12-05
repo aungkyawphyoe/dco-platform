@@ -196,27 +196,21 @@ ThemeData buildDcoTheme(Brightness brightness) {
     navigationBarTheme: NavigationBarThemeData(
       backgroundColor: tokens.background.nav,
       elevation: 0,
-      height: 64,
-      indicatorColor: scheme.secondaryContainer,
-      indicatorShape: const StadiumBorder(),
+      height: 72,
+      indicatorColor: Colors.transparent,
       iconTheme: WidgetStateProperty.resolveWith((states) {
         final selected = states.contains(WidgetState.selected);
         return IconThemeData(
-          color: selected
-              ? scheme.onSecondaryContainer
-              : scheme.onSurfaceVariant,
+          color: selected ? tokens.icon.active : tokens.icon.inactive,
           size: 24,
         );
       }),
       labelTextStyle: WidgetStateProperty.resolveWith((states) {
         final selected = states.contains(WidgetState.selected);
-        return plexBody.copyWith(
+        return GoogleFonts.ibmPlexSans(
           fontWeight: FontWeight.w500,
           fontSize: 12,
-          height: 16 / 12,
-          color: selected
-              ? scheme.onSecondaryContainer
-              : scheme.onSurfaceVariant,
+          color: selected ? tokens.icon.active : tokens.icon.inactive,
         );
       }),
     ),

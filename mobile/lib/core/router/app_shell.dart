@@ -5,9 +5,12 @@ import 'package:go_router/go_router.dart';
 import '../../features/onboarding/presentation/widgets/tour_overlay.dart';
 import '../../generated/app_localizations.dart';
 import '../onboarding/tour_targets.dart';
+import '../widgets/custom_floating_nav_bar.dart';
 import 'app_drawer.dart';
 
-/// Four shared destinations for Personal and Driver mode.
+/// Bottom shell. Four tabs in both modes — Driver mode is personal-mode
+/// parity (Confirmed Access Decisions 15–24): Garage / Maintenance / Expenses
+/// / More, with driver repositories mapping to org endpoints.
 class AppShell extends ConsumerStatefulWidget {
   const AppShell({super.key, required this.navigationShell});
 
@@ -27,55 +30,46 @@ class _AppShellState extends ConsumerState<AppShell> {
       drawer: const AppDrawer(),
       body: Stack(
         children: [
-          Column(
-            children: [
-              Expanded(
-                child: MediaQuery.removePadding(
-                  context: context,
-                  removeBottom: true,
-                  child: widget.navigationShell,
-                ),
-              ),
-              NavigationBar(
-                selectedIndex: currentBranch,
-                destinations: [
-                  NavigationDestination(
+          Positioned.fill(child: widget.navigationShell),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: Align(
+              alignment: Alignment.bottomCenter,
+              child: CustomFloatingNavBar(
+                currentIndex: currentBranch,
+                items: [
+                  CustomNavItem(
                     label: s.navGarage,
-                    icon: const Icon(Icons.directions_car_outlined),
-                    selectedIcon: const Icon(Icons.directions_car),
+                    icon: Icons.directions_car_outlined,
+                    activeIcon: Icons.directions_car,
                   ),
-                  TourAnchor(
-                    target: TourTarget.maintenance,
-                    child: NavigationDestination(
-                      label: s.navMaintenance,
-                      icon: const Icon(Icons.build_outlined),
-                      selectedIcon: const Icon(Icons.build),
-                    ),
+                  CustomNavItem(
+                    label: s.navMaintenance,
+                    icon: Icons.build_outlined,
+                    activeIcon: Icons.build,
+                    tourTarget: TourTarget.maintenance,
                   ),
-                  TourAnchor(
-                    target: TourTarget.expenses,
-                    child: NavigationDestination(
-                      label: s.navExpenses,
-                      icon: const Icon(Icons.payments_outlined),
-                      selectedIcon: const Icon(Icons.payments),
-                    ),
+                  CustomNavItem(
+                    label: s.navExpenses,
+                    icon: Icons.payments_outlined,
+                    activeIcon: Icons.payments,
+                    tourTarget: TourTarget.expenses,
                   ),
-                  TourAnchor(
-                    target: TourTarget.settings,
-                    child: NavigationDestination(
-                      label: s.navMore,
-                      icon: const Icon(Icons.more_horiz),
-                    ),
+                  CustomNavItem(
+                    label: s.navMore,
+                    icon: Icons.more_horiz,
+                    activeIcon: Icons.more_horiz,
+                    tourTarget: TourTarget.settings,
                   ),
                 ],
-                onDestinationSelected: (index) {
+                onTap: (index) {
                   widget.navigationShell.goBranch(
                     index,
                     initialLocation: index == currentBranch,
                   );
                 },
               ),
-            ],
+            ),
           ),
           Positioned.fill(child: TourOverlay(currentBranch: currentBranch)),
         ],

@@ -38,7 +38,7 @@ Mobile buttons use the kit's small round shape and at least a 48 dp touch target
 
 - Use `DcoFilterChip` to filter lists and `ChoiceChip` for a single selection among chips. Selected filters show a checkmark. The shared theme gives all chips an 8 dp corner radius.
 - Use `AlertDialog`, `showDatePicker`, and `showTimePicker` for decisions and date or time entry. The app theme supplies the surface and 28 dp shape. Use the native picker behavior and locale formatting.
-- Use the Material 3 bottom navigation bar in the shared app shell. Keep labels visible for all four destinations and place the selection indicator behind the active icon.
+- Use AutoX’s `CustomFloatingNavBar` for the shared app shell. The floating shape and expanding label are intentional parts of the mobile design.
 
 See the [Material 3 Design Kit component index](https://www.figma.com/design/YMO5YwvU8O9J65pCDgVxYP/Material-3-Design-Kit--Community-?node-id=55879-3580).
 
