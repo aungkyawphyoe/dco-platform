@@ -85,7 +85,7 @@ Use a service record when work has already taken place. It gives the fleet a dat
 | Upcoming work | Open **Maintenance Plan** for the selected vehicle. Use its due information to coordinate servicing with your supervisor. Your organization manages the plan. |
 | A receipt or vehicle paper | Open **Documents** and select the named document to view its file. Connect to the internet if the file is stored in the cloud. |
 | A replacement part number | Open **Parts** and look for the component name. Check its brand and part number before using it in a service record. |
-| A summary of costs | Open **Refuel Stats**, **Maintenance Stats**, or **Expense Stats** in the app menu. Check the selected vehicle and time period before comparing totals. |
+| A summary of costs | Open **Stats Report** in the app menu and scroll the tabs to choose a report. Check the selected vehicle and time period before comparing totals. |
 | A private reminder | Tap **Notes**. Notes stay on your phone. To tell the repair team about a fault, submit an issue report. |
 
 ## Check whether a saved entry reached the fleet

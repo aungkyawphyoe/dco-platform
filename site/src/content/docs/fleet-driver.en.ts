@@ -171,7 +171,7 @@ export default [
           ],
           [
             "A summary of costs",
-            "Open Refuel Stats, Maintenance Stats, or Expense Stats in the app menu. Check the selected vehicle and time period before comparing totals."
+            "Open Stats Report in the app menu and scroll the tabs to choose a report. Check the selected vehicle and time period before comparing totals."
           ],
           [
             "A private reminder",

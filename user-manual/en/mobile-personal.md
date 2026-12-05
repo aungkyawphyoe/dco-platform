@@ -104,7 +104,7 @@ Use **Documents** for paperwork you may need to show someone, such as an insuran
 
 ## Understand your running costs
 
-1. Select the vehicle and open the app menu. Choose the view that matches your question.
+1. Select the vehicle and open **Stats Report** from the app menu. Scroll the tabs to choose a report.
 
    | Your question | Where to look |
    | --- | --- |

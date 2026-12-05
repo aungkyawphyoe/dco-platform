@@ -184,7 +184,7 @@ export default [
       {
         "kind": "steps",
         "items": [
-          "Select the vehicle and open the app menu. Choose the view that matches your question."
+          "Select the vehicle and open Stats Report from the app menu. Scroll the tabs to choose a report."
         ]
       },
       {
