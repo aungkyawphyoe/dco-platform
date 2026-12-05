@@ -9,7 +9,7 @@ ThemeData buildDcoTheme(Brightness brightness) {
   final tokens = brightness == Brightness.dark
       ? DcoTokens.asciiGarageDark
       : DcoTokens.asciiGarageLight;
-  final scheme = brightness == Brightness.dark
+  final baseScheme = brightness == Brightness.dark
       ? ColorScheme.dark(
           primary: tokens.text.accent,
           onPrimary: tokens.text.onAccent,
@@ -35,6 +35,20 @@ ThemeData buildDcoTheme(Brightness brightness) {
           outlineVariant: tokens.border.divider,
         );
 
+  final scheme = baseScheme.copyWith(
+    onSurfaceVariant: tokens.text.secondary,
+    surfaceContainer: tokens.background.secondary,
+    surfaceContainerHigh: tokens.background.card,
+    surfaceContainerHighest: tokens.background.input,
+    primaryContainer: tokens.background.navActive,
+    onPrimaryContainer: tokens.text.accent,
+    secondaryContainer: tokens.background.navActive,
+    onSecondaryContainer: tokens.text.accent,
+    tertiaryContainer: tokens.background.navActive,
+    onTertiaryContainer: tokens.text.accent,
+    scrim: tokens.background.overlay.withValues(alpha: 1),
+  );
+
   final barlowTitle = GoogleFonts.barlow(
     fontWeight: FontWeight.w600,
     color: tokens.text.primary,
@@ -50,6 +64,10 @@ ThemeData buildDcoTheme(Brightness brightness) {
         borderSide: BorderSide(color: color, width: width),
       );
 
+  final dialogShape = RoundedRectangleBorder(
+    borderRadius: BorderRadius.circular(28),
+  );
+
   return ThemeData(
     useMaterial3: true,
     brightness: brightness,
@@ -60,12 +78,67 @@ ThemeData buildDcoTheme(Brightness brightness) {
     dividerColor: tokens.border.divider,
     extensions: [tokens],
     filledButtonTheme: FilledButtonThemeData(
-      style: FilledButton.styleFrom(
-        backgroundColor: tokens.button.primary.background,
-        foregroundColor: tokens.button.primary.text,
-        disabledBackgroundColor: tokens.button.primary.backgroundDisabled,
-        disabledForegroundColor: tokens.button.primary.textDisabled,
+      style: buildDcoButtonStyle(tokens.button.primary),
+    ),
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: buildDcoButtonStyle(tokens.button.secondary),
+    ),
+    textButtonTheme: TextButtonThemeData(
+      style: buildDcoButtonStyle(tokens.button.tertiary, horizontalPadding: 12),
+    ),
+    chipTheme: ChipThemeData(
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(tokens.radius.md),
       ),
+      color: WidgetStateProperty.resolveWith((states) {
+        if (states.contains(WidgetState.disabled)) return Colors.transparent;
+        return states.contains(WidgetState.selected)
+            ? scheme.secondaryContainer
+            : Colors.transparent;
+      }),
+      side: WidgetStateBorderSide.resolveWith((states) {
+        if (states.contains(WidgetState.selected)) return BorderSide.none;
+        return BorderSide(
+          color: states.contains(WidgetState.disabled)
+              ? tokens.border.divider
+              : tokens.border.defaultColor,
+        );
+      }),
+      checkmarkColor: scheme.onSecondaryContainer,
+      showCheckmark: true,
+      elevation: 0,
+      surfaceTintColor: Colors.transparent,
+    ),
+    dialogTheme: DialogThemeData(
+      backgroundColor: scheme.surfaceContainerHigh,
+      barrierColor: tokens.background.overlay,
+      surfaceTintColor: Colors.transparent,
+      shape: dialogShape,
+      constraints: const BoxConstraints(minWidth: 280, maxWidth: 560),
+      titleTextStyle: barlowTitle.copyWith(fontSize: 24, height: 32 / 24),
+      contentTextStyle: plexBody.copyWith(
+        color: tokens.text.secondary,
+        fontSize: 14,
+        height: 20 / 14,
+      ),
+    ),
+    datePickerTheme: DatePickerThemeData(
+      backgroundColor: scheme.surfaceContainerHigh,
+      surfaceTintColor: Colors.transparent,
+      shape: dialogShape,
+      dividerColor: tokens.border.divider,
+    ),
+    timePickerTheme: TimePickerThemeData(
+      backgroundColor: scheme.surfaceContainerHigh,
+      shape: dialogShape,
+      dialBackgroundColor: tokens.background.secondary,
+      dialHandColor: scheme.primary,
+      hourMinuteColor: WidgetStateColor.resolveWith(
+        (states) => states.contains(WidgetState.selected)
+            ? scheme.primaryContainer
+            : scheme.surfaceContainerHighest,
+      ),
+      dayPeriodBorderSide: BorderSide(color: tokens.border.defaultColor),
     ),
     cardTheme: CardThemeData(
       color: tokens.background.card,
@@ -123,21 +196,27 @@ ThemeData buildDcoTheme(Brightness brightness) {
     navigationBarTheme: NavigationBarThemeData(
       backgroundColor: tokens.background.nav,
       elevation: 0,
-      height: 72,
-      indicatorColor: Colors.transparent,
+      height: 64,
+      indicatorColor: scheme.secondaryContainer,
+      indicatorShape: const StadiumBorder(),
       iconTheme: WidgetStateProperty.resolveWith((states) {
         final selected = states.contains(WidgetState.selected);
         return IconThemeData(
-          color: selected ? tokens.icon.active : tokens.icon.inactive,
+          color: selected
+              ? scheme.onSecondaryContainer
+              : scheme.onSurfaceVariant,
           size: 24,
         );
       }),
       labelTextStyle: WidgetStateProperty.resolveWith((states) {
         final selected = states.contains(WidgetState.selected);
-        return GoogleFonts.ibmPlexSans(
+        return plexBody.copyWith(
           fontWeight: FontWeight.w500,
           fontSize: 12,
-          color: selected ? tokens.icon.active : tokens.icon.inactive,
+          height: 16 / 12,
+          color: selected
+              ? scheme.onSecondaryContainer
+              : scheme.onSurfaceVariant,
         );
       }),
     ),
@@ -194,5 +273,46 @@ ThemeData buildDcoTheme(Brightness brightness) {
         borderRadius: BorderRadius.circular(tokens.radius.lg),
       ),
     ),
+  );
+}
+
+/// Maps AutoX button colors to Material 3 interactive states.
+ButtonStyle buildDcoButtonStyle(
+  DcoButtonColors colors, {
+  double horizontalPadding = 16,
+}) {
+  return ButtonStyle(
+    minimumSize: const WidgetStatePropertyAll(Size(48, 40)),
+    tapTargetSize: MaterialTapTargetSize.padded,
+    visualDensity: VisualDensity.standard,
+    padding: WidgetStatePropertyAll(
+      EdgeInsets.symmetric(horizontal: horizontalPadding, vertical: 10),
+    ),
+    shape: const WidgetStatePropertyAll(StadiumBorder()),
+    foregroundColor: WidgetStateProperty.resolveWith(
+      (states) => states.contains(WidgetState.disabled)
+          ? colors.textDisabled
+          : colors.text,
+    ),
+    backgroundColor: WidgetStateProperty.resolveWith((states) {
+      if (states.contains(WidgetState.disabled)) {
+        return colors.backgroundDisabled;
+      }
+      if (states.contains(WidgetState.pressed)) return colors.backgroundPressed;
+      if (states.contains(WidgetState.hovered)) return colors.backgroundHover;
+      return colors.background;
+    }),
+    side: WidgetStateProperty.resolveWith((states) {
+      if (states.contains(WidgetState.focused)) {
+        final focusColor = colors.border.a > 0 ? colors.border : colors.text;
+        return BorderSide(color: focusColor, width: 2);
+      }
+      if (colors.border.a == 0) return BorderSide.none;
+      return BorderSide(
+        color: states.contains(WidgetState.disabled)
+            ? colors.textDisabled
+            : colors.border,
+      );
+    }),
   );
 }

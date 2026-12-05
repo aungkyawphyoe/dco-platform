@@ -32,6 +32,16 @@ This applies to future mobile feature implementations and to cards being redesig
 Hover / pressed / disabled for primary, secondary, tertiary.  
 **Destructive** is outline rust (`#E07A6C`), not a red fill — keeps the garage quiet.
 
+Mobile buttons use the kit's small round shape and at least a 48 dp touch target. Use `DcoButton` for actions that need a loading state. The Flutter button themes apply the same design to native filled, outlined, and text actions.
+
+### Mobile chips, dialogs, and navigation
+
+- Use `DcoFilterChip` to filter lists and `ChoiceChip` for a single selection among chips. Selected filters show a checkmark. The shared theme gives all chips an 8 dp corner radius.
+- Use `AlertDialog`, `showDatePicker`, and `showTimePicker` for decisions and date or time entry. The app theme supplies the surface and 28 dp shape. Use the native picker behavior and locale formatting.
+- Use the Material 3 bottom navigation bar in the shared app shell. Keep labels visible for all four destinations and place the selection indicator behind the active icon.
+
+See the [Material 3 Design Kit component index](https://www.figma.com/design/YMO5YwvU8O9J65pCDgVxYP/Material-3-Design-Kit--Community-?node-id=55879-3580).
+
 ### Status and product feedback
 
 | Token | Hex | Use |

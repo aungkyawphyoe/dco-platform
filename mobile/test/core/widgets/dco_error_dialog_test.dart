@@ -4,7 +4,67 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  testWidgets('error dialog shows title and message, pops on action', (tester) async {
+  testWidgets('date and time dialogs keep their selection behavior', (
+    tester,
+  ) async {
+    final initialDate = DateTime(2026, 12, 5);
+    const initialTime = TimeOfDay(hour: 11, minute: 45);
+    DateTime? date;
+    TimeOfDay? time;
+    final theme = buildDcoTheme(Brightness.light);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: theme,
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => Column(
+              children: [
+                OutlinedButton(
+                  onPressed: () async {
+                    date = await showDatePicker(
+                      context: context,
+                      initialDate: initialDate,
+                      firstDate: DateTime(2026),
+                      lastDate: DateTime(2027),
+                    );
+                  },
+                  child: const Text('Date'),
+                ),
+                OutlinedButton(
+                  onPressed: () async {
+                    time = await showTimePicker(
+                      context: context,
+                      initialTime: initialTime,
+                    );
+                  },
+                  child: const Text('Time'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Date'));
+    await tester.pumpAndSettle();
+    expect(find.byType(DatePickerDialog), findsOneWidget);
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    expect(date, initialDate);
+
+    await tester.tap(find.text('Time'));
+    await tester.pumpAndSettle();
+    expect(find.byType(TimePickerDialog), findsOneWidget);
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    expect(time, initialTime);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('error dialog shows title and message, pops on action', (
+    tester,
+  ) async {
     var actionCalled = false;
 
     await tester.pumpWidget(

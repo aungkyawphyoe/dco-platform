@@ -1,3 +1,4 @@
+import 'package:dco_mobile/core/widgets/dco_filter_chip.dart';
 import 'package:dco_mobile/core/router/routes.dart';
 import 'package:dco_mobile/core/theme/dco_tokens.dart';
 import 'package:dco_mobile/core/units/money_format.dart';
@@ -240,14 +241,14 @@ class _FilterBar extends StatelessWidget {
             scrollDirection: Axis.horizontal,
             child: Row(
               children: [
-                _FilterChip(
+                DcoFilterChip(
                   label: s.fuelLogsAllTypes,
                   selected: selectedTypeId == null,
                   onTap: () => onTypeSelected(null),
                 ),
                 for (final type in types) ...[
                   SizedBox(width: tokens.space.s2),
-                  _FilterChip(
+                  DcoFilterChip(
                     label: type.name,
                     selected: selectedTypeId == type.id,
                     onTap: () => onTypeSelected(type.id),
@@ -257,15 +258,15 @@ class _FilterBar extends StatelessWidget {
             ),
           ),
           SizedBox(height: tokens.space.s2),
-          Row(
+          Wrap(
+            spacing: tokens.space.s2,
             children: [
-              _FilterChip(
+              DcoFilterChip(
                 label: s.fuelLogsAllDates,
                 selected: period == _LogPeriod.all,
                 onTap: () => onPeriodSelected(_LogPeriod.all),
               ),
-              SizedBox(width: tokens.space.s2),
-              _FilterChip(
+              DcoFilterChip(
                 label: s.fuelLogsThisMonth,
                 selected: period == _LogPeriod.thisMonth,
                 onTap: () => onPeriodSelected(_LogPeriod.thisMonth),
@@ -273,47 +274,6 @@ class _FilterBar extends StatelessWidget {
             ],
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _FilterChip extends StatelessWidget {
-  const _FilterChip({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = context.tokens;
-    return Material(
-      color: selected
-          ? tokens.button.primary.background
-          : tokens.background.input,
-      borderRadius: BorderRadius.circular(tokens.radius.full),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(tokens.radius.full),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 36),
-          child: Padding(
-            padding: EdgeInsets.symmetric(horizontal: tokens.space.s3),
-            child: Center(
-              child: Text(
-                label,
-                style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                  color: selected ? tokens.text.onAccent : tokens.text.primary,
-                ),
-              ),
-            ),
-          ),
-        ),
       ),
     );
   }

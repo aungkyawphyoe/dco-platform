@@ -10,6 +10,8 @@ Default after a successful owner login: **Dashboard** (frame `3. Dashboard (Defa
 
 Four bottom tabs (consistent for normal users, fleet owners, **and drivers** — drivers select assigned vehicles, with read-only vehicle master data and full Expenses) plus a hamburger menu (drawer) for additional features.
 
+The Material 3 bottom bar keeps all four labels visible and shows a selection indicator behind the active icon. The bar sits below the page content and includes the device safe area.
+
 ### Bottom tabs
 
 | Tab (UI) | GoRouter path | Tldraw frame | Role |

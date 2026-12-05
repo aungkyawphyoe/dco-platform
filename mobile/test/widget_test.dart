@@ -7,6 +7,8 @@ import 'package:dco_mobile/core/database/app_database.dart';
 import 'package:dco_mobile/core/notifications/local_notification_client.dart';
 import 'package:dco_mobile/core/providers.dart';
 import 'package:dco_mobile/core/router/app_router.dart';
+import 'package:dco_mobile/core/router/app_shell.dart';
+import 'package:dco_mobile/core/theme/dco_theme.dart';
 import 'package:dco_mobile/core/router/routes.dart';
 import 'package:dco_mobile/core/storage/memory_token_store.dart';
 import 'package:dco_mobile/features/auth/presentation/screens/login_screen.dart';
@@ -15,10 +17,12 @@ import 'package:dco_mobile/features/garage/domain/entities/vehicle.dart';
 import 'package:dco_mobile/features/notifications/domain/entities/notification.dart';
 import 'package:dco_mobile/features/notifications/presentation/screens/notification_feed_screen.dart';
 import 'package:dco_mobile/features/settings/providers.dart';
+import 'package:dco_mobile/generated/app_localizations.dart';
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 void main() {
@@ -112,6 +116,76 @@ void main() {
       await database.close();
     },
   );
+
+  testWidgets('bottom navigation shows every destination and switches tabs', (
+    tester,
+  ) async {
+    final router = GoRouter(
+      initialLocation: '/garage',
+      routes: [
+        StatefulShellRoute.indexedStack(
+          builder: (_, _, shell) => AppShell(navigationShell: shell),
+          branches: [
+            for (final path in [
+              '/garage',
+              '/maintenance',
+              '/expenses',
+              '/more',
+            ])
+              StatefulShellBranch(
+                routes: [
+                  GoRoute(
+                    path: path,
+                    builder: (_, _) => Center(child: Text('Page $path')),
+                  ),
+                ],
+              ),
+          ],
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          currentUserIdProvider.overrideWithValue(null),
+          driverOrganizationIdProvider.overrideWithValue(null),
+          activeVehicleProvider.overrideWith((ref) => Stream.value(null)),
+        ],
+        child: MaterialApp.router(
+          theme: buildDcoTheme(Brightness.light),
+          routerConfig: router,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final navigation = find.byType(NavigationBar);
+    final tabs = find.descendant(
+      of: navigation,
+      matching: find.byType(NavigationDestination),
+    );
+    expect(tabs, findsNWidgets(4));
+    expect(tester.widget<NavigationBar>(navigation).selectedIndex, 0);
+    final destinations = tester
+        .widgetList<NavigationDestination>(tabs)
+        .toList();
+    for (final tab in destinations) {
+      expect(
+        find.descendant(of: navigation, matching: find.text(tab.label)),
+        findsOneWidget,
+      );
+    }
+    await tester.tap(tabs.at(1));
+    await tester.pumpAndSettle();
+    expect(tester.widget<NavigationBar>(navigation).selectedIndex, 1);
+    await tester.tap(tabs.first);
+    await tester.pumpAndSettle();
+    expect(find.text('Page /garage'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+  });
 
   testWidgets('sign in to dashboard via mock sign in', (tester) async {
     final database = await pumpSignedInApp(tester);
