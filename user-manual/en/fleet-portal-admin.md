@@ -1,6 +1,6 @@
 # AutoX Fleet Portal · Administrator guide
 
-**Showroom handover status — 10 November 2026:** The staff handover flow is planned, not yet available in the Fleet Portal. The existing Transferred page is a read-only audit view. See the [approved implementation plan](../../product/frd/showroom-handover-plan.md) for future recipient verification, maintenance review, permissions, and correction rules; these are not current user instructions.
+**Showroom handover status — 10 November 2026:** The staff handover flow is planned, not yet available in the Fleet Portal. The existing Transfers page is a read-only audit view. See the [approved implementation plan](../../product/frd/showroom-handover-plan.md) for future recipient verification, maintenance review, permissions, and correction rules; these are not current user instructions.
 
 Use this guide to get a driver ready for their first shift, follow up on repairs, and review fleet records.
 
@@ -29,7 +29,9 @@ Your administrator account opens the organization’s fleet workspace. The dashb
 1. Open the Fleet Portal address supplied by your organization in a browser with an internet connection.
 2. Enter your fleet administrator email and password and sign in.
 3. If prompted, enter your temporary password under **Current password**. Enter and confirm your new password, then submit the form.
-4. Open **Vehicles** and check the inventory before adding your first vehicle.
+4. Open **Vehicles** under **Fleet** and check the inventory before adding your first vehicle.
+
+Use **Appearance** in the top bar to select light, dark, or system mode. Open **User account** to see your user details or sign out. In **Configuration**, open **Org** for your fleet profile and subscription or **Settings** for currency and cost thresholds.
 
 ## Add a vehicle
 
@@ -97,9 +99,9 @@ A work order tracks one repair from the initial report to the recorded cost. Dri
 
 ## Decide whether to accept a submitted change
 
-Submission Review is where you resolve offline entries or corrections that need a decision. Comparing the proposed and current values helps you catch cases such as a mileage correction that would replace a newer reading.
+Submissions Review is where you resolve offline entries or corrections that need a decision. Comparing the proposed and current values helps you catch cases such as a mileage correction that would replace a newer reading.
 
-1. Open **Submission Review**. Find the pending entry and check the vehicle and submitter.
+1. Open **Submissions Review**. Find the pending entry and check the vehicle and submitter.
 2. Click **Compare with current record**. Read the proposed change alongside the saved values. For a new entry, the portal explains that there is no current record.
 3. Click **Accept submission** to apply a correct change. If the proposal is a deletion, check the record carefully before clicking **Accept deletion**. Click **Reject** to decline the proposal instead.
 4. Check the entry’s updated status.
@@ -138,7 +140,7 @@ The **Maintenance Catalog** holds reusable service intervals. A vehicle’s **Ma
 1. Start on **Dashboard** to see this month’s operating costs. Open **Analytics** when you need to understand a change or compare vehicles.
 2. Choose **Cost overview** to see spending by category and over time. Open the underlying expense records where available to find what contributed to a total.
 3. Choose **Efficiency** to examine fuel and charging use. A gap in a monthly chart means the month lacks data. Choose **Vehicle comparison** to compare vehicles side by side.
-4. To change which vehicles count as unusually costly, open **Org Settings → Lemon threshold**. Choose **Multiplier of fleet average** for a limit relative to your fleet, or enter a fixed cost per kilometer in Myanmar kyat (MMK).
+4. To change which vehicles count as unusually costly, open **Lemon threshold** in **Configuration → Settings**. Choose **Multiplier of fleet average** for a limit relative to your fleet, or enter a fixed cost per kilometer in Myanmar kyat (MMK).
 5. Click **Save threshold** and check the current threshold. Open **Reports → Lemon flags** to download the list for investigation.
 
 > ℹ️ **Note** · A “lemon flag” identifies a vehicle that crosses the cost threshold. Check its expense and service records to understand the cause.
@@ -150,7 +152,7 @@ A warranty template records the terms your organization uses when transferring a
 1. Open **Workshops** and click **Approve workshop**. Enter the verified partner’s workshop ID, the unique identifier supplied for that partner, then click **Approve**. Check the approved list.
 2. Open **Warranty Templates** and click **New template**. Give the terms a recognizable name. Enter the duration in years and the mileage limit in kilometers.
 3. Enter the covered categories, exclusions, and applicable workshop IDs. Separate multiple categories or IDs with commas. Click **Create** and check the limits on the saved template.
-4. After a showroom vehicle transfers to a buyer, open **Transferred**. Use this read-only log to check the transfer and its linked warranty.
+4. After a showroom vehicle transfers to a buyer, open **Transfers**. Use this read-only log to check the transfer and its linked warranty.
 
 ## Review completed trips
 
@@ -160,7 +162,7 @@ Fleet Admins and Managers can see completed trips after the driver’s app syncs
 2. Choose any vehicle, driver, purpose, billable status, or dates and select Apply filters. Before excludes the date you enter.
 3. Read Distance for the trip mileage and the two readings. Use Previous and Next to browse results.
 
-Fleet Admins can check flagged trip submissions in Submission Review. The Trips list contains accepted trips.
+Fleet Admins can check flagged trip submissions in Submissions Review. The Trips list contains accepted trips.
 
 1. Select a destination in Trips to review the linked transactions. Fleet Admins can save an audited correction or void a trip with a reason.
 2. Open **Routes**. On **Route templates**, choose **New template** and enter the stops in order and the expected distance. Choose **Publish**, select the vehicle and its assigned driver, and enter the start time.
@@ -175,4 +177,4 @@ Fleet Admins can check flagged trip submissions in Submission Review. The Trips 
 | A driver cannot see the vehicle | Match their sign-in email to **Members**, then check the plate and driver together under **Active assignments**. |
 | A driver sees no inspection checklist | Open **Inspections**, create a checklist with at least one item, and ask the driver to reopen the inspection. |
 | A repair cost will not save | Check the displayed currency. Enter a nonnegative whole amount for Myanmar kyat (MMK), or up to two decimal places for other currencies. If the currency changed, select the current currency and re-enter the cost. |
-| You see **Fleet Admin access required** | Check that you signed in with your fleet administrator account before opening **Submission Review**. |
+| You see **Fleet Admin access required** | Check that you signed in with your fleet administrator account before opening **Submissions Review**. |

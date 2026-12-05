@@ -16,6 +16,10 @@ export default [
           "If prompted, enter your temporary password under Current password. Enter and confirm your new password, then submit the form.",
           "Open Vehicles and check the inventory before adding your first vehicle."
         ]
+      },
+      {
+        "kind": "paragraph",
+        "text": "Use Appearance in the top bar to select light, dark, or system mode. Open User account to see your details or sign out. Under Configuration, open Org for your fleet profile and subscription or Settings for currency and cost thresholds."
       }
     ],
     "slug": "sign-in-to-your-fleet"
@@ -204,12 +208,12 @@ export default [
     "blocks": [
       {
         "kind": "paragraph",
-        "text": "Submission Review is where you resolve offline entries or corrections that need a decision. Comparing the proposed and current values helps you catch cases such as a mileage correction that would replace a newer reading."
+        "text": "Submissions Review is where you resolve offline entries or corrections that need a decision. Comparing the proposed and current values helps you catch cases such as a mileage correction that would replace a newer reading."
       },
       {
         "kind": "steps",
         "items": [
-          "Open Submission Review. Find the pending entry and check the vehicle and submitter.",
+          "Open Submissions Review. Find the pending entry and check the vehicle and submitter.",
           "Click Compare with current record. Read the proposed change alongside the saved values. For a new entry, the portal explains that there is no current record.",
           "Click Accept submission to apply a correct change. If the proposal is a deletion, check the record carefully before clicking Accept deletion. Click Reject to decline the proposal instead.",
           "Check the entry’s updated status."
@@ -309,7 +313,7 @@ export default [
           "Start on Dashboard to see this month’s operating costs. Open Analytics when you need to understand a change or compare vehicles.",
           "Choose Cost overview to see spending by category and over time. Open the underlying expense records where available to find what contributed to a total.",
           "Choose Efficiency to examine fuel and charging use. A gap in a monthly chart means the month lacks data. Choose Vehicle comparison to compare vehicles side by side.",
-          "To change which vehicles count as unusually costly, open Org Settings → Lemon threshold. Choose Multiplier of fleet average for a limit relative to your fleet, or enter a fixed cost per kilometer in Myanmar kyat (MMK).",
+          "To change which vehicles count as unusually costly, open Lemon threshold under Configuration → Settings. Choose Multiplier of fleet average for a limit relative to your fleet, or enter a fixed cost per kilometer in Myanmar kyat (MMK).",
           "Click Save threshold and check the current threshold. Open Reports → Lemon flags to download the list for investigation."
         ]
       },
@@ -340,7 +344,7 @@ export default [
           "Open Workshops and click Approve workshop. Enter the verified partner’s workshop ID, the unique identifier supplied for that partner, then click Approve. Check the approved list.",
           "Open Warranty Templates and click New template. Give the terms a recognizable name. Enter the duration in years and the mileage limit in kilometers.",
           "Enter the covered categories, exclusions, and applicable workshop IDs. Separate multiple categories or IDs with commas. Click Create and check the limits on the saved template.",
-          "After a showroom vehicle transfers to a buyer, open Transferred. Use this read-only log to check the transfer and its linked warranty."
+          "After a showroom vehicle transfers to a buyer, open Transfers. Use this read-only log to check the transfer and its linked warranty."
         ]
       }
     ],
@@ -365,7 +369,7 @@ export default [
       },
       {
         "kind": "note",
-        "text": "Fleet Admins can check flagged trip submissions in Submission Review. The Trips list contains accepted trips."
+        "text": "Fleet Admins can check flagged trip submissions in Submissions Review. The Trips list contains accepted trips."
       },
       {
         "kind": "steps",
@@ -406,7 +410,7 @@ export default [
           ],
           [
             "You see Fleet Admin access required",
-            "Check that you signed in with your fleet administrator account before opening the Submission Review."
+            "Check that you signed in with your fleet administrator account before opening the Submissions Review."
           ]
         ]
       }
