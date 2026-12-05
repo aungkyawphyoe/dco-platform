@@ -103,7 +103,7 @@ export default function ReviewsPage() {
   return (
     <div className="flex flex-col gap-6">
       <FleetGuideHeader guide="submissions"
-        title="Submission review"
+        title="Submissions review"
         meta={
           items.length
             ? `${pending} waiting for a decision`

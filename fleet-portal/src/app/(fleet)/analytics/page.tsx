@@ -552,10 +552,10 @@ function Analytics({ org, admin }: { org: string; admin: boolean }) {
       <div className={styles.page}>
         <AnalyticsHeading />
         <p>
-          A Fleet Admin must select the fleet currency in organization settings
+          A Fleet Admin must select the fleet currency in Settings
           before comparing costs.
         </p>
-        <a href="/settings">Organization settings</a>
+        <a href="/settings">Settings</a>
       </div>
     );
   const r = report.data,

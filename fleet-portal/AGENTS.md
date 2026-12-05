@@ -13,6 +13,7 @@
 
 ## UI and UX design
 
+- Keep appearance and account controls in the top bar. Use plain sidebar section headings and give each destination an icon and label.
 - Use tabs when a screen has two distinct lists. Put configuration or details in the first tab and history in the second. Open the first tab by default.
 - On pages that display records, open create and edit forms in a dialog using the shared `Modal` component. Keep the main page for the records and the actions that open those dialogs.
 - When a list has no records, show an empty-state card using the shared `EmptyState` component. Follow the [Workshops page](<src/app/(fleet)/workshops/page.tsx>) for layout and use copy that tells users what they can do next.
@@ -23,6 +24,6 @@ Every new user-facing Fleet Portal feature must include an in-page User Guide at
 
 Use the shared guide components and follow the acceptance checks in [Fleet Portal User Guides](../docs/fleet-portal-user-guides.md).
 
-- **Fleet → Trips** uses accepted odometer submissions. Keep the ledger restricted to Fleet Admins and Managers and update the Trip Guide when filters or review behavior change.
+- **Operation → Trips** uses accepted odometer submissions. Keep the ledger restricted to Fleet Admins and Managers and update the Trip Guide when filters or review behavior change.
 
-- **Fleet → Routes** manages templates, assignments, route progress, and variance alerts. Distinguish recorded spend, estimated operating cost, and missing coverage in the ledger and User Guide.
+- **Operation → Routes** manages templates, assignments, route progress, and variance alerts. Distinguish recorded spend, estimated operating cost, and missing coverage in the ledger and User Guide.

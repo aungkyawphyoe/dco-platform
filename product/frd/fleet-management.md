@@ -110,7 +110,7 @@ Enable organizations to:
 - **Cost Analytics**: Per-vehicle TCO, cost-per-mile, lemon flags, fleet summary with charts
 - **Reports**: Export to CSV, time range filters, vehicle comparison
 - **Warranty Templates**: CRUD management
-- **Org Settings**: Name, contact details, lemon threshold config
+- **Org and Settings**: Organization details and subscription under Org. Currency and lemon thresholds under Settings.
 
 ### Web Admin (Next.js — `admin.yourdomain.com`)
 - **User Management**: List/search users, view profile, deactivate/reactivate accounts
@@ -959,7 +959,7 @@ Mobile serves personal owners and the restricted **Driver** surface. Fleet manag
 | Members (incl. driver CRUD) | ✓ | — | — | |
 | Workshops | ✓ | — | — | |
 | Warranty Templates | ✓ | — | — | |
-| Org Settings | ✓ | — | — | |
+| Org and Settings | ✓ | — | — | |
 
 - Sidebar filtering is presentation only; every page/API call re-checks org role server-side
 - NOT a mobile clone — designed for large screens and productivity
@@ -1028,9 +1028,10 @@ Mobile serves personal owners and the restricted **Driver** surface. Fleet manag
 - **Create/Edit**: Form with all template fields
 - **Delete**: Confirmation required
 
-#### Org Settings — Route: `/settings`
-- **Org info**: Name, contact details (read-only — edit requires AutoX admin)
-- **Lemon threshold**: Configure multiplier or absolute value
+#### Org and Settings
+
+- **Org** (`/organization`) shows the organization profile, subscription, and contact details. AutoX administration handles profile changes.
+- **Settings** (`/settings`) contains fleet currency and the lemon threshold.
 - **Revenue labels**: View/manage revenue labels per vehicle
 
 ---

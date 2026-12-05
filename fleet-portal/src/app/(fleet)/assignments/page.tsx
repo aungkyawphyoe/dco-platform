@@ -71,7 +71,7 @@ export default function AssignmentsPage() {
   return (
     <div className="flex flex-col gap-6">
       <FleetGuideHeader guide="assignments"
-        title="Driver assignments"
+        title="Driver assignment"
         meta={active.length ? `${active.length} active` : undefined}
         description="Assign multiple vehicles to each driver, or share a vehicle between drivers"
         actions={canManage ? <Button onClick={() => setShowAssign(true)}>Assign driver</Button> : null}

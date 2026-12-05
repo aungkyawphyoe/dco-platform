@@ -34,7 +34,7 @@ const guides = {
         "Select Export CSV and choose Vehicle comparison or Expense snapshot CSV to download data for the applied filters.",
       ] },
     ],
-    note: "If the report shows Unavailable, check the coverage information for missing records or mileage. A Fleet Admin sets the fleet currency in Organization settings and the reporting timezone in Report settings.",
+    note: "If the report shows Unavailable, check the coverage information for missing records or mileage. A Fleet Admin sets the fleet currency in Settings and the reporting timezone in Report settings.",
   },
   vehicles: {
     overview: "Find fleet vehicles by name, plate, or VIN. Open a vehicle to check its status, maintenance, and history.",
@@ -104,7 +104,7 @@ const guides = {
       "Choose a vehicle, driver, purpose, billable status, or date range, then select Apply filters.",
       "Use Before for the first date you want to exclude. Dates use your organization's reporting timezone.",
       "Read the distance and the starting and ending odometer in the Distance column.",
-      "If a driver submission needs a decision, open Submission Review as a Fleet Admin.",
+      "If a driver submission needs a decision, open Submissions Review as a Fleet Admin.",
     ] }],
   },
   incidents: {
@@ -221,8 +221,16 @@ const guides = {
       ] },
     ],
   },
+  organization: {
+    overview: "Check the fleet profile, contact details, your organization role, and the current subscription.",
+    tasks: [{ title: "Review organization details", steps: [
+      "Check the organization name and contact details.",
+      "Review the current plan and any subscription notice.",
+    ] }],
+    note: "Contact AutoX administration to update your organization profile.",
+  },
   settings: {
-    overview: "Check your organization profile and subscription. Fleet Admins can also configure fleet currency and the cost threshold used to flag vehicles.",
+    overview: "Fleet Admins can configure fleet currency and the cost threshold used to flag vehicles.",
     tasks: [
       { title: "Change the cost threshold", steps: [
         "Find Lemon threshold. Choose Multiplier of fleet average for a relative threshold or the absolute cost-per-kilometer mode for a fixed threshold.",
@@ -234,7 +242,6 @@ const guides = {
         "Review any option to relabel past logs before confirming. Relabeling changes the currency label while keeping the recorded numeric amount.",
       ] },
     ],
-    note: "Contact AutoX administration to update your organization profile.",
   },
   reports: {
     overview: "Download fleet data as CSV files for use in a spreadsheet. Fleet Admins and Managers can export reports.",

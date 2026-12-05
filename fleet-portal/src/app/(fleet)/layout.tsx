@@ -3,7 +3,7 @@ import { CurrencySettings } from "@/components/currency/currency-settings";
 
 import { useRouter, useSelectedLayoutSegment } from "next/navigation";
 import { useEffect } from "react";
-import { Sidebar } from "@/components/layout/sidebar";
+import { FleetShell } from "@/components/layout/fleet-shell";
 import { useSession, useOrgRole } from "@/lib/auth/session-context";
 import { Card } from "@dco/ui/components/card";
 
@@ -70,12 +70,9 @@ export default function FleetLayout({ children }: { children: React.ReactNode })
   }
 
   return (
-    <div className="flex h-screen overflow-hidden">
-      <div className="w-16 shrink-0 md:w-auto"><Sidebar /></div>
-      <main className="min-w-0 flex-1 overflow-y-auto p-4 md:p-8">
-        {showCurrencySetup && <CurrencySettings setupOnly />}
-        {children}
-      </main>
-    </div>
+    <FleetShell>
+      {showCurrencySetup && <CurrencySettings setupOnly />}
+      {children}
+    </FleetShell>
   );
 }
