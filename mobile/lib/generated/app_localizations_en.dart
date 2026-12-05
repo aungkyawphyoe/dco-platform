@@ -4986,7 +4986,24 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tripSynced => 'Synced';
 
   @override
-  String get tripLogPast => 'Log past trip';
+  String get tripAdd => 'Add trip';
+
+  @override
+  String get tripDeparture => 'Departure';
+
+  @override
+  String get tripArrival => 'Arrival';
+
+  @override
+  String get tripAlreadyCompleted => 'Trip already completed';
+
+  @override
+  String get tripSaveCompleted => 'Save completed trip';
+
+  @override
+  String tripOdometerDistance(String distance) {
+    return 'Distance: $distance';
+  }
 
   @override
   String get tripDiscard => 'Discard trip';

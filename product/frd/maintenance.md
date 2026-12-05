@@ -92,6 +92,12 @@ Enable users to:
 - Get a local reminder when an item is due
 - Keep chronological service history
 
+## Saved Places
+
+**Status** · Planned with the [shared Places picker](trips.md#saved-places).
+
+Add an optional **Place** to the completed-service form for Personal and Fleet. Use the active account's Places list to select or clear a workshop or service location. Record one place per visit and show its saved name in service history. Existing visits can keep an empty place.
+
 ---
 
 # In Scope

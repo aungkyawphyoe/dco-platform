@@ -81,8 +81,12 @@ class TripRepository {
     required bool? billable,
     required double reading,
     RouteRun? route,
+    DateTime? startedAt,
   }) => db.transaction(() async {
     await _requireVehicle(vehicle);
+    if (startedAt != null && startedAt.isAfter(DateTime.now())) {
+      throw StateError('Trip start is in the future');
+    }
     final active =
         await (db.select(db.tripRecords)
               ..where((row) => row.userId.equals(user) & row.endedAt.isNull()))
@@ -112,7 +116,7 @@ class TripRepository {
             destination: destination,
             purpose: purpose,
             billable: Value(billable),
-            startedAt: DateTime.now().toUtc(),
+            startedAt: (startedAt ?? DateTime.now()).toUtc(),
             startOdometer: reading,
             odometerUnit: 'km',
             routeRunId: Value(route?['id'] as String?),
@@ -124,7 +128,17 @@ class TripRepository {
     return id;
   });
 
-  Future<void> finish(TripRecord snapshot, double reading) async {
+  Future<void> finish(
+    TripRecord snapshot,
+    double reading, {
+    DateTime? endedAt,
+    String? destination,
+  }) async {
+    if (endedAt != null &&
+        (!endedAt.isAfter(snapshot.startedAt) ||
+            endedAt.isAfter(DateTime.now()))) {
+      throw StateError('Invalid trip arrival time');
+    }
     final wasRecording = gps?.recording(snapshot.id) == true;
     if (wasRecording) await gps?.stop();
     await db.transaction(() async {
@@ -141,19 +155,25 @@ class TripRepository {
         throw StateError('Trip or reading changed');
       }
       final now = DateTime.now().toUtc();
-      if (!now.isAfter(active.startedAt)) {
+      final arrival = endedAt?.toUtc() ?? now;
+      if (!arrival.isAfter(active.startedAt) || arrival.isAfter(now)) {
         throw StateError('Trip end precedes start');
       }
       await (db.update(
         db.tripRecords,
       )..where((row) => row.id.equals(active.id))).write(
         TripRecordsCompanion(
-          endedAt: Value(now),
+          destination: Value(destination ?? active.destination),
+          endedAt: Value(arrival),
           endOdometer: Value(reading),
           syncStatus: const Value('pending'),
         ),
       );
-      await _queue(active, now, reading);
+      await _queue(
+        active.copyWith(destination: destination ?? active.destination),
+        arrival,
+        reading,
+      );
       final job = await (db.select(
         db.tripGpsJobs,
       )..where((row) => row.tripId.equals(active.id))).getSingleOrNull();

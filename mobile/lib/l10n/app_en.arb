@@ -1657,7 +1657,15 @@
   "tripReview": "Needs review",
   "tripRejected": "Not accepted",
   "tripSynced": "Synced",
-  "tripLogPast": "Log past trip",
+  "tripAdd": "Add trip",
+  "tripDeparture": "Departure",
+  "tripArrival": "Arrival",
+  "tripAlreadyCompleted": "Trip already completed",
+  "tripSaveCompleted": "Save completed trip",
+  "tripOdometerDistance": "Distance: {distance}",
+  "@tripOdometerDistance": {
+    "placeholders": {"distance": {"type": "String"}}
+  },
   "tripDiscard": "Discard trip",
   "tripDiscardHelp": "The saved details for this trip will be removed from this device.",
   "tripKeep": "Keep trip",

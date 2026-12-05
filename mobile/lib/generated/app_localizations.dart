@@ -9204,11 +9204,41 @@ abstract class AppLocalizations {
   /// **'Synced'**
   String get tripSynced;
 
-  /// No description provided for @tripLogPast.
+  /// No description provided for @tripAdd.
   ///
   /// In en, this message translates to:
-  /// **'Log past trip'**
-  String get tripLogPast;
+  /// **'Add trip'**
+  String get tripAdd;
+
+  /// No description provided for @tripDeparture.
+  ///
+  /// In en, this message translates to:
+  /// **'Departure'**
+  String get tripDeparture;
+
+  /// No description provided for @tripArrival.
+  ///
+  /// In en, this message translates to:
+  /// **'Arrival'**
+  String get tripArrival;
+
+  /// No description provided for @tripAlreadyCompleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Trip already completed'**
+  String get tripAlreadyCompleted;
+
+  /// No description provided for @tripSaveCompleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Save completed trip'**
+  String get tripSaveCompleted;
+
+  /// No description provided for @tripOdometerDistance.
+  ///
+  /// In en, this message translates to:
+  /// **'Distance: {distance}'**
+  String tripOdometerDistance(String distance);
 
   /// No description provided for @tripDiscard.
   ///

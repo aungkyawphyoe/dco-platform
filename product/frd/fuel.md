@@ -12,6 +12,12 @@ Liquid defaults: 95 Octane gasoline (petrol), 92 Octane gasoline (petrol), Diese
 
 **As built (28 Aug 2026): Done.** `petrol` / `hybrid_plugin` → Refuel only; `electric` → Charge. Status index: `product/frd/README.md`.
 
+## Saved Places
+
+**Status** · Planned with the [shared Places picker](trips.md#saved-places).
+
+Add an optional **Place** to the existing Refuel and Charge forms for Personal and Fleet. Use the active account's Places list to select or clear a station or charging site. Show the recorded name in fuel log details when present. Existing logs can keep an empty place.
+
 ---
 
 # Objectives

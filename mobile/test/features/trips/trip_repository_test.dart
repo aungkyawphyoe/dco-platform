@@ -55,24 +55,40 @@ void main() {
         fleet: false,
       );
 
+      final departure = DateTime.utc(now.year, now.month, now.day, now.hour)
+          .subtract(const Duration(hours: 2));
+      final arrival = departure.add(const Duration(minutes: 45));
       await open('owner').start(
         vehicle: 'vehicle',
         destination: 'Office',
         purpose: 'business',
         billable: null,
         reading: 100,
+        startedAt: departure,
       );
       expect(await db.select(db.outboxEntries).get(), isEmpty);
       expect(await open('another').watch().first, isEmpty);
       final trip = (await open('owner').watch().first).single;
       expect(trip.endedAt, isNull);
+      expect(trip.startedAt.toUtc(), departure);
       await expectLater(open('owner').finish(trip, 99), throwsStateError);
-      await open('owner').finish(trip, 108);
+      await expectLater(
+        open('owner').finish(trip, 108, endedAt: departure),
+        throwsStateError,
+      );
+      await open('owner').finish(
+        trip,
+        108,
+        endedAt: arrival,
+        destination: 'Branch office',
+      );
 
       final operation = (await db.select(db.outboxEntries).get()).single;
       expect(operation.entityType, 'trip');
       final body = jsonDecode(operation.payload) as Map<String, dynamic>;
       expect(body, containsPair('end_odometer', 108));
+      expect(body, containsPair('destination', 'Branch office'));
+      expect(body, containsPair('ended_at', arrival.toIso8601String()));
       expect((await open('owner').watch().first).single.syncStatus, 'pending');
 
       await sync.syncNow(force: true);
@@ -101,7 +117,7 @@ void main() {
           contains('operation_id'),
         ),
       );
-      expect((await open('owner').watch().first).single.destination, 'Office');
+      expect((await open('owner').watch().first).single.destination, 'Branch office');
     },
   );
 }

@@ -5030,7 +5030,24 @@ class AppLocalizationsMy extends AppLocalizations {
   String get tripSynced => 'စင့်ခ်လုပ်ပြီး';
 
   @override
-  String get tripLogPast => 'ပြီးခဲ့သော ခရီးကို မှတ်တမ်းတင်မည်';
+  String get tripAdd => 'ခရီးထည့်မည်';
+
+  @override
+  String get tripDeparture => 'ထွက်ခွာခြင်း';
+
+  @override
+  String get tripArrival => 'ရောက်ရှိခြင်း';
+
+  @override
+  String get tripAlreadyCompleted => 'ပြီးဆုံးပြီးသော ခရီး';
+
+  @override
+  String get tripSaveCompleted => 'ပြီးဆုံးသော ခရီးကို သိမ်းမည်';
+
+  @override
+  String tripOdometerDistance(String distance) {
+    return 'ခရီးအကွာအဝေး: $distance';
+  }
 
   @override
   String get tripDiscard => 'ခရီးမှတ်တမ်း ဖျက်မည်';
