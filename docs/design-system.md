@@ -32,7 +32,7 @@ This applies to future mobile feature implementations and to cards being redesig
 Hover / pressed / disabled for primary, secondary, tertiary.  
 **Destructive** is outline rust (`#E07A6C`), not a red fill — keeps the garage quiet.
 
-Mobile buttons use the kit's small round shape and at least a 48 dp touch target. Use `DcoButton` for actions that need a loading state. The Flutter button themes apply the same design to native filled, outlined, and text actions.
+Mobile buttons use the kit's small round shape and a 48 dp minimum height, shared with single-line fields. Use `DcoButton` for actions that need a loading state. The Flutter button themes apply the same design to native filled, outlined, and text actions.
 
 ### Mobile chips, dialogs, and navigation
 
@@ -55,7 +55,7 @@ See the [Material 3 Design Kit component index](https://www.figma.com/design/YMO
 
 Background, default border, focus = gold, error = danger, placeholder = tertiary.
 
-On mobile, use Material 3 outlined fields with floating labels, 4 dp corners, and a 56 dp minimum height. Use `DcoTextField` for controller-based entry. Use Flutter `TextFormField` for form validation and `DropdownButtonFormField` for selections. All three inherit the outline, padding, and interaction states from `buildDcoTheme`. Put examples in `hintText`, instructions in `helperText`, and validation in `errorText` or the form validator. Use the same label pattern in auth, Personal, and Driver forms.
+On mobile, use Material 3 outlined fields with floating labels, 4 dp corners, and a 48 dp minimum height. Let multiline fields and supporting text grow as needed. Use `DcoTextField` for controller-based entry. Use Flutter `TextFormField` for form validation and `DropdownButtonFormField` for selections. All three inherit the outline, padding, and interaction states from `buildDcoTheme`. Put examples in `hintText`, instructions in `helperText`, and validation in `errorText` or the form validator. Use the same label pattern in auth, Personal, and Driver forms.
 
 Use the [Material 3 Design Kit](https://www.figma.com/design/YMO5YwvU8O9J65pCDgVxYP/Material-3-Design-Kit--Community-?node-id=55141-14259) as the reference for mobile component variants and states. Apply AutoX’s tokens for light and dark themes.
 

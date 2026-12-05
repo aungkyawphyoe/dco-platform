@@ -1,4 +1,5 @@
 import 'package:dco_mobile/core/theme/dco_theme.dart';
+import 'package:dco_mobile/core/widgets/dco_button.dart';
 import 'package:dco_mobile/core/widgets/dco_text_field.dart';
 import 'package:dco_mobile/features/auth/presentation/widgets/auth_text_field.dart';
 import 'package:dco_mobile/generated/app_localizations.dart';
@@ -56,6 +57,12 @@ void main() {
                         DropdownMenuItem(value: 'Work', child: Text('Work')),
                       ],
                     ),
+                    TextFormField(
+                      minLines: 3,
+                      maxLines: 5,
+                      decoration: const InputDecoration(labelText: 'Details'),
+                    ),
+                    DcoButton(label: 'Save', onPressed: () {}),
                   ],
                 ),
               ),
@@ -71,6 +78,7 @@ void main() {
             'Password',
             'Note',
             'Purpose',
+            'Details',
           ]);
           for (final field in decorations) {
             expect(
@@ -91,6 +99,30 @@ void main() {
               theme.inputDecorationTheme.disabledBorder,
             );
           }
+          final buttonSurface = find.descendant(
+            of: find.byType(FilledButton),
+            matching: find.byType(Material),
+          );
+          final buttonHeight = tester.getSize(buttonSurface).height;
+          expect(buttonHeight, 48);
+          final editableFields = find.byType(EditableText).evaluate();
+          for (final field in editableFields.take(3)) {
+            expect(
+              InputDecorator.containerOf(field)?.size.height,
+              buttonHeight,
+            );
+          }
+          expect(
+            InputDecorator.containerOf(
+              tester.element(find.text('Work')),
+            )?.size.height,
+            buttonHeight,
+          );
+          expect(
+            InputDecorator.containerOf(editableFields.last)?.size.height,
+            greaterThan(buttonHeight),
+          );
+          expect(find.text('Check the note'), findsOneWidget);
           await tester.enterText(find.byType(TextField).first, 'Yangon');
           await tester.pumpAndSettle();
           expect(controller.text, 'Yangon');

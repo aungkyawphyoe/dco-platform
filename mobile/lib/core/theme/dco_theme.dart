@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import 'dco_layout.dart';
 import 'dco_tokens.dart';
 
 /// Builds the app theme for [brightness] from the matching generated token set.
@@ -219,7 +220,7 @@ ThemeData buildDcoTheme(Brightness brightness) {
       alignLabelWithHint: true,
       filled: true,
       fillColor: tokens.input.background,
-      constraints: const BoxConstraints(minHeight: 56),
+      constraints: const BoxConstraints(minHeight: DcoLayout.minTapTarget),
       hintStyle: plexBody.copyWith(color: tokens.input.placeholder),
       helperStyle: plexBody.copyWith(color: tokens.text.caption, fontSize: 12),
       labelStyle: WidgetStateTextStyle.resolveWith(
@@ -250,7 +251,7 @@ ThemeData buildDcoTheme(Brightness brightness) {
       errorMaxLines: 3,
       contentPadding: EdgeInsets.symmetric(
         horizontal: tokens.space.s4,
-        vertical: tokens.space.s4,
+        vertical: tokens.space.s3,
       ),
       border: fieldOutline(tokens.input.border),
       disabledBorder: fieldOutline(tokens.border.divider),
@@ -276,7 +277,9 @@ ButtonStyle buildDcoButtonStyle(
   double horizontalPadding = 16,
 }) {
   return ButtonStyle(
-    minimumSize: const WidgetStatePropertyAll(Size(48, 40)),
+    minimumSize: const WidgetStatePropertyAll(
+      Size(DcoLayout.minTapTarget, DcoLayout.minTapTarget),
+    ),
     tapTargetSize: MaterialTapTargetSize.padded,
     visualDensity: VisualDensity.standard,
     padding: WidgetStatePropertyAll(
