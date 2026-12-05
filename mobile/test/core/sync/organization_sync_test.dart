@@ -23,6 +23,37 @@ void main() {
   });
   tearDown(() => db.close());
 
+  test('sends cached-route work through the driver event endpoint', () async {
+    final dio = Dio();
+    final requests = <String>[];
+    dio.interceptors.add(InterceptorsWrapper(
+      onRequest: (options, handler) {
+        requests.add(options.path);
+        final payload = switch (options.path.split('/').last) {
+          'events' => {'status': 'review'},
+          'driver-routes' => {'items': [{'id': 'route'}], 'review': [{'id': 'event', 'status': 'review'}]},
+          'reviews' => {'items': []},
+          _ => {'cursor': '2', 'assigned_vehicle_ids': [], 'changes': []},
+        };
+        handler.resolve(Response(requestOptions: options, data: payload));
+      },
+    ));
+    final api = OrganizationSyncApi(dio, db, 'org', 'driver');
+    await writer.enqueue(userId: 'driver', entityType: OutboxEntityType.routeEvent,
+      entityId: 'event', op: OutboxOp.upsert, payload: {'run_id': 'route', 'id': 'event',
+        'revision': 2, 'event_at': '2026-12-04T12:00:00Z', 'action': {'kind': 'start'}});
+    final queued = (await db.select(db.outboxEntries).get()).single;
+    final result = await api.push([SyncOperationDto(entityType: queued.entityType,
+      entityId: queued.entityId, op: queued.op, payload: jsonDecode(queued.payload) as Map<String, dynamic>,
+      clientTs: queued.clientTs)]);
+    expect(result.single.acked, isTrue);
+    await api.pull('');
+    expect(requests, containsAllInOrder(['/organizations/org/driver-routes/route/events',
+      '/organizations/org/sync/changes', '/organizations/org/driver-routes']));
+    final cached = (await db.select(db.appMeta).get()).singleWhere((row) => row.key == 'driver_routes');
+    expect(jsonDecode(cached.value!)['review'], [{'id': 'event', 'status': 'review'}]);
+  });
+
   test(
     'fleet kilometer thresholds and service mileage round-trip through canonical storage',
     () async {

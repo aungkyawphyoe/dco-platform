@@ -1,3 +1,5 @@
+import '../../features/fleet_routes/driver_routes_screen.dart';
+import '../../features/trips/trip_log_screen.dart';
 import '../storage/account_lifecycle.dart';
 import '../../features/pricing/presentation/gift_redemption_screen.dart';
 import '../../features/pricing/presentation/pricing_screen.dart';
@@ -64,9 +66,7 @@ import '../../features/settings/presentation/screens/preferences_screen.dart';
 import '../../features/settings/presentation/screens/about_screen.dart';
 import '../../features/vehicle_sharing/presentation/screens/shared_users_screen.dart';
 import '../../features/settings/presentation/screens/units_formats_screen.dart';
-import '../../features/stats/presentation/screens/expense_stats_screen.dart';
-import '../../features/stats/presentation/screens/fuel_stats_screen.dart';
-import '../../features/stats/presentation/screens/maintenance_stats_screen.dart';
+import '../../features/stats/presentation/screens/stats_report_screen.dart';
 import '../../features/vehicle_sharing/domain/share_invite_link.dart';
 import '../../features/vehicle_sharing/presentation/screens/accept_invite_screen.dart';
 import '../../features/vehicle_sharing/presentation/screens/join_by_code_screen.dart';
@@ -268,7 +268,7 @@ final goRouterProvider = Provider<GoRouter>((ref) {
                       GoRoute(
                         path: 'new',
                         parentNavigatorKey: rootNavigatorKey,
-                        builder: (context, state) => const FuelLogEntryScreen(),
+                        builder: (context, state) => FuelLogEntryScreen(tripId: state.extra is String ? state.extra as String : null),
                       ),
                       GoRoute(
                         path: 'success',
@@ -370,7 +370,7 @@ final goRouterProvider = Provider<GoRouter>((ref) {
                   GoRoute(
                     path: 'new',
                     parentNavigatorKey: rootNavigatorKey,
-                    builder: (context, state) => const ExpenseFormScreen(),
+                    builder: (context, state) => ExpenseFormScreen(tripId: state.extra is String ? state.extra as String : null),
                   ),
                   GoRoute(
                     path: 'success',
@@ -510,6 +510,18 @@ final goRouterProvider = Provider<GoRouter>((ref) {
         ],
       ),
 
+      GoRoute(
+        path: AppRoutes.tripLog,
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) => TripLogScreen(route: state.extra is Map<String, dynamic> ? state.extra as Map<String, dynamic> : null),
+      ),
+
+      GoRoute(
+        path: AppRoutes.driverRoutes,
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) => const DriverRoutesScreen(),
+      ),
+
       // Notes (local-only notebook)
       GoRoute(
         path: AppRoutes.notes,
@@ -569,20 +581,28 @@ final goRouterProvider = Provider<GoRouter>((ref) {
 
       // Stats
       GoRoute(
-        path: AppRoutes.refuelStats,
+        path: AppRoutes.statsReport,
         parentNavigatorKey: rootNavigatorKey,
-        builder: (context, state) => const FuelStatsScreen(),
+        builder: (context, state) {
+          final tabName = state.uri.queryParameters['tab'];
+          final tab = StatsReportTab.values
+              .where((tab) => tab.name == tabName)
+              .firstOrNull;
+          return StatsReportScreen(
+            key: ValueKey(tab),
+            initialTab: tab ?? StatsReportTab.expense,
+          );
+        },
       ),
-      GoRoute(
-        path: AppRoutes.maintenanceStats,
-        parentNavigatorKey: rootNavigatorKey,
-        builder: (context, state) => const MaintenanceStatsScreen(),
-      ),
-      GoRoute(
-        path: AppRoutes.expenseStats,
-        parentNavigatorKey: rootNavigatorKey,
-        builder: (context, state) => const ExpenseStatsScreen(),
-      ),
+      for (final (path, tab) in [
+        (AppRoutes.refuelStats, StatsReportTab.fuel),
+        (AppRoutes.maintenanceStats, StatsReportTab.maintenance),
+        (AppRoutes.expenseStats, StatsReportTab.expense),
+      ])
+        GoRoute(
+          path: path,
+          redirect: (_, _) => '${AppRoutes.statsReport}?tab=${tab.name}',
+        ),
 
       // Sync
       GoRoute(
@@ -650,7 +670,7 @@ final goRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.driverInspectionNew,
         parentNavigatorKey: rootNavigatorKey,
-        builder: (context, state) => const DriverInspectionScreen(),
+        builder: (context, state) => DriverInspectionScreen(preTripOnly: state.extra == true),
       ),
       GoRoute(
         path: AppRoutes.driverMaintenancePlan,

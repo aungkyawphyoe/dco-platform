@@ -450,17 +450,9 @@ class _PlanItemFormScreenState extends ConsumerState<PlanItemFormScreen> {
                               ),
                               SizedBox(width: tokens.space.s3),
                               Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      s.planItemFormUnit,
-                                      style: Theme.of(
-                                        context,
-                                      ).textTheme.labelLarge,
-                                    ),
-                                    SizedBox(height: tokens.space.s2),
+                                child:
                                     DropdownButtonFormField<TimeIntervalUnit>(
+                                      isExpanded: true,
                                       initialValue: _unit,
                                       items: TimeIntervalUnit.values
                                           .where(
@@ -482,40 +474,7 @@ class _PlanItemFormScreenState extends ConsumerState<PlanItemFormScreen> {
                                         setState(() => _unit = value);
                                       },
                                       decoration: InputDecoration(
-                                        filled: true,
-                                        fillColor: tokens.background.input,
-                                        border: OutlineInputBorder(
-                                          borderRadius: BorderRadius.circular(
-                                            tokens.radius.md,
-                                          ),
-                                          borderSide: BorderSide(
-                                            color: tokens.border.subtle,
-                                          ),
-                                        ),
-                                        enabledBorder: OutlineInputBorder(
-                                          borderRadius: BorderRadius.circular(
-                                            tokens.radius.md,
-                                          ),
-                                          borderSide: BorderSide(
-                                            color: tokens.border.subtle,
-                                          ),
-                                        ),
-                                        focusedBorder: OutlineInputBorder(
-                                          borderRadius: BorderRadius.circular(
-                                            tokens.radius.md,
-                                          ),
-                                          borderSide: BorderSide(
-                                            color: tokens
-                                                .button
-                                                .primary
-                                                .background,
-                                            width: 2,
-                                          ),
-                                        ),
-                                        contentPadding: EdgeInsets.symmetric(
-                                          horizontal: tokens.space.s3,
-                                          vertical: tokens.space.s2,
-                                        ),
+                                        labelText: s.planItemFormUnit,
                                       ),
                                       style: Theme.of(context)
                                           .textTheme
@@ -525,8 +484,6 @@ class _PlanItemFormScreenState extends ConsumerState<PlanItemFormScreen> {
                                           ),
                                       dropdownColor: tokens.background.card,
                                     ),
-                                  ],
-                                ),
                               ),
                             ],
                           ),

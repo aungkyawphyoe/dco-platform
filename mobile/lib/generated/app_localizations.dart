@@ -4404,23 +4404,11 @@ abstract class AppLocalizations {
   /// **'Insurance'**
   String get drawerInsurance;
 
-  /// No description provided for @drawerFuelStats.
+  /// No description provided for @statsReportTitle.
   ///
   /// In en, this message translates to:
-  /// **'Refuel Stats'**
-  String get drawerFuelStats;
-
-  /// No description provided for @drawerMaintenanceStats.
-  ///
-  /// In en, this message translates to:
-  /// **'Maintenance Stats'**
-  String get drawerMaintenanceStats;
-
-  /// No description provided for @drawerExpenseStats.
-  ///
-  /// In en, this message translates to:
-  /// **'Expense Stats'**
-  String get drawerExpenseStats;
+  /// **'Stats Report'**
+  String get statsReportTitle;
 
   /// No description provided for @drawerFleet.
   ///
@@ -9119,6 +9107,534 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Submit incident'**
   String get incidentSubmit;
+
+  /// No description provided for @tripLogTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Trip Log'**
+  String get tripLogTitle;
+
+  /// No description provided for @tripStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start trip'**
+  String get tripStart;
+
+  /// No description provided for @tripEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'End trip'**
+  String get tripEnd;
+
+  /// No description provided for @tripInProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Trip in progress'**
+  String get tripInProgress;
+
+  /// No description provided for @tripCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel trip'**
+  String get tripCancel;
+
+  /// No description provided for @tripLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load trips. Tap to retry.'**
+  String get tripLoadFailed;
+
+  /// No description provided for @tripEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No trips yet'**
+  String get tripEmpty;
+
+  /// No description provided for @tripEmptyHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Start a trip now or log one you already finished.'**
+  String get tripEmptyHelp;
+
+  /// No description provided for @tripNoVehicle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose an owned or assigned vehicle to log a trip.'**
+  String get tripNoVehicle;
+
+  /// No description provided for @tripHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Trip history'**
+  String get tripHistory;
+
+  /// No description provided for @tripPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending sync'**
+  String get tripPending;
+
+  /// No description provided for @tripReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs review'**
+  String get tripReview;
+
+  /// No description provided for @tripRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Not accepted'**
+  String get tripRejected;
+
+  /// No description provided for @tripSynced.
+  ///
+  /// In en, this message translates to:
+  /// **'Synced'**
+  String get tripSynced;
+
+  /// No description provided for @tripAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add trip'**
+  String get tripAdd;
+
+  /// No description provided for @tripUseReading.
+  ///
+  /// In en, this message translates to:
+  /// **'Use {reading}'**
+  String tripUseReading(String reading);
+
+  /// No description provided for @tripOrigin.
+  ///
+  /// In en, this message translates to:
+  /// **'Origin'**
+  String get tripOrigin;
+
+  /// No description provided for @tripClock.
+  ///
+  /// In en, this message translates to:
+  /// **'Time'**
+  String get tripClock;
+
+  /// No description provided for @tripMoreDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'More details'**
+  String get tripMoreDetails;
+
+  /// No description provided for @tripReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason'**
+  String get tripReason;
+
+  /// No description provided for @tripEnergyCost.
+  ///
+  /// In en, this message translates to:
+  /// **'Estimated energy cost'**
+  String get tripEnergyCost;
+
+  /// No description provided for @tripEstimateUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Unavailable'**
+  String get tripEstimateUnavailable;
+
+  /// No description provided for @tripDeparture.
+  ///
+  /// In en, this message translates to:
+  /// **'Departure'**
+  String get tripDeparture;
+
+  /// No description provided for @tripFinishLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave blank to finish the trip later.'**
+  String get tripFinishLater;
+
+  /// No description provided for @tripArrival.
+  ///
+  /// In en, this message translates to:
+  /// **'Arrival'**
+  String get tripArrival;
+
+  /// No description provided for @tripAlreadyCompleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Trip already completed'**
+  String get tripAlreadyCompleted;
+
+  /// No description provided for @tripSaveCompleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Save completed trip'**
+  String get tripSaveCompleted;
+
+  /// No description provided for @tripOdometerDistance.
+  ///
+  /// In en, this message translates to:
+  /// **'Distance: {distance}'**
+  String tripOdometerDistance(String distance);
+
+  /// No description provided for @tripDiscard.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard trip'**
+  String get tripDiscard;
+
+  /// No description provided for @tripDiscardHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'The saved details for this trip will be removed from this device.'**
+  String get tripDiscardHelp;
+
+  /// No description provided for @tripKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep trip'**
+  String get tripKeep;
+
+  /// No description provided for @tripPurposePersonal.
+  ///
+  /// In en, this message translates to:
+  /// **'Personal'**
+  String get tripPurposePersonal;
+
+  /// No description provided for @tripPurposeBusiness.
+  ///
+  /// In en, this message translates to:
+  /// **'Business'**
+  String get tripPurposeBusiness;
+
+  /// No description provided for @tripPurposeDelivery.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery'**
+  String get tripPurposeDelivery;
+
+  /// No description provided for @tripPurposeClient.
+  ///
+  /// In en, this message translates to:
+  /// **'Client visit'**
+  String get tripPurposeClient;
+
+  /// No description provided for @tripPurposeBranch.
+  ///
+  /// In en, this message translates to:
+  /// **'Inter-branch'**
+  String get tripPurposeBranch;
+
+  /// No description provided for @tripPurposeOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get tripPurposeOther;
+
+  /// No description provided for @tripVehicle.
+  ///
+  /// In en, this message translates to:
+  /// **'Vehicle'**
+  String get tripVehicle;
+
+  /// No description provided for @tripDestination.
+  ///
+  /// In en, this message translates to:
+  /// **'Destination or route name'**
+  String get tripDestination;
+
+  /// No description provided for @tripPurpose.
+  ///
+  /// In en, this message translates to:
+  /// **'Purpose'**
+  String get tripPurpose;
+
+  /// No description provided for @tripRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter or choose a value.'**
+  String get tripRequired;
+
+  /// No description provided for @tripBillable.
+  ///
+  /// In en, this message translates to:
+  /// **'Billable status'**
+  String get tripBillable;
+
+  /// No description provided for @tripBillableUnset.
+  ///
+  /// In en, this message translates to:
+  /// **'Unspecified'**
+  String get tripBillableUnset;
+
+  /// No description provided for @tripBillableYes.
+  ///
+  /// In en, this message translates to:
+  /// **'Billable'**
+  String get tripBillableYes;
+
+  /// No description provided for @tripBillableNo.
+  ///
+  /// In en, this message translates to:
+  /// **'Non-billable'**
+  String get tripBillableNo;
+
+  /// No description provided for @tripStartTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Start date and time'**
+  String get tripStartTime;
+
+  /// No description provided for @tripEndTime.
+  ///
+  /// In en, this message translates to:
+  /// **'End date and time'**
+  String get tripEndTime;
+
+  /// No description provided for @tripStartReading.
+  ///
+  /// In en, this message translates to:
+  /// **'Starting odometer'**
+  String get tripStartReading;
+
+  /// No description provided for @tripEndReading.
+  ///
+  /// In en, this message translates to:
+  /// **'Ending odometer'**
+  String get tripEndReading;
+
+  /// No description provided for @tripOdometerHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the reading on your vehicle.'**
+  String get tripOdometerHint;
+
+  /// No description provided for @tripReadingInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a reading with at most one decimal place.'**
+  String get tripReadingInvalid;
+
+  /// No description provided for @tripReadingLower.
+  ///
+  /// In en, this message translates to:
+  /// **'The ending reading must be at least the starting reading.'**
+  String get tripReadingLower;
+
+  /// No description provided for @tripSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save. Check the vehicle, readings, and times, then try again.'**
+  String get tripSaveFailed;
+
+  /// No description provided for @tripEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit trip'**
+  String get tripEdit;
+
+  /// No description provided for @tripSaveChanges.
+  ///
+  /// In en, this message translates to:
+  /// **'Save changes'**
+  String get tripSaveChanges;
+
+  /// No description provided for @tripVoid.
+  ///
+  /// In en, this message translates to:
+  /// **'Void trip'**
+  String get tripVoid;
+
+  /// No description provided for @tripVoided.
+  ///
+  /// In en, this message translates to:
+  /// **'Voided'**
+  String get tripVoided;
+
+  /// No description provided for @tripVoidReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason for voiding this trip'**
+  String get tripVoidReason;
+
+  /// No description provided for @tripLinkedExpenses.
+  ///
+  /// In en, this message translates to:
+  /// **'Linked expenses'**
+  String get tripLinkedExpenses;
+
+  /// No description provided for @tripNoExpenses.
+  ///
+  /// In en, this message translates to:
+  /// **'No linked expenses.'**
+  String get tripNoExpenses;
+
+  /// No description provided for @tripAttachExpenses.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose linked expenses'**
+  String get tripAttachExpenses;
+
+  /// No description provided for @tripAddFuel.
+  ///
+  /// In en, this message translates to:
+  /// **'Refuel or charge'**
+  String get tripAddFuel;
+
+  /// No description provided for @tripAddExpense.
+  ///
+  /// In en, this message translates to:
+  /// **'Log toll or parking'**
+  String get tripAddExpense;
+
+  /// No description provided for @tripParking.
+  ///
+  /// In en, this message translates to:
+  /// **'Parking'**
+  String get tripParking;
+
+  /// No description provided for @tripTolls.
+  ///
+  /// In en, this message translates to:
+  /// **'Tolls'**
+  String get tripTolls;
+
+  /// No description provided for @tripAttachToTrip.
+  ///
+  /// In en, this message translates to:
+  /// **'Link this record to the trip'**
+  String get tripAttachToTrip;
+
+  /// No description provided for @tripLinkFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved the record. Open Trip Log to link it again.'**
+  String get tripLinkFailed;
+
+  /// No description provided for @tripGpsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Trip GPS'**
+  String get tripGpsTitle;
+
+  /// No description provided for @tripGpsTracking.
+  ///
+  /// In en, this message translates to:
+  /// **'GPS recording is active'**
+  String get tripGpsTracking;
+
+  /// No description provided for @tripGpsRecord.
+  ///
+  /// In en, this message translates to:
+  /// **'Record GPS path'**
+  String get tripGpsRecord;
+
+  /// No description provided for @tripGpsConsent.
+  ///
+  /// In en, this message translates to:
+  /// **'Tracks this trip until you end it, even with the screen locked. Only you can view the path. AutoX keeps raw points for up to 30 days.'**
+  String get tripGpsConsent;
+
+  /// No description provided for @tripGpsUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'GPS is unavailable. You can still use the odometer.'**
+  String get tripGpsUnavailable;
+
+  /// No description provided for @tripGpsResume.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume GPS recording'**
+  String get tripGpsResume;
+
+  /// No description provided for @tripGpsPending.
+  ///
+  /// In en, this message translates to:
+  /// **'GPS upload pending'**
+  String get tripGpsPending;
+
+  /// No description provided for @tripGpsComplete.
+  ///
+  /// In en, this message translates to:
+  /// **'GPS coverage complete'**
+  String get tripGpsComplete;
+
+  /// No description provided for @tripGpsPartial.
+  ///
+  /// In en, this message translates to:
+  /// **'GPS coverage incomplete'**
+  String get tripGpsPartial;
+
+  /// No description provided for @tripGpsRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove GPS path'**
+  String get tripGpsRemove;
+
+  /// No description provided for @routesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Routes'**
+  String get routesTitle;
+
+  /// No description provided for @routesRefresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync routes'**
+  String get routesRefresh;
+
+  /// No description provided for @routesEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No assigned routes. Connect to download your assignments.'**
+  String get routesEmpty;
+
+  /// No description provided for @routesProgressReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Some stop or route updates need review.'**
+  String get routesProgressReview;
+
+  /// No description provided for @routesInspection.
+  ///
+  /// In en, this message translates to:
+  /// **'Pre-trip inspection'**
+  String get routesInspection;
+
+  /// No description provided for @routesCompleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Completed'**
+  String get routesCompleted;
+
+  /// No description provided for @routesSkipped.
+  ///
+  /// In en, this message translates to:
+  /// **'Skipped'**
+  String get routesSkipped;
+
+  /// No description provided for @routesArrived.
+  ///
+  /// In en, this message translates to:
+  /// **'Arrived'**
+  String get routesArrived;
+
+  /// No description provided for @routesStopPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending'**
+  String get routesStopPending;
+
+  /// No description provided for @routesFinish.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish route'**
+  String get routesFinish;
+
+  /// No description provided for @routesSkipReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason for skipping'**
+  String get routesSkipReason;
 }
 
 class _AppLocalizationsDelegate

@@ -34,7 +34,7 @@ const guides = {
         "Select Export CSV and choose Vehicle comparison or Expense snapshot CSV to download data for the applied filters.",
       ] },
     ],
-    note: "If the report shows Unavailable, check the coverage information for missing records or mileage. A Fleet Admin sets the fleet currency in Organization settings and the reporting timezone in Report settings.",
+    note: "If the report shows Unavailable, check the coverage information for missing records or mileage. A Fleet Admin sets the fleet currency in Settings and the reporting timezone in Report settings.",
   },
   vehicles: {
     overview: "Find fleet vehicles by name, plate, or VIN. Open a vehicle to check its status, maintenance, and history.",
@@ -81,6 +81,31 @@ const guides = {
       ] },
     ],
     note: "Fleet Admins and Managers manage the board. Mechanics see orders assigned to them.",
+  },
+  routes: {
+    overview: "Publish an ordered stop list for an assigned driver, then review route progress and costs.",
+    tasks: [
+      { title: "Publish a route", steps: [
+        "On Route templates, choose New template. Enter the stops in order and set an expected distance, budget, or alert threshold.",
+        "Choose Publish, select a vehicle and its assigned driver, and enter the start time in the reporting timezone.",
+        "Ask the driver to open Routes while connected before working offline.",
+      ] },
+      { title: "Review the run", steps: [
+        "Open Published runs, then choose View run to see stop progress, odometer variance, and linked expenses.",
+        "Read recorded spend separately from estimated operating cost. The estimate needs sufficient energy and distance coverage.",
+        "Use Hand off after the outgoing trip has synced. Review stale submissions under the run.",
+        "Choose Compare completed runs and enter a date range to see the fleet route cost report.",
+      ] },
+    ],
+  },
+  trips: {
+    overview: "Review completed odometer trips for your organization. Fleet Admins and Managers can access Trips.",
+    tasks: [{ title: "Find a completed trip", steps: [
+      "Choose a vehicle, driver, purpose, billable status, or date range, then select Apply filters.",
+      "Use Before for the first date you want to exclude. Dates use your organization's reporting timezone.",
+      "Read the distance and the starting and ending odometer in the Distance column.",
+      "If a driver submission needs a decision, open Submissions Review as a Fleet Admin.",
+    ] }],
   },
   incidents: {
     overview: "Record an accident, breakdown, or damage as a case the fleet team can review. One incident can have several linked repairs or close without repair.",
@@ -196,8 +221,16 @@ const guides = {
       ] },
     ],
   },
+  organization: {
+    overview: "Check the fleet profile, contact details, your organization role, and the current subscription.",
+    tasks: [{ title: "Review organization details", steps: [
+      "Check the organization name and contact details.",
+      "Review the current plan and any subscription notice.",
+    ] }],
+    note: "Contact AutoX administration to update your organization profile.",
+  },
   settings: {
-    overview: "Check your organization profile and subscription. Fleet Admins can also configure fleet currency and the cost threshold used to flag vehicles.",
+    overview: "Fleet Admins can configure fleet currency and the cost threshold used to flag vehicles.",
     tasks: [
       { title: "Change the cost threshold", steps: [
         "Find Lemon threshold. Choose Multiplier of fleet average for a relative threshold or the absolute cost-per-kilometer mode for a fixed threshold.",
@@ -209,7 +242,6 @@ const guides = {
         "Review any option to relabel past logs before confirming. Relabeling changes the currency label while keeping the recorded numeric amount.",
       ] },
     ],
-    note: "Contact AutoX administration to update your organization profile.",
   },
   reports: {
     overview: "Download fleet data as CSV files for use in a spreadsheet. Fleet Admins and Managers can export reports.",

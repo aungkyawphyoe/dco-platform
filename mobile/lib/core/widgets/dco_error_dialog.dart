@@ -40,35 +40,16 @@ class DcoErrorDialog extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = context.tokens;
     return AlertDialog(
-      backgroundColor: tokens.background.card,
-      surfaceTintColor: Colors.transparent,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(tokens.radius.lg),
-        side: BorderSide(color: tokens.border.defaultColor),
-      ),
       icon: Icon(Icons.error_outline, color: tokens.status.dangerFg, size: 32),
-      title: Text(title, style: Theme.of(context).textTheme.titleLarge),
-      content: Text(
-        message,
-        style: Theme.of(context)
-            .textTheme
-            .bodyMedium
-            ?.copyWith(color: tokens.text.secondary),
-      ),
-      actionsAlignment: MainAxisAlignment.center,
-      actionsPadding:
-          EdgeInsets.fromLTRB(tokens.space.s5, 0, tokens.space.s5, tokens.space.s4),
+      title: Text(title),
+      content: Text(message),
       actions: [
-        SizedBox(
-          width: double.infinity,
-          child: TextButton(
-            onPressed: () {
-              Navigator.of(context).pop();
-              onAction?.call();
-            },
-            style: TextButton.styleFrom(foregroundColor: tokens.text.accent),
-            child: Text(actionLabel),
-          ),
+        TextButton(
+          onPressed: () {
+            Navigator.of(context).pop();
+            onAction?.call();
+          },
+          child: Text(actionLabel),
         ),
       ],
     );

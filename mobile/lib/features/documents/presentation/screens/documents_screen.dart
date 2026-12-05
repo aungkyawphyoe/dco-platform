@@ -94,16 +94,15 @@ class _DocumentsScreenState extends ConsumerState<DocumentsScreen> {
               child: Text(AppLocalizations.of(context)!.pricingViewPlans),
             ),
           if (vehicle != null)
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
+            Padding(
               padding: EdgeInsets.symmetric(
                 horizontal: tokens.space.s4,
                 vertical: tokens.space.s2,
               ),
-              child: Row(
+              child: Wrap(
+                spacing: tokens.space.s2,
                 children: [
-                  for (final type in [null, ...DocumentFileType.values]) ...[
-                    if (type != null) SizedBox(width: tokens.space.s2),
+                  for (final type in [null, ...DocumentFileType.values])
                     DcoFilterChip(
                       label: switch (type) {
                         null => s.documentsFilterAll,
@@ -113,7 +112,6 @@ class _DocumentsScreenState extends ConsumerState<DocumentsScreen> {
                       selected: _selectedType == type,
                       onTap: () => setState(() => _selectedType = type),
                     ),
-                  ],
                 ],
               ),
             ),

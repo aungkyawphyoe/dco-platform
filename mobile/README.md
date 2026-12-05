@@ -52,7 +52,7 @@ Use a version code higher than the latest Play upload. The previous local
 release bundle used version code 8:
 
 ```sh
-flutter build appbundle --release --dart-define-from-file=config/prod.json --build-name=1.0.1 --build-number=9
+flutter build appbundle --release --dart-define-from-file=config/prod.json --dart-define=DCO_TRIP_GPS=true --build-name=1.0.1 --build-number=9
 ```
 
 If Play reports deprecated window APIs after processing the bundle, compare

@@ -2344,13 +2344,7 @@ class AppLocalizationsMy extends AppLocalizations {
   String get drawerInsurance => 'အာမခံ';
 
   @override
-  String get drawerFuelStats => 'လောင်စာဆီ စာရင်းဇယား';
-
-  @override
-  String get drawerMaintenanceStats => 'ပြုပြင်ထိန်းသိမ်းမှု စာရင်းဇယား';
-
-  @override
-  String get drawerExpenseStats => 'အသုံးစရိတ် စာရင်းဇယား';
+  String get statsReportTitle => 'စာရင်းဇယား အစီရင်ခံစာ';
 
   @override
   String get drawerFleet => 'ဖလီး';
@@ -4984,4 +4978,283 @@ class AppLocalizationsMy extends AppLocalizations {
 
   @override
   String get incidentSubmit => 'ဖြစ်ရပ် ပေးပို့ရန်';
+
+  @override
+  String get tripLogTitle => 'ခရီးမှတ်တမ်း';
+
+  @override
+  String get tripStart => 'ခရီးစတင်မည်';
+
+  @override
+  String get tripEnd => 'ခရီးပြီးဆုံးမည်';
+
+  @override
+  String get tripInProgress => 'ခရီးသွားနေသည်';
+
+  @override
+  String get tripCancel => 'ခရီးကို ပယ်ဖျက်မည်';
+
+  @override
+  String get tripLoadFailed => 'ခရီးမှတ်တမ်း ဖွင့်၍မရပါ။ ထပ်စမ်းရန် နှိပ်ပါ။';
+
+  @override
+  String get tripEmpty => 'ခရီးမှတ်တမ်း မရှိသေးပါ';
+
+  @override
+  String get tripEmptyHelp =>
+      'ယခု ခရီးစတင်နိုင်သလို ပြီးခဲ့သော ခရီးကိုလည်း မှတ်တမ်းတင်နိုင်သည်။';
+
+  @override
+  String get tripNoVehicle =>
+      'ခရီးမှတ်တမ်းတင်ရန် သင်ပိုင်သော သို့မဟုတ် သင့်အား တာဝန်ပေးထားသော ယာဉ်ကို ရွေးပါ။';
+
+  @override
+  String get tripHistory => 'ပြီးခဲ့သော ခရီးများ';
+
+  @override
+  String get tripPending => 'စင့်ခ်လုပ်ရန် စောင့်နေသည်';
+
+  @override
+  String get tripReview => 'စစ်ဆေးရန် လိုသည်';
+
+  @override
+  String get tripRejected => 'လက်မခံပါ';
+
+  @override
+  String get tripSynced => 'စင့်ခ်လုပ်ပြီး';
+
+  @override
+  String get tripAdd => 'ခရီးထည့်မည်';
+
+  @override
+  String tripUseReading(String reading) {
+    return '$reading ကို သုံးမည်';
+  }
+
+  @override
+  String get tripOrigin => 'ထွက်ခွာရာနေရာ';
+
+  @override
+  String get tripClock => 'အချိန်';
+
+  @override
+  String get tripMoreDetails => 'အသေးစိတ်';
+
+  @override
+  String get tripReason => 'ရည်ရွယ်ချက်';
+
+  @override
+  String get tripEnergyCost => 'ခန့်မှန်းစွမ်းအင်ကုန်ကျစရိတ်';
+
+  @override
+  String get tripEstimateUnavailable => 'မရရှိနိုင်ပါ';
+
+  @override
+  String get tripDeparture => 'ထွက်ခွာခြင်း';
+
+  @override
+  String get tripFinishLater => 'ခရီးကို နောက်မှ ပြီးဆုံးရန် ကွက်လပ်ထားပါ။';
+
+  @override
+  String get tripArrival => 'ရောက်ရှိခြင်း';
+
+  @override
+  String get tripAlreadyCompleted => 'ပြီးဆုံးပြီးသော ခရီး';
+
+  @override
+  String get tripSaveCompleted => 'ပြီးဆုံးသော ခရီးကို သိမ်းမည်';
+
+  @override
+  String tripOdometerDistance(String distance) {
+    return 'ခရီးအကွာအဝေး: $distance';
+  }
+
+  @override
+  String get tripDiscard => 'ခရီးမှတ်တမ်း ဖျက်မည်';
+
+  @override
+  String get tripDiscardHelp =>
+      'ဤခရီး၏ သိမ်းထားသော အချက်အလက်များကို ဤစက်မှ ဖယ်ရှားပါမည်။';
+
+  @override
+  String get tripKeep => 'ခရီးကို ဆက်သိမ်းမည်';
+
+  @override
+  String get tripPurposePersonal => 'ကိုယ်ရေးကိုယ်တာ';
+
+  @override
+  String get tripPurposeBusiness => 'လုပ်ငန်း';
+
+  @override
+  String get tripPurposeDelivery => 'ပစ္စည်းပို့ဆောင်ခြင်း';
+
+  @override
+  String get tripPurposeClient => 'ဖောက်သည်ထံ သွားရောက်ခြင်း';
+
+  @override
+  String get tripPurposeBranch => 'ရုံးခွဲအချင်းချင်း';
+
+  @override
+  String get tripPurposeOther => 'အခြား';
+
+  @override
+  String get tripVehicle => 'ယာဉ်';
+
+  @override
+  String get tripDestination => 'ခရီးဆုံး သို့မဟုတ် လမ်းကြောင်းအမည်';
+
+  @override
+  String get tripPurpose => 'ရည်ရွယ်ချက်';
+
+  @override
+  String get tripRequired => 'ဖြည့်ပါ သို့မဟုတ် ရွေးပါ။';
+
+  @override
+  String get tripBillable => 'ငွေတောင်းခံနိုင်မှု';
+
+  @override
+  String get tripBillableUnset => 'မသတ်မှတ်ရသေး';
+
+  @override
+  String get tripBillableYes => 'ငွေတောင်းခံနိုင်သည်';
+
+  @override
+  String get tripBillableNo => 'ငွေတောင်းခံ၍ မရပါ';
+
+  @override
+  String get tripStartTime => 'စတင်သည့် ရက်စွဲနှင့် အချိန်';
+
+  @override
+  String get tripEndTime => 'ပြီးဆုံးသည့် ရက်စွဲနှင့် အချိန်';
+
+  @override
+  String get tripStartReading => 'စတင်ချိန် မိုင်နှုန်းပြကိရိယာ ဖတ်ချက်';
+
+  @override
+  String get tripEndReading => 'ပြီးဆုံးချိန် မိုင်နှုန်းပြကိရိယာ ဖတ်ချက်';
+
+  @override
+  String get tripOdometerHint => 'ယာဉ်ပေါ်ရှိ ဖတ်ချက်ကို စစ်ဆေးပါ။';
+
+  @override
+  String get tripReadingInvalid => 'ဒသမတစ်နေရာအထိ ဖတ်ချက် ထည့်ပါ။';
+
+  @override
+  String get tripReadingLower =>
+      'ပြီးဆုံးချိန် ဖတ်ချက်သည် စတင်ချိန် ဖတ်ချက်ထက် မနည်းရပါ။';
+
+  @override
+  String get tripSaveFailed =>
+      'မသိမ်းနိုင်ပါ။ ယာဉ်၊ ဖတ်ချက်များနှင့် အချိန်များကို စစ်ဆေးပြီး ထပ်စမ်းပါ။';
+
+  @override
+  String get tripEdit => 'ခရီးမှတ်တမ်း ပြင်မည်';
+
+  @override
+  String get tripSaveChanges => 'ပြောင်းလဲမှုများ သိမ်းမည်';
+
+  @override
+  String get tripVoid => 'ခရီးမှတ်တမ်း ပယ်ဖျက်မည်';
+
+  @override
+  String get tripVoided => 'ပယ်ဖျက်ခဲ့သည်';
+
+  @override
+  String get tripVoidReason => 'ပယ်ဖျက်ရသည့် အကြောင်းရင်း';
+
+  @override
+  String get tripLinkedExpenses => 'ချိတ်ဆက်ထားသော ကုန်ကျစရိတ်များ';
+
+  @override
+  String get tripNoExpenses => 'ချိတ်ဆက်ထားသော ကုန်ကျစရိတ် မရှိပါ။';
+
+  @override
+  String get tripAttachExpenses => 'ချိတ်ဆက်မည့် ကုန်ကျစရိတ်များ ရွေးပါ';
+
+  @override
+  String get tripAddFuel => 'ဆီဖြည့်ရန် သို့မဟုတ် အားသွင်းရန်';
+
+  @override
+  String get tripAddExpense =>
+      'လမ်းအသုံးပြုခ သို့မဟုတ် ယာဉ်ရပ်နားခ မှတ်တမ်းတင်ရန်';
+
+  @override
+  String get tripParking => 'ယာဉ်ရပ်နားခ';
+
+  @override
+  String get tripTolls => 'လမ်းအသုံးပြုခ';
+
+  @override
+  String get tripAttachToTrip => 'ဤမှတ်တမ်းကို ခရီးနှင့် ချိတ်ဆက်မည်';
+
+  @override
+  String get tripLinkFailed =>
+      'မှတ်တမ်းကို သိမ်းပြီးပါပြီ။ ပြန်ချိတ်ဆက်ရန် ခရီးမှတ်တမ်းကို ဖွင့်ပါ။';
+
+  @override
+  String get tripGpsTitle => 'ခရီး GPS';
+
+  @override
+  String get tripGpsTracking => 'GPS မှတ်တမ်းတင်နေသည်';
+
+  @override
+  String get tripGpsRecord => 'GPS ဖြင့် လမ်းကြောင်း မှတ်တမ်းတင်မည်';
+
+  @override
+  String get tripGpsConsent =>
+      'ခရီးမပြီးမချင်း မျက်နှာပြင်ပိတ်ထားချိန်တွင်ပါ မှတ်တမ်းတင်သည်။ လမ်းကြောင်းကို သင်သာ ကြည့်နိုင်သည်။ AutoX က တည်နေရာများကို ရက် ၃၀ အထိ သိမ်းထားသည်။';
+
+  @override
+  String get tripGpsUnavailable =>
+      'GPS ကို အသုံးမပြုနိုင်ပါ။ ယာဉ်၏ အကွာအဝေးပြ ဖတ်ချက်ကို အသုံးပြုနိုင်ပါသည်။';
+
+  @override
+  String get tripGpsResume => 'GPS မှတ်တမ်းတင်မှု ပြန်စမည်';
+
+  @override
+  String get tripGpsPending => 'GPS မှတ်တမ်း တင်ရန် စောင့်နေသည်';
+
+  @override
+  String get tripGpsComplete => 'GPS လမ်းကြောင်း မှတ်တမ်း ပြည့်စုံသည်';
+
+  @override
+  String get tripGpsPartial => 'GPS လမ်းကြောင်း မှတ်တမ်း မပြည့်စုံပါ';
+
+  @override
+  String get tripGpsRemove => 'GPS လမ်းကြောင်း ဖယ်ရှားမည်';
+
+  @override
+  String get routesTitle => 'လမ်းကြောင်းများ';
+
+  @override
+  String get routesRefresh => 'လမ်းကြောင်းများ စင့်ခ်လုပ်မည်';
+
+  @override
+  String get routesEmpty =>
+      'တာဝန်ပေးထားသည့် လမ်းကြောင်း မရှိပါ။ တာဝန်များ ရယူရန် အင်တာနက် ချိတ်ပါ။';
+
+  @override
+  String get routesProgressReview =>
+      'မှတ်တိုင် သို့မဟုတ် လမ်းကြောင်း အပ်ဒိတ်အချို့ စစ်ဆေးရန် လိုသည်။';
+
+  @override
+  String get routesInspection => 'ခရီးမစမီ စစ်ဆေးခြင်း';
+
+  @override
+  String get routesCompleted => 'ပြီးစီးသည်';
+
+  @override
+  String get routesSkipped => 'ကျော်ခဲ့သည်';
+
+  @override
+  String get routesArrived => 'ရောက်ရှိသည်';
+
+  @override
+  String get routesStopPending => 'စောင့်ဆိုင်းဆဲ';
+
+  @override
+  String get routesFinish => 'လမ်းကြောင်း ပြီးဆုံးမည်';
+
+  @override
+  String get routesSkipReason => 'ကျော်ရသည့် အကြောင်းရင်း';
 }

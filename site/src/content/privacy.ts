@@ -5,7 +5,7 @@ export const PRIVACY_DOC: LegalDoc = {
   eyebrow: "Legal",
   title: "Privacy Policy",
   intro: "How AutoX collects, uses and protects your information across the apps, portal and website.",
-  lastUpdated: "October 22, 2026",
+  lastUpdated: "December 4, 2026",
   lede: [
     'Welcome to AutoX! We value your privacy and are committed to protecting your personal data. This Privacy Policy explains how AutoX ("we," "us," or "our") collects, uses, processes and protects information when you use our website, our mobile applications for Android and iOS, the AutoX web fleet portal, and any related services (collectively, the "Service").',
     "By using the Service, you consent to the collection and use of information described below.",
@@ -30,6 +30,10 @@ export const PRIVACY_DOC: LegalDoc = {
             {
               label: "Vehicle and records data",
               text: "Vehicle make, model, year, mileage logs, fuel and charging entries, maintenance and service history, expenses, insurance and registration details, and any photos or PDFs (receipts, invoices, policies) you attach to a vehicle.",
+            },
+            {
+              label: "Optional trip location",
+              text: "If you enable GPS for an active trip, AutoX collects location points, timestamps, and accuracy to calculate and display its path and distance. Recording can continue while the app is in the background. Odometer trips work without location permission.",
             },
             {
               label: "Shared and fleet data",
@@ -110,6 +114,10 @@ export const PRIVACY_DOC: LegalDoc = {
             {
               label: "Email delivery",
               text: "Azure Communication Services sends service emails such as verification codes, password resets and invitations.",
+            },
+            {
+              label: "Trip location controls",
+              text: "While authorized for the trip, the person who recorded it can view or remove the GPS path in Trip Log. Authorized fleet staff can see trip distance and coverage. AutoX removes raw location points from active server storage after 30 days.",
             },
             {
               label: "People you share with",

@@ -33,17 +33,10 @@ class FuelStatsScreen extends ConsumerStatefulWidget {
   ConsumerState<FuelStatsScreen> createState() => _FuelStatsScreenState();
 }
 
-class _FuelStatsScreenState extends ConsumerState<FuelStatsScreen> {
+class _FuelStatsScreenState extends ConsumerState<FuelStatsScreen>
+    with AutomaticKeepAliveClientMixin<FuelStatsScreen> {
   @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      ref.read(analyticsProvider).track(AnalyticsEvent.statsOpened, {
-        'screen': 'fuel',
-      });
-    });
-  }
+  bool get wantKeepAlive => true;
 
   void _changePeriod(StatsPeriod period) {
     ref.read(fuelStatsPeriodProvider.notifier).state = period;
@@ -91,6 +84,7 @@ class _FuelStatsScreenState extends ConsumerState<FuelStatsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     final s = AppLocalizations.of(context)!;
     final tokens = context.tokens;
     final vehicle = ref.watch(activeVehicleProvider).valueOrNull;
@@ -134,7 +128,6 @@ class _FuelStatsScreenState extends ConsumerState<FuelStatsScreen> {
             onAction: () => _changePeriod(StatsPeriod.all),
           )
         : StatsScaffold(
-            title: s.fuelStatsTitle,
             vehicleName: vehicle.displayName,
             period: period,
             yearOptions: stats.yearOptions,
@@ -167,10 +160,7 @@ class _FuelStatsScreenState extends ConsumerState<FuelStatsScreen> {
             ],
           );
 
-    return Scaffold(
-      appBar: AppBar(title: Text(s.fuelStatsTitle)),
-      body: body,
-    );
+    return body;
   }
 
   List<StatsKpi> _kpis(

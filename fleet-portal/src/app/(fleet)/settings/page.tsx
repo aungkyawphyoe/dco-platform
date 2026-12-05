@@ -1,23 +1,18 @@
 "use client";
 import { useFleetCurrency } from "@/lib/api/currency";
 import { CurrencySettings } from "@/components/currency/currency-settings";
-import { SubscriptionNotice } from "@/components/billing/subscription-notice";
 
 import { useState } from "react";
 import { FleetGuideHeader } from "@/components/guides/fleet-guide-header";
 import { Card } from "@dco/ui/components/card";
-import { Badge } from "@dco/ui/components/badge";
 import { Button } from "@dco/ui/components/button";
 import { Input } from "@dco/ui/components/input";
 import { Select } from "@dco/ui/components/select";
-import { DataPlate } from "@dco/ui/components/data-plate";
 import { SectionHeading } from "@dco/ui/components/section-heading";
 import { useLemons, useUpdateLemonThreshold } from "@/lib/api/hooks";
-import { orgRoleLabel } from "@/lib/api/types";
-import { useOrgId, useOrgRole, useSession } from "@/lib/auth/session-context";
+import { useOrgId, useOrgRole } from "@/lib/auth/session-context";
 
 export default function SettingsPage() {
-  const { org } = useSession();
   const orgId = useOrgId();
   const currency = useFleetCurrency(orgId).data?.currency ?? "—";
   const role = useOrgRole();
@@ -29,8 +24,6 @@ export default function SettingsPage() {
   const [value, setValue] = useState("1.5");
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-
-  const organization = org?.organization;
 
   async function onSaveThreshold() {
     setMessage(null);
@@ -53,36 +46,11 @@ export default function SettingsPage() {
   return (
     <div className="flex flex-col gap-6">
       <FleetGuideHeader guide="settings"
-        title="Organization settings"
-        description="Organization profile, subscription, currency, and cost thresholds"
+        title="Settings"
+        description="Fleet currency and cost thresholds"
       />
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <Card className="flex flex-col">
-          <SectionHeading title="Organization">
-            <Badge tone="info">{organization?.status ?? "—"}</Badge>
-          </SectionHeading>
-          <div className="p-5">
-            <DataPlate
-              className=""
-              fields={[
-                { label: "Name", value: organization?.name ?? "—" },
-                { label: "Type", value: organization?.type ?? "—" },
-                { label: "Plan", value: organization?.plan ?? "—" },
-                { label: "Contact email", value: organization?.contact_email ?? "—" },
-                { label: "Contact phone", value: organization?.contact_phone ?? "—" },
-                {
-                  label: "Your role",
-                  value: orgRoleLabel[organization?.role ?? ""] ?? organization?.role ?? "—",
-                },
-              ]}
-            />
-            <p className="mt-5 text-xs text-ink-caption">
-              Contact AutoX administration to update organization details.
-            </p>
-          </div>
-        </Card>
-
+      <div className="grid gap-6 lg:grid-cols-2">
         <Card className="flex flex-col">
           <SectionHeading title="Lemon threshold" />
           <div className="flex flex-1 flex-col p-5">
@@ -139,9 +107,8 @@ export default function SettingsPage() {
             )}
           </div>
         </Card>
+        <CurrencySettings />
       </div>
-      {organization && <SubscriptionNotice id={organization.id} />}
-      <CurrencySettings />
     </div>
   );
 }

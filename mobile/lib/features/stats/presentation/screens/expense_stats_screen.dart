@@ -31,17 +31,10 @@ class ExpenseStatsScreen extends ConsumerStatefulWidget {
   ConsumerState<ExpenseStatsScreen> createState() => _ExpenseStatsScreenState();
 }
 
-class _ExpenseStatsScreenState extends ConsumerState<ExpenseStatsScreen> {
+class _ExpenseStatsScreenState extends ConsumerState<ExpenseStatsScreen>
+    with AutomaticKeepAliveClientMixin<ExpenseStatsScreen> {
   @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      ref.read(analyticsProvider).track(AnalyticsEvent.statsOpened, {
-        'screen': 'expense',
-      });
-    });
-  }
+  bool get wantKeepAlive => true;
 
   void _changePeriod(StatsPeriod period) {
     ref.read(expenseStatsPeriodProvider.notifier).state = period;
@@ -77,6 +70,7 @@ class _ExpenseStatsScreenState extends ConsumerState<ExpenseStatsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     final s = AppLocalizations.of(context)!;
     final tokens = context.tokens;
     final vehicle = ref.watch(activeVehicleProvider).valueOrNull;
@@ -111,7 +105,6 @@ class _ExpenseStatsScreenState extends ConsumerState<ExpenseStatsScreen> {
             onAction: () => _changePeriod(StatsPeriod.all),
           )
         : StatsScaffold(
-            title: s.expenseStatsTitle,
             vehicleName: vehicle.displayName,
             period: period,
             yearOptions: stats.yearOptions,
@@ -146,10 +139,7 @@ class _ExpenseStatsScreenState extends ConsumerState<ExpenseStatsScreen> {
             ],
           );
 
-    return Scaffold(
-      appBar: AppBar(title: Text(s.expenseStatsTitle)),
-      body: body,
-    );
+    return body;
   }
 
   List<StatsKpi> _kpis(

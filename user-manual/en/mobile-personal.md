@@ -14,7 +14,8 @@ Use this guide to keep records for a vehicle you own. Have your email address an
 8. [Keep paperwork and part numbers with a vehicle](#keep-paperwork-and-part-numbers-with-a-vehicle)
 9. [Understand your running costs](#understand-your-running-costs)
 10. [Adjust your account and display preferences](#adjust-your-account-and-display-preferences)
-11. [Troubleshooting](#troubleshooting)
+11. [Log a trip](#log-a-trip)
+12. [Troubleshooting](#troubleshooting)
 
 **Guide symbols** · ℹ️ Note explains how the app works. ⚠️ Warning flags a possible loss of records or access.
 
@@ -103,7 +104,7 @@ Use **Documents** for paperwork you may need to show someone, such as an insuran
 
 ## Understand your running costs
 
-1. Select the vehicle and open the app menu. Choose the view that matches your question.
+1. Select the vehicle and open **Stats Report** from the app menu. Scroll the tabs to choose a report.
 
    | Your question | Where to look |
    | --- | --- |
@@ -123,6 +124,22 @@ Use **Documents** for paperwork you may need to show someone, such as an insuran
 | Check how you sign in | Open **Settings → Account connections** to see which sign-in methods are linked. |
 | Check your vehicle allowance | Open **Plans & subscriptions** and review your current plan before adding a vehicle. |
 | Keep a private reference | Open **Notes** and save a short reminder. Copy anything important elsewhere before replacing your phone. |
+
+## Log a trip
+
+Use Trip Log to keep a mileage history for an owned vehicle. AutoX calculates trip distance from the two odometer readings you confirm.
+
+1. On the dashboard, open Trip Log and tap Add trip.
+2. Confirm your vehicle, departure time, and starting odometer. Enter the destination and choose Personal or Business.
+3. Tap Start trip. When you arrive and park, return to Trip Log and tap End trip.
+4. Confirm the arrival time and ending odometer, then tap End trip. Check distance and sync status in Trip history.
+5. For an earlier trip, open Add trip. Enter the actual times and both readings, then tap Save completed trip.
+
+You can save a trip without internet. Pending sync means the app has saved the trip on your phone. Trip Log uses odometer readings, so it needs no location permission.
+
+1. After a trip syncs, open its history row to edit it or void it with a reason. Voiding frees its expense links and preserves the vehicle's highest accepted odometer.
+2. Open Linked expenses on a trip to choose its fuel, charge, toll, or parking records. To link a new expense, open its form from the active trip and leave Link this record to the trip selected.
+3. When the GPS pilot is available, turn on Record GPS path on the start form and grant location access. Finish normally even if recording is interrupted. Open the completed trip to check its GPS distance or remove the path.
 
 ## Troubleshooting
 

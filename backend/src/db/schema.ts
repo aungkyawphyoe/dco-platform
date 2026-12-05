@@ -6,6 +6,7 @@ import {
   bigserial,
   boolean,
   date,
+  doublePrecision,
   integer,
   jsonb,
   numeric,
@@ -232,6 +233,97 @@ export const vehicleOwnershipPeriods = pgTable("vehicle_ownership_periods", {
   organization: index("vehicle_ownership_period_org").on(table.orgId, table.vehicleId),
   principal: check("ownership_period_principal", sql`(${table.userId} IS NULL) <> (${table.orgId} IS NULL)`),
 }));
+
+export const routeTemplates = pgTable("route_templates", {
+  id: uuid("id").primaryKey(),
+  orgId: uuid("org_id").notNull().references(() => organizations.id),
+  plan: jsonb("plan").notNull(),
+  revision: integer("revision").notNull().default(1),
+  archived: boolean("archived").notNull().default(false),
+});
+
+export const routeRuns = pgTable("route_runs", {
+  id: uuid("id").primaryKey(),
+  orgId: uuid("org_id").notNull().references(() => organizations.id),
+  vehicleId: uuid("vehicle_id").notNull().references(() => vehicles.id),
+  ownershipPeriodId: uuid("ownership_period_id").notNull().references(() => vehicleOwnershipPeriods.id),
+  templateId: uuid("template_id").notNull().references(() => routeTemplates.id),
+  templateRevision: integer("template_revision").notNull(),
+  plan: jsonb("plan").notNull(),
+  scheduledAt: timestamp("scheduled_at", { withTimezone: true }).notNull(),
+  revision: integer("revision").notNull().default(1),
+  driverId: uuid("driver_id").notNull().references(() => users.id),
+  assignmentId: uuid("assignment_id").notNull().references(() => driverAssignments.id),
+  state: text("state").notNull().default("published"),
+});
+
+export const routeEvents = pgTable("route_events", {
+  id: uuid("id").primaryKey(),
+  runId: uuid("run_id").notNull().references(() => routeRuns.id),
+  actorId: uuid("actor_id").notNull().references(() => users.id),
+  runRevision: integer("run_revision").notNull(),
+  payload: jsonb("payload").notNull(),
+  eventAt: timestamp("event_at", { withTimezone: true }).notNull(),
+  receivedAt: timestamp("received_at", { withTimezone: true }).notNull().defaultNow(),
+  status: text("status").notNull().default("accepted"),
+  decisionBy: uuid("decision_by").references(() => users.id),
+});
+
+export const trips = pgTable("trips", {
+  id: uuid("id").primaryKey(),
+  vehicleId: uuid("vehicle_id").notNull().references(() => vehicles.id),
+  ownershipPeriodId: uuid("ownership_period_id").notNull().references(() => vehicleOwnershipPeriods.id),
+  orgId: uuid("org_id").references(() => organizations.id),
+  createdBy: uuid("created_by").notNull().references(() => users.id),
+  origin: text("origin"),
+  driverLabel: text("driver_label"),
+  note: text("note"),
+  destination: text("destination").notNull(),
+  purpose: text("purpose").notNull(),
+  billable: boolean("billable"),
+  startedAt: timestamp("started_at", { withTimezone: true }).notNull(),
+  endedAt: timestamp("ended_at", { withTimezone: true }).notNull(),
+  startOdometer: numeric("start_odometer", { precision: 12, scale: 1 }).notNull(),
+  endOdometer: numeric("end_odometer", { precision: 12, scale: 1 }).notNull(),
+  odometerUnit: mileageUnitEnum("odometer_unit").notNull(),
+  routeRunId: uuid("route_run_id").references(() => routeRuns.id),
+  routeRunRevision: integer("route_run_revision"),
+  voidedAt: timestamp("voided_at", { withTimezone: true }),
+  adminCorrectedBy: uuid("admin_corrected_by").references(() => users.id),
+  revision: integer("revision").notNull().default(1),
+});
+
+export const tripAmendments = pgTable("trip_amendments", {
+  id: uuid("id").primaryKey(),
+  tripId: uuid("trip_id").notNull().references(() => trips.id),
+  actorId: uuid("actor_id").notNull().references(() => users.id),
+  request: jsonb("request").notNull(),
+  prior: jsonb("prior").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const tripExpenseLinks = pgTable("trip_expense_links", {
+  tripId: uuid("trip_id").notNull().references(() => trips.id),
+  kind: text("kind").notNull(),
+  sourceId: uuid("source_id").notNull(),
+}, (table) => ({ key: primaryKey({ columns: [table.kind, table.sourceId] }) }));
+
+export const tripTrackBatches = pgTable("trip_track_batches", {
+  tripId: uuid("trip_id").notNull().references(() => trips.id),
+  batchId: uuid("batch_id").notNull(),
+  points: jsonb("points").notNull(),
+  receivedAt: timestamp("received_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => ({ key: primaryKey({ columns: [table.tripId, table.batchId] }) }));
+
+export const tripTrackSummaries = pgTable("trip_track_summaries", {
+  tripId: uuid("trip_id").primaryKey().references(() => trips.id),
+  distanceKm: doublePrecision("distance_km"),
+  complete: boolean("complete").notNull(),
+  pointCount: integer("point_count").notNull(),
+  batchIds: uuid("batch_ids").array().notNull(),
+  removed: boolean("removed").notNull().default(false),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+});
 
 export const ownershipMigrationReviews = pgTable("ownership_migration_reviews", {
   entityType: text("entity_type").notNull(),

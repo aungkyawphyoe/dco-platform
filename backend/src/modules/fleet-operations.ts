@@ -6,7 +6,7 @@ import { assertOrganizationWritable } from "../lib/subscriptions.js";
 import { maintenanceState, workOrderStalled, type AttentionItem } from "../lib/fleet-attention.js";
 import { reportingToday } from "../lib/fleet-analytics.js";
 import { csvCell } from "../lib/fleet-analytics.js";
-import { and, desc, eq, inArray } from "drizzle-orm";
+import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import type { FastifyPluginAsync } from "fastify";
 import { z } from "zod";
 import type { Db } from "../db/client.js";
@@ -433,7 +433,7 @@ export const fleetOperationsPlugin: FastifyPluginAsync = async (app) => {
         fuelTypeName: fuelType.name, unit: fuelType.unit, loggedOn: body.logged_on,
         amount: String(body.amount), cost: String(body.cost),
       }).returning();
-      await tx.update(vehicles).set({ mileage: String(body.odometer_km), updatedAt: new Date() }).where(eq(vehicles.id, body.vehicle_id));
+      await tx.update(vehicles).set({ mileage: sql`greatest(${vehicles.mileage}, ${body.odometer_km})`, updatedAt: new Date() }).where(eq(vehicles.id, body.vehicle_id));
       return [log];
     });
     const payload = {
@@ -1030,7 +1030,7 @@ export const fleetOperationsPlugin: FastifyPluginAsync = async (app) => {
         }).returning();
         items.push(createdItem);
       }
-      await tx.update(vehicles).set({ mileage: String(body.odometer_km), updatedAt: new Date() }).where(eq(vehicles.id, vehicleId));
+      await tx.update(vehicles).set({ mileage: sql`greatest(${vehicles.mileage}, ${body.odometer_km})`, updatedAt: new Date() }).where(eq(vehicles.id, vehicleId));
       return { created, items };
     });
     const payload = {

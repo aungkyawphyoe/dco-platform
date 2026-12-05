@@ -184,7 +184,7 @@ export default [
       {
         "kind": "steps",
         "items": [
-          "Select the vehicle and open the app menu. Choose the view that matches your question."
+          "Select the vehicle and open Stats Report from the app menu. Scroll the tabs to choose a report."
         ]
       },
       {
@@ -257,6 +257,39 @@ export default [
     "slug": "adjust-your-account-and-display-preferences"
   },
   {
+    "slug": "log-a-trip",
+    "title": "Log a trip",
+    "updatedOn": "2026-12-04",
+    "blocks": [
+      {
+        "kind": "paragraph",
+        "text": "Use Trip Log to keep a mileage history for an owned vehicle. AutoX calculates trip distance from the two odometer readings you confirm."
+      },
+      {
+        "kind": "steps",
+        "items": [
+          "On the dashboard, open Trip Log and tap Add trip.",
+          "Confirm your vehicle, departure time, and starting odometer. Enter the destination and choose Personal or Business.",
+          "Tap Start trip. When you arrive and park, return to Trip Log and tap End trip.",
+          "Confirm the arrival time and ending odometer, then tap End trip. Check distance and sync status in Trip history.",
+          "For an earlier trip, open Add trip. Enter the actual times and both readings, then tap Save completed trip."
+        ]
+      },
+      {
+        "kind": "note",
+        "text": "You can save a trip without internet. Pending sync means the app has saved the trip on your phone. Trip Log uses odometer readings, so it needs no location permission."
+      },
+      {
+        "kind": "steps",
+        "items": [
+          "After a trip syncs, open its history row to edit it or void it with a reason. Voiding frees its expense links and preserves the vehicle's highest accepted odometer.",
+          "Open Linked expenses on a trip to choose its fuel, charge, toll, or parking records. To link a new expense, open its form from the active trip and leave Link this record to the trip selected.",
+          "When the GPS pilot is available, turn on Record GPS path on the start form and grant location access. Finish normally even if recording is interrupted. Open the completed trip to check its GPS distance or remove the path."
+        ]
+      }
+    ]
+  },
+  {
     "title": "Troubleshooting",
     "blocks": [
       {
@@ -291,4 +324,5 @@ export default [
     ],
     "slug": "troubleshooting"
   }
+
 ] satisfies DocArticle[];

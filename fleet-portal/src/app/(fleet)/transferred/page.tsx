@@ -25,7 +25,7 @@ export default function TransferredPage() {
   return (
     <div className="flex flex-col gap-6">
       <FleetGuideHeader guide="transfers"
-        title="Transferred"
+        title="Transfers"
         meta={items.length ? `${items.length} vehicles` : undefined}
         description="Read-only audit of vehicles transferred out of the organization"
       />

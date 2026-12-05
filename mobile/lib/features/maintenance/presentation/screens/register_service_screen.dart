@@ -635,7 +635,7 @@ class _RegisterServiceScreenState extends ConsumerState<RegisterServiceScreen> {
                                       decimal: true,
                                     ),
                                 decoration: InputDecoration(
-                                  hintText: s.registerServiceCostHint,
+                                  labelText: s.registerServiceCostHint,
                                   suffixIcon: Padding(
                                     padding: const EdgeInsets.only(
                                       right: 12,

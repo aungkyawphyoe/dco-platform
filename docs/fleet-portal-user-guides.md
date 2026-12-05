@@ -7,7 +7,7 @@ Every new user-facing Fleet Portal feature must ship with a User Guide beside it
 | Portal section | Guided pages |
 | --- | --- |
 | Overview | Dashboard, Analytics |
-| Fleet | Vehicles, Maintenance Catalog, Work Orders, Incidents, Agreements, Inspections, Driver Assignments |
+| Fleet | Vehicles, Maintenance Catalog, Work Orders, Incidents, Agreements, Inspections, Driver Assignments, Trips, Routes |
 | Submissions | Submission Review |
 | Configuration | Members, Workshops, Warranty Templates, Organization Settings |
 | Data | Reports, Transferred |

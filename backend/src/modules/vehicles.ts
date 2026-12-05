@@ -189,14 +189,15 @@ export const vehiclesPlugin: FastifyPluginAsync = async (app) => {
     return publicVehicle(row, await nextMaintenance(app.db, row.id, reqNum(row.mileage)));
   });
 
-  app.patch("/vehicles/:vehicleId", async (request) => {
+  app.patch("/vehicles/:vehicleId", async (request) => app.db.transaction(async (tx) => {
     requireOwner(request);
     const { vehicleId } = request.params as { vehicleId: string };
     const body = vehiclePatch.parse(request.body ?? {});
-    const row = await getOwnedVehicle(app.db, request.authUser!.sub, vehicleId);
+    await tx.select({ id: vehicles.id }).from(vehicles).where(eq(vehicles.id, vehicleId)).for("update");
+    const row = await getOwnedVehicle(tx, request.authUser!.sub, vehicleId);
     const raw = request.body as {purchase_currency?:string;currency?:string};
     const purchaseCurrency = body.purchase_price != null || raw.purchase_currency !== undefined || raw.currency !== undefined
-      ? await incomingCurrency(app.db,request.body,[body.purchase_price],row.purchasePrice != null ? {currency:row.purchaseCurrency,amounts:[row.purchasePrice]} : undefined)
+      ? await incomingCurrency(tx,request.body,[body.purchase_price],row.purchasePrice != null ? {currency:row.purchaseCurrency,amounts:[row.purchasePrice]} : undefined)
       : row.purchaseCurrency;
     if (body.year !== undefined && !yearOk(body.year)) {
       throw new AppError(422, "invalid_year", "Year must be 1900 through next year");
@@ -206,14 +207,14 @@ export const vehiclesPlugin: FastifyPluginAsync = async (app) => {
     }
     if (body.license_plate || body.vin !== undefined) {
       await assertPlateVin(
-        app.db,
+        tx,
         request.authUser!.sub,
         body.license_plate ?? row.licensePlate,
         body.vin === undefined ? row.vin : body.vin,
         row.id,
       );
     }
-    const [updated] = await app.db
+    const [updated] = await tx
       .update(vehicles)
       .set({
         purchaseCurrency,
@@ -237,8 +238,8 @@ export const vehiclesPlugin: FastifyPluginAsync = async (app) => {
       })
       .where(eq(vehicles.id, vehicleId))
       .returning();
-    const payload = publicVehicle(updated, await nextMaintenance(app.db, updated.id, reqNum(updated.mileage)));
-    await fanOutVehicleChange(app.db, {
+    const payload = publicVehicle(updated, await nextMaintenance(tx, updated.id, reqNum(updated.mileage)));
+    await fanOutVehicleChange(tx, {
       vehicleId: updated.id,
       entityType: "vehicle",
       entityId: updated.id,
@@ -246,7 +247,7 @@ export const vehiclesPlugin: FastifyPluginAsync = async (app) => {
       payload,
     });
     return payload;
-  });
+  }));
 
   app.post("/vehicles/:vehicleId/archive", async (request) => {
     requireOwner(request);

@@ -12,7 +12,8 @@ Use your fleet account to inspect assigned vehicles, log fuel, and send problems
 6. [Read your reports after a shift](#read-your-reports-after-a-shift)
 7. [Find vehicle records during a shift](#find-vehicle-records-during-a-shift)
 8. [Check whether a saved entry reached the fleet](#check-whether-a-saved-entry-reached-the-fleet)
-9. [Troubleshooting](#troubleshooting)
+9. [Log an assigned vehicle trip](#log-an-assigned-vehicle-trip)
+10. [Troubleshooting](#troubleshooting)
 
 **Guide symbols** · ⚠️ Warning flags a safety or data risk. ℹ️ Note explains what happens to a record.
 
@@ -84,7 +85,7 @@ Use a service record when work has already taken place. It gives the fleet a dat
 | Upcoming work | Open **Maintenance Plan** for the selected vehicle. Use its due information to coordinate servicing with your supervisor. Your organization manages the plan. |
 | A receipt or vehicle paper | Open **Documents** and select the named document to view its file. Connect to the internet if the file is stored in the cloud. |
 | A replacement part number | Open **Parts** and look for the component name. Check its brand and part number before using it in a service record. |
-| A summary of costs | Open **Refuel Stats**, **Maintenance Stats**, or **Expense Stats** in the app menu. Check the selected vehicle and time period before comparing totals. |
+| A summary of costs | Open **Stats Report** in the app menu and scroll the tabs to choose a report. Check the selected vehicle and time period before comparing totals. |
 | A private reminder | Tap **Notes**. Notes stay on your phone. To tell the repair team about a fault, submit an issue report. |
 
 ## Check whether a saved entry reached the fleet
@@ -94,6 +95,21 @@ Use a service record when work has already taken place. It gives the fleet a dat
 3. Check **Submission review** if your entry needs an administrator’s decision. **Waiting for Fleet Admin** means it awaits review. **Accepted by Fleet Admin** or **Declined by Fleet Admin** tells you the decision. If you need help with a declined entry, give the administrator the vehicle and record date.
 
 > ⚠️ **Warning** · Keep the app and its data on the phone while entries are pending. Clearing app data can erase unsent records.
+
+## Log an assigned vehicle trip
+
+Trip Log keeps your completed trip records for assigned vehicles. Your Fleet Admin and Manager can view a completed trip after it syncs.
+
+1. Open Trip Log on the dashboard and tap Add trip. Confirm the assigned vehicle.
+2. Confirm the departure time and starting odometer. Enter the destination, choose a purpose and billable status, then tap Start trip.
+3. Once parked, open Trip Log and tap End trip. Confirm the arrival time and ending odometer.
+4. For an earlier trip, open Add trip. Enter the actual times and both readings, then tap Save completed trip.
+
+You can start and finish a trip offline. If a submission needs review, check Submission Review in the app for the Fleet Admin’s decision.
+
+1. Open a trip in history to link its fuel, charging, toll, or parking records. A revision that conflicts with a Fleet Admin correction can go to Submission Review.
+2. For a dispatched trip, open Routes while connected and check your assigned vehicle and stop list. Complete the pre-trip inspection while online. Select Start trip from the route card.
+3. Mark each stop Arrived, Completed, or Skipped. Enter a reason for a skipped stop. End the trip and select Finish route when the stop list is finished. For a handoff, finish and sync your trip before the manager assigns the next driver.
 
 ## Troubleshooting
 

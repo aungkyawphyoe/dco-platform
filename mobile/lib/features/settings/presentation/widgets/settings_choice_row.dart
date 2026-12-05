@@ -21,46 +21,14 @@ class SettingsChoiceRow<T> extends StatelessWidget {
         for (var i = 0; i < options.length; i++) ...[
           if (i > 0) SizedBox(width: tokens.space.s3),
           Expanded(
-            child: _ChoiceChip(
-              label: options[i].label,
+            child: ChoiceChip(
+              label: Text(options[i].label),
               selected: options[i].value == selected,
-              onTap: () => onSelected(options[i].value),
+              onSelected: (_) => onSelected(options[i].value),
             ),
           ),
         ],
       ],
-    );
-  }
-}
-
-class _ChoiceChip extends StatelessWidget {
-  const _ChoiceChip({required this.label, required this.selected, required this.onTap});
-
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = context.tokens;
-    return Material(
-      color: selected ? tokens.button.primary.background : tokens.background.input,
-      borderRadius: BorderRadius.circular(tokens.radius.md),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(tokens.radius.md),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 44),
-          child: Center(
-            child: Text(
-              label,
-              style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                color: selected ? tokens.text.onAccent : tokens.text.primary,
-              ),
-            ),
-          ),
-        ),
-      ),
     );
   }
 }

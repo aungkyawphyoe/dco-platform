@@ -30,6 +30,9 @@ part 'app_database.g.dart';
     NoteRecords,
     WarrantyRecords,
     HandoverReceiptRecords,
+    TripRecords,
+    TripGpsJobs,
+    TripGpsPoints,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -55,12 +58,29 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 31;
+  int get schemaVersion => 34;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (migrator) => migrator.createAll(),
     onUpgrade: (migrator, from, to) async {
+      if (from < 32) await migrator.createTable(tripRecords);
+      if (from >= 32 && from < 34) {
+        await migrator.addColumn(tripRecords, tripRecords.origin);
+        await migrator.addColumn(tripRecords, tripRecords.driverLabel);
+        await migrator.addColumn(tripRecords, tripRecords.note);
+      }
+      if (from == 32) {
+        await migrator.addColumn(tripRecords, tripRecords.revision);
+        await migrator.addColumn(tripRecords, tripRecords.routeRunId);
+        await migrator.addColumn(tripRecords, tripRecords.routeRunRevision);
+        await migrator.addColumn(tripRecords, tripRecords.expenseLinks);
+        await migrator.addColumn(tripRecords, tripRecords.voidedAt);
+      }
+      if (from < 33) {
+        await migrator.createTable(tripGpsJobs);
+        await migrator.createTable(tripGpsPoints);
+      }
       if (from >= 6 && from < 31) {
         await migrator.addColumn(fuelLogRecords, fuelLogRecords.batteryLevelBefore);
       }

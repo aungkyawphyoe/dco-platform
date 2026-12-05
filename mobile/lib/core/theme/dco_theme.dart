@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import 'dco_layout.dart';
 import 'dco_tokens.dart';
 
 /// Builds the app theme for [brightness] from the matching generated token set.
@@ -9,7 +10,7 @@ ThemeData buildDcoTheme(Brightness brightness) {
   final tokens = brightness == Brightness.dark
       ? DcoTokens.asciiGarageDark
       : DcoTokens.asciiGarageLight;
-  final scheme = brightness == Brightness.dark
+  final baseScheme = brightness == Brightness.dark
       ? ColorScheme.dark(
           primary: tokens.text.accent,
           onPrimary: tokens.text.onAccent,
@@ -35,6 +36,20 @@ ThemeData buildDcoTheme(Brightness brightness) {
           outlineVariant: tokens.border.divider,
         );
 
+  final scheme = baseScheme.copyWith(
+    onSurfaceVariant: tokens.text.secondary,
+    surfaceContainer: tokens.background.secondary,
+    surfaceContainerHigh: tokens.background.card,
+    surfaceContainerHighest: tokens.background.input,
+    primaryContainer: tokens.background.navActive,
+    onPrimaryContainer: tokens.text.accent,
+    secondaryContainer: tokens.background.navActive,
+    onSecondaryContainer: tokens.text.accent,
+    tertiaryContainer: tokens.background.navActive,
+    onTertiaryContainer: tokens.text.accent,
+    scrim: tokens.background.overlay.withValues(alpha: 1),
+  );
+
   final barlowTitle = GoogleFonts.barlow(
     fontWeight: FontWeight.w600,
     color: tokens.text.primary,
@@ -42,6 +57,16 @@ ThemeData buildDcoTheme(Brightness brightness) {
   final plexBody = GoogleFonts.ibmPlexSans(
     fontWeight: FontWeight.w400,
     color: tokens.text.primary,
+  );
+
+  OutlineInputBorder fieldOutline(Color color, {double width = 1}) =>
+      OutlineInputBorder(
+        borderRadius: BorderRadius.circular(tokens.radius.sm),
+        borderSide: BorderSide(color: color, width: width),
+      );
+
+  final dialogShape = RoundedRectangleBorder(
+    borderRadius: BorderRadius.circular(28),
   );
 
   return ThemeData(
@@ -54,12 +79,67 @@ ThemeData buildDcoTheme(Brightness brightness) {
     dividerColor: tokens.border.divider,
     extensions: [tokens],
     filledButtonTheme: FilledButtonThemeData(
-      style: FilledButton.styleFrom(
-        backgroundColor: tokens.button.primary.background,
-        foregroundColor: tokens.button.primary.text,
-        disabledBackgroundColor: tokens.button.primary.backgroundDisabled,
-        disabledForegroundColor: tokens.button.primary.textDisabled,
+      style: buildDcoButtonStyle(tokens.button.primary),
+    ),
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: buildDcoButtonStyle(tokens.button.secondary),
+    ),
+    textButtonTheme: TextButtonThemeData(
+      style: buildDcoButtonStyle(tokens.button.tertiary, horizontalPadding: 12),
+    ),
+    chipTheme: ChipThemeData(
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(tokens.radius.md),
       ),
+      color: WidgetStateProperty.resolveWith((states) {
+        if (states.contains(WidgetState.disabled)) return Colors.transparent;
+        return states.contains(WidgetState.selected)
+            ? scheme.secondaryContainer
+            : Colors.transparent;
+      }),
+      side: WidgetStateBorderSide.resolveWith((states) {
+        if (states.contains(WidgetState.selected)) return BorderSide.none;
+        return BorderSide(
+          color: states.contains(WidgetState.disabled)
+              ? tokens.border.divider
+              : tokens.border.defaultColor,
+        );
+      }),
+      checkmarkColor: scheme.onSecondaryContainer,
+      showCheckmark: true,
+      elevation: 0,
+      surfaceTintColor: Colors.transparent,
+    ),
+    dialogTheme: DialogThemeData(
+      backgroundColor: scheme.surfaceContainerHigh,
+      barrierColor: tokens.background.overlay,
+      surfaceTintColor: Colors.transparent,
+      shape: dialogShape,
+      constraints: const BoxConstraints(minWidth: 280, maxWidth: 560),
+      titleTextStyle: barlowTitle.copyWith(fontSize: 24, height: 32 / 24),
+      contentTextStyle: plexBody.copyWith(
+        color: tokens.text.secondary,
+        fontSize: 14,
+        height: 20 / 14,
+      ),
+    ),
+    datePickerTheme: DatePickerThemeData(
+      backgroundColor: scheme.surfaceContainerHigh,
+      surfaceTintColor: Colors.transparent,
+      shape: dialogShape,
+      dividerColor: tokens.border.divider,
+    ),
+    timePickerTheme: TimePickerThemeData(
+      backgroundColor: scheme.surfaceContainerHigh,
+      shape: dialogShape,
+      dialBackgroundColor: tokens.background.secondary,
+      dialHandColor: scheme.primary,
+      hourMinuteColor: WidgetStateColor.resolveWith(
+        (states) => states.contains(WidgetState.selected)
+            ? scheme.primaryContainer
+            : scheme.surfaceContainerHighest,
+      ),
+      dayPeriodBorderSide: BorderSide(color: tokens.border.defaultColor),
     ),
     cardTheme: CardThemeData(
       color: tokens.background.card,
@@ -136,31 +216,49 @@ ThemeData buildDcoTheme(Brightness brightness) {
       }),
     ),
     inputDecorationTheme: InputDecorationTheme(
+      floatingLabelBehavior: FloatingLabelBehavior.auto,
+      alignLabelWithHint: true,
       filled: true,
       fillColor: tokens.input.background,
-      hintStyle: GoogleFonts.ibmPlexSans(color: tokens.input.placeholder),
-      labelStyle: GoogleFonts.ibmPlexSans(color: tokens.text.secondary),
-      errorStyle: GoogleFonts.ibmPlexSans(color: tokens.status.dangerFg),
+      constraints: const BoxConstraints(minHeight: DcoLayout.minTapTarget),
+      hintStyle: plexBody.copyWith(color: tokens.input.placeholder),
+      helperStyle: plexBody.copyWith(color: tokens.text.caption, fontSize: 12),
+      labelStyle: WidgetStateTextStyle.resolveWith(
+        (states) => plexBody.copyWith(
+          color: states.contains(WidgetState.disabled)
+              ? tokens.text.disabled
+              : tokens.text.secondary,
+        ),
+      ),
+      floatingLabelStyle: WidgetStateTextStyle.resolveWith((states) {
+        if (states.contains(WidgetState.error)) {
+          return plexBody.copyWith(color: tokens.status.dangerFg);
+        }
+        if (states.contains(WidgetState.focused)) {
+          return plexBody.copyWith(color: tokens.input.borderFocus);
+        }
+        return plexBody.copyWith(
+          color: states.contains(WidgetState.disabled)
+              ? tokens.text.disabled
+              : tokens.text.secondary,
+        );
+      }),
+      errorStyle: plexBody.copyWith(
+        color: tokens.status.dangerFg,
+        fontSize: 12,
+      ),
+      helperMaxLines: 3,
+      errorMaxLines: 3,
       contentPadding: EdgeInsets.symmetric(
         horizontal: tokens.space.s4,
         vertical: tokens.space.s3,
       ),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(tokens.radius.md),
-        borderSide: BorderSide(color: tokens.input.border),
-      ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(tokens.radius.md),
-        borderSide: BorderSide(color: tokens.input.borderFocus, width: 2),
-      ),
-      errorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(tokens.radius.md),
-        borderSide: BorderSide(color: tokens.input.errorBorder),
-      ),
-      focusedErrorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(tokens.radius.md),
-        borderSide: BorderSide(color: tokens.input.errorBorder, width: 2),
-      ),
+      border: fieldOutline(tokens.input.border),
+      disabledBorder: fieldOutline(tokens.border.divider),
+      enabledBorder: fieldOutline(tokens.input.border),
+      focusedBorder: fieldOutline(tokens.input.borderFocus, width: 3),
+      errorBorder: fieldOutline(tokens.input.errorBorder),
+      focusedErrorBorder: fieldOutline(tokens.input.errorBorder, width: 2),
     ),
     snackBarTheme: SnackBarThemeData(
       backgroundColor: tokens.background.secondary,
@@ -170,5 +268,48 @@ ThemeData buildDcoTheme(Brightness brightness) {
         borderRadius: BorderRadius.circular(tokens.radius.lg),
       ),
     ),
+  );
+}
+
+/// Maps AutoX button colors to Material 3 interactive states.
+ButtonStyle buildDcoButtonStyle(
+  DcoButtonColors colors, {
+  double horizontalPadding = 16,
+}) {
+  return ButtonStyle(
+    minimumSize: const WidgetStatePropertyAll(
+      Size(DcoLayout.minTapTarget, DcoLayout.minTapTarget),
+    ),
+    tapTargetSize: MaterialTapTargetSize.padded,
+    visualDensity: VisualDensity.standard,
+    padding: WidgetStatePropertyAll(
+      EdgeInsets.symmetric(horizontal: horizontalPadding, vertical: 10),
+    ),
+    shape: const WidgetStatePropertyAll(StadiumBorder()),
+    foregroundColor: WidgetStateProperty.resolveWith(
+      (states) => states.contains(WidgetState.disabled)
+          ? colors.textDisabled
+          : colors.text,
+    ),
+    backgroundColor: WidgetStateProperty.resolveWith((states) {
+      if (states.contains(WidgetState.disabled)) {
+        return colors.backgroundDisabled;
+      }
+      if (states.contains(WidgetState.pressed)) return colors.backgroundPressed;
+      if (states.contains(WidgetState.hovered)) return colors.backgroundHover;
+      return colors.background;
+    }),
+    side: WidgetStateProperty.resolveWith((states) {
+      if (states.contains(WidgetState.focused)) {
+        final focusColor = colors.border.a > 0 ? colors.border : colors.text;
+        return BorderSide(color: focusColor, width: 2);
+      }
+      if (colors.border.a == 0) return BorderSide.none;
+      return BorderSide(
+        color: states.contains(WidgetState.disabled)
+            ? colors.textDisabled
+            : colors.border,
+      );
+    }),
   );
 }

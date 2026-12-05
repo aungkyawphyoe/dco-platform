@@ -276,3 +276,7 @@ admin_partner_status_changed
 - Owner impersonation with audit
 - Billing console
 - Mileage correction workflow (admin exception to monotonic mileage)
+
+## Organization trip and route counts
+
+Organization detail shows completed trip and route counts for support. Voided trips are excluded. The Fleet Portal provides the trip ledger to Fleet Admins and Managers. See the [Trip Log FRD](trips.md).

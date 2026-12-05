@@ -5,13 +5,12 @@ import 'package:dco_mobile/features/stats/presentation/widgets/stats_kpi_grid.da
 import 'package:dco_mobile/generated/app_localizations.dart';
 import 'package:flutter/material.dart';
 
-/// Shared shell for the three stats screens: app bar, active-vehicle header
+/// Shared layout for stats tabs: active-vehicle header
 /// line, definitions action, filter row, KPI grid, then charts
 /// (FRD stats.md common shell).
 class StatsScaffold extends StatelessWidget {
   const StatsScaffold({
     super.key,
-    required this.title,
     required this.vehicleName,
     required this.period,
     required this.yearOptions,
@@ -22,7 +21,6 @@ class StatsScaffold extends StatelessWidget {
     required this.charts,
   });
 
-  final String title;
   final String vehicleName;
   final StatsPeriod period;
   final List<int> yearOptions;
@@ -53,22 +51,24 @@ class StatsScaffold extends StatelessWidget {
                   vehicleName,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context)
-                      .textTheme
-                      .bodyMedium
-                      ?.copyWith(color: tokens.text.secondary),
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    color: tokens.text.secondary,
+                  ),
                 ),
               ),
               TextButton.icon(
                 key: const Key('stats-definitions'),
                 onPressed: onOpenDefinitions,
-                icon: Icon(Icons.info_outline, size: 18, color: tokens.text.link),
+                icon: Icon(
+                  Icons.info_outline,
+                  size: 18,
+                  color: tokens.text.link,
+                ),
                 label: Text(
                   s.statsDefinitionsAction,
-                  style: Theme.of(context)
-                      .textTheme
-                      .bodySmall
-                      ?.copyWith(color: tokens.text.link),
+                  style: Theme.of(
+                    context,
+                  ).textTheme.bodySmall?.copyWith(color: tokens.text.link),
                 ),
               ),
             ],
@@ -105,50 +105,50 @@ class StatsSkeleton extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = context.tokens;
     Widget box({double height = 16, double? width}) => Container(
-          height: height,
-          width: width,
-          decoration: BoxDecoration(
-            color: tokens.background.skeleton,
-            borderRadius: BorderRadius.circular(tokens.radius.md),
-          ),
-        );
+      height: height,
+      width: width,
+      decoration: BoxDecoration(
+        color: tokens.background.skeleton,
+        borderRadius: BorderRadius.circular(tokens.radius.md),
+      ),
+    );
 
     Widget card(double height) => Container(
-          height: height,
-          decoration: BoxDecoration(
-            color: tokens.background.skeleton,
-            borderRadius: BorderRadius.circular(tokens.radius.lg),
-          ),
-        );
-
-    return Padding(
-      padding: EdgeInsets.all(tokens.space.s4),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          box(width: 140),
-          SizedBox(height: tokens.space.s4),
-          Row(
-            children: [
-              Expanded(child: card(56)),
-              SizedBox(width: tokens.space.s3),
-              Expanded(child: card(56)),
-            ],
-          ),
-          SizedBox(height: tokens.space.s4),
-          Row(
-            children: [
-              Expanded(child: card(96)),
-              SizedBox(width: tokens.space.s3),
-              Expanded(child: card(96)),
-            ],
-          ),
-          SizedBox(height: tokens.space.s3),
-          card(200),
-          SizedBox(height: tokens.space.s3),
-          card(200),
-        ],
+      height: height,
+      decoration: BoxDecoration(
+        color: tokens.background.skeleton,
+        borderRadius: BorderRadius.circular(tokens.radius.lg),
       ),
+    );
+
+    return ListView(
+      padding: EdgeInsets.all(tokens.space.s4),
+      children: [
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: box(width: 140),
+        ),
+        SizedBox(height: tokens.space.s4),
+        Row(
+          children: [
+            Expanded(child: card(56)),
+            SizedBox(width: tokens.space.s3),
+            Expanded(child: card(56)),
+          ],
+        ),
+        SizedBox(height: tokens.space.s4),
+        Row(
+          children: [
+            Expanded(child: card(96)),
+            SizedBox(width: tokens.space.s3),
+            Expanded(child: card(96)),
+          ],
+        ),
+        SizedBox(height: tokens.space.s3),
+        card(200),
+        SizedBox(height: tokens.space.s3),
+        card(200),
+      ],
     );
   }
 }

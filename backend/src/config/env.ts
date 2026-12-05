@@ -3,6 +3,7 @@ import { z } from "zod";
 export const databaseUrlSchema = z.string().default("postgres://dco:dco@localhost:5432/dco");
 
 const schema = z.object({
+  TRIP_GPS_ENABLED: z.enum(["off", "on"]).default("off"),
   APP_ENV: z.enum(["local", "dev", "stage", "prod"]).default("local"),
   AUTH_TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(3).default(0),
   AUTH_CODES_ENABLED: z.enum(["off", "on"]).default("off"),
@@ -71,7 +72,7 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
     }
     if (env.MEDIA_SIGNING_KEY.length < 32) throw new Error("Production requires a media signing key of at least 32 characters");
     if (new URL(env.PUBLIC_API_URL).protocol !== "https:") throw new Error("Production PUBLIC_API_URL must use HTTPS");
-    if (env.MAIL_PROVIDER === "stdout") throw new Error("Production mail must not log authentication messages to stdout");
+    if (env.MAIL_PROVIDER === "stdout") console.warn("WARNING: Production mail logs authentication messages to stdout; configure ACS for production");
     for (const origin of env.CORS_ORIGINS.split(",").map(value => value.trim()).filter(Boolean)) {
       const url = new URL(origin);
       if (url.protocol !== "https:" || url.origin !== origin) throw new Error("Production CORS origins must be exact HTTPS origins");

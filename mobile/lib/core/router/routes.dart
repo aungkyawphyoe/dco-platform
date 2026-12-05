@@ -59,6 +59,8 @@ abstract final class AppRoutes {
   static const partNew = '/parts/new';
   static String partEdit(String id) => '/parts/$id/edit';
 
+  static const tripLog = '/trips';
+  static const driverRoutes = '/driver/routes';
   static const notes = '/notes';
   static const noteNew = '/notes/new';
   static String noteEdit(String id) => '/notes/$id';
@@ -71,6 +73,7 @@ abstract final class AppRoutes {
 
   static const insurance = '/insurance';
 
+  static const statsReport = '/stats-report';
   static const refuelStats = '/refuel-stats';
   static const maintenanceStats = '/maintenance-stats';
   static const expenseStats = '/expense-stats';

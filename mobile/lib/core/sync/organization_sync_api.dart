@@ -45,7 +45,8 @@ class OrganizationOutboxWriter extends OutboxWriter {
         entityType == OutboxEntityType.planItem) {
       return;
     }
-    if (entityType == OutboxEntityType.fuelType ||
+    if (entityType == OutboxEntityType.routeEvent ||
+        entityType == OutboxEntityType.fuelType ||
         entityType == OutboxEntityType.notification) {
       return super.enqueue(
         userId: userId,
@@ -67,7 +68,8 @@ class OrganizationOutboxWriter extends OutboxWriter {
         'Change the linked service or fuel log to correct this expense.',
       );
     }
-    if (metadata['admin_corrected_by'] != null) {
+    if (metadata['admin_corrected_by'] != null &&
+        entityType != OutboxEntityType.trip) {
       throw StateError('Updated by Fleet Admin. This record is read-only.');
     }
     if (metadata['created_by'] != null && metadata['created_by'] != userId) {
@@ -105,7 +107,7 @@ class OrganizationOutboxWriter extends OutboxWriter {
       payload: {
         ...payload,
         'vehicle_id': vehicleId,
-        '_operation_id': const Uuid().v4(),
+        '_operation_id': payload['operation_id'] ?? const Uuid().v4(),
         '_expected_revision': expected,
       },
     );
@@ -228,6 +230,40 @@ class OrganizationSyncApi implements SyncApi {
     try {
       // Serialize to keep consecutive revisions for one record in order.
       for (final operation in operations) {
+        if (operation.entityType == OutboxEntityType.routeEvent) {
+          final routeId = operation.payload['run_id'] as String;
+          try {
+            await dio.post<Map<String, dynamic>>(
+              '$base/driver-routes/$routeId/events',
+              data: operation.payload,
+            );
+            results.add(
+              SyncPushResult(
+                entityId: operation.entityId,
+                status: SyncPushStatus.applied,
+              ),
+            );
+          } on DioException catch (error) {
+            final status = error.response?.statusCode;
+            if (status != null && status < 500 && status != 401) {
+              await saveOrgMeta(
+                db,
+                'route_error:${operation.entityId}',
+                operation.payload,
+              );
+              results.add(
+                SyncPushResult(
+                  entityId: operation.entityId,
+                  status: SyncPushStatus.applied,
+                ),
+              );
+            } else {
+              rethrow;
+            }
+          }
+          continue;
+        }
+
         if (operation.entityType == OutboxEntityType.fuelType ||
             operation.entityType == OutboxEntityType.notification) {
           results.addAll(await DioSyncApi(dio).push([operation]));
@@ -310,6 +346,9 @@ class OrganizationSyncApi implements SyncApi {
     () async {
       final id = operation.entityId;
       switch (operation.entityType) {
+        case OutboxEntityType.trip:
+          await (db.update(db.tripRecords)..where((row) => row.id.equals(id)))
+              .write(const TripRecordsCompanion(syncStatus: Value('review')));
         case OutboxEntityType.serviceRecord:
           await (db.delete(
             db.serviceLineRecords,
@@ -448,6 +487,20 @@ class OrganizationSyncApi implements SyncApi {
           await (db.delete(
             db.planItemRecords,
           )..where((r) => r.vehicleId.equals(vehicle.id))).go();
+          final revokedTrips = await (db.select(
+            db.tripRecords,
+          )..where((row) => row.vehicleId.equals(vehicle.id))).get();
+          for (final trip in revokedTrips) {
+            await (db.delete(
+              db.tripGpsPoints,
+            )..where((row) => row.tripId.equals(trip.id))).go();
+            await (db.delete(
+              db.tripGpsJobs,
+            )..where((row) => row.tripId.equals(trip.id))).go();
+          }
+          await (db.delete(
+            db.tripRecords,
+          )..where((row) => row.vehicleId.equals(vehicle.id))).go();
           await (db.delete(
             db.vehicleRecords,
           )..where((r) => r.id.equals(vehicle.id))).go();
@@ -506,6 +559,15 @@ class OrganizationSyncApi implements SyncApi {
           }
         }
       });
+      try {
+        final routes = await dio.get<Map<String, dynamic>>(
+          '$base/driver-routes',
+        );
+        await saveOrgMeta(db, 'driver_routes', routes.data);
+      } on DioException catch (error) {
+        // Keep older API releases compatible during the mobile rollout.
+        if (error.response?.statusCode != 404) rethrow;
+      }
       final reviews = await dio.get<Map<String, dynamic>>('$base/reviews');
       for (final review
           in (reviews.data!['items'] as List).cast<Map<String, dynamic>>()) {

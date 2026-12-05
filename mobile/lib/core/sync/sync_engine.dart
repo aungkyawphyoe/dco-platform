@@ -70,6 +70,7 @@ class SyncEngine {
     required MediaApi mediaApi,
     required String? Function() currentUser,
     required bool Function() autoSyncEnabled,
+    this.afterPull,
     OutboxWriter? outbox,
     ChangeApplier? applier,
     Uuid uuid = const Uuid(),
@@ -97,6 +98,7 @@ class SyncEngine {
   final bool Function() _autoSyncEnabled;
   final OutboxWriter _outbox;
   final ChangeApplier _applier;
+  final Future<void> Function(String user)? afterPull;
   final Uuid _uuid;
   final Duration _debounce;
   final int _batchSize;
@@ -196,6 +198,7 @@ class SyncEngine {
         await _pushAll(userId);
       }
       await _pullAll(userId);
+      if (!_pausedForAccountChange) await afterPull?.call(userId);
       final remaining =
           await (_db.select(_db.outboxEntries)
                 ..where((row) => row.userId.equals(userId))
@@ -338,6 +341,15 @@ class SyncEngine {
           'subscription_read_only',
           'vehicle_read_only',
         }.contains(result?.error?.code);
+        final tripRejected =
+            row.entityType == OutboxEntityType.trip && result?.error != null;
+        if (tripRejected) {
+          await (_db.update(_db.tripRecords)..where(
+                (trip) =>
+                    trip.id.equals(row.entityId) & trip.userId.equals(userId),
+              ))
+              .write(const TripRecordsCompanion(syncStatus: Value('rejected')));
+        }
         await (_db.update(
           _db.outboxEntries,
         )..where((r) => r.id.equals(row.id))).write(
@@ -346,7 +358,7 @@ class SyncEngine {
                 ? Value(row.attemptCount)
                 : Value(row.attemptCount + 1),
             lastError: Value(reason),
-            parked: Value(limitRejected || currencyRejected),
+            parked: Value(limitRejected || currencyRejected || tripRejected),
             errorCode: Value(result?.error?.code),
             errorDetails: Value(jsonEncode(result?.error?.details ?? {})),
           ),

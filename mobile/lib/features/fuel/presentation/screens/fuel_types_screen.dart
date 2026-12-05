@@ -1,3 +1,4 @@
+import 'package:dco_mobile/core/widgets/dco_filter_chip.dart';
 import 'package:dco_mobile/core/router/routes.dart';
 import 'package:dco_mobile/core/theme/dco_tokens.dart';
 import 'package:dco_mobile/core/widgets/dco_empty_state.dart';
@@ -69,22 +70,21 @@ class _FuelTypesScreenState extends ConsumerState<FuelTypesScreen> {
                         tokens.space.s4,
                         tokens.space.s2,
                       ),
-                      child: Row(
+                      child: Wrap(
+                        spacing: tokens.space.s2,
                         children: [
-                          _KindChip(
+                          DcoFilterChip(
                             label: s.fuelTypesAll,
                             selected: _kind == null,
                             onTap: () => setState(() => _kind = null),
                           ),
-                          SizedBox(width: tokens.space.s2),
-                          _KindChip(
+                          DcoFilterChip(
                             label: s.fuelTypesLiquid,
                             selected: _kind == FuelCatalogKind.liquid,
                             onTap: () =>
                                 setState(() => _kind = FuelCatalogKind.liquid),
                           ),
-                          SizedBox(width: tokens.space.s2),
-                          _KindChip(
+                          DcoFilterChip(
                             label: s.fuelTypesElectric,
                             selected: _kind == FuelCatalogKind.electric,
                             onTap: () => setState(
@@ -136,47 +136,6 @@ class _FuelTypesScreenState extends ConsumerState<FuelTypesScreen> {
                 );
               },
             ),
-    );
-  }
-}
-
-class _KindChip extends StatelessWidget {
-  const _KindChip({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = context.tokens;
-    return Material(
-      color: selected
-          ? tokens.button.primary.background
-          : tokens.background.input,
-      borderRadius: BorderRadius.circular(tokens.radius.full),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(tokens.radius.full),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 36),
-          child: Padding(
-            padding: EdgeInsets.symmetric(horizontal: tokens.space.s3),
-            child: Center(
-              child: Text(
-                label,
-                style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                  color: selected ? tokens.text.onAccent : tokens.text.primary,
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
     );
   }
 }

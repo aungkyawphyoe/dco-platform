@@ -2317,13 +2317,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get drawerInsurance => 'Insurance';
 
   @override
-  String get drawerFuelStats => 'Refuel Stats';
-
-  @override
-  String get drawerMaintenanceStats => 'Maintenance Stats';
-
-  @override
-  String get drawerExpenseStats => 'Expense Stats';
+  String get statsReportTitle => 'Stats Report';
 
   @override
   String get drawerFleet => 'Fleet';
@@ -4940,4 +4934,282 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get incidentSubmit => 'Submit incident';
+
+  @override
+  String get tripLogTitle => 'Trip Log';
+
+  @override
+  String get tripStart => 'Start trip';
+
+  @override
+  String get tripEnd => 'End trip';
+
+  @override
+  String get tripInProgress => 'Trip in progress';
+
+  @override
+  String get tripCancel => 'Cancel trip';
+
+  @override
+  String get tripLoadFailed => 'Could not load trips. Tap to retry.';
+
+  @override
+  String get tripEmpty => 'No trips yet';
+
+  @override
+  String get tripEmptyHelp =>
+      'Start a trip now or log one you already finished.';
+
+  @override
+  String get tripNoVehicle =>
+      'Choose an owned or assigned vehicle to log a trip.';
+
+  @override
+  String get tripHistory => 'Trip history';
+
+  @override
+  String get tripPending => 'Pending sync';
+
+  @override
+  String get tripReview => 'Needs review';
+
+  @override
+  String get tripRejected => 'Not accepted';
+
+  @override
+  String get tripSynced => 'Synced';
+
+  @override
+  String get tripAdd => 'Add trip';
+
+  @override
+  String tripUseReading(String reading) {
+    return 'Use $reading';
+  }
+
+  @override
+  String get tripOrigin => 'Origin';
+
+  @override
+  String get tripClock => 'Time';
+
+  @override
+  String get tripMoreDetails => 'More details';
+
+  @override
+  String get tripReason => 'Reason';
+
+  @override
+  String get tripEnergyCost => 'Estimated energy cost';
+
+  @override
+  String get tripEstimateUnavailable => 'Unavailable';
+
+  @override
+  String get tripDeparture => 'Departure';
+
+  @override
+  String get tripFinishLater => 'Leave blank to finish the trip later.';
+
+  @override
+  String get tripArrival => 'Arrival';
+
+  @override
+  String get tripAlreadyCompleted => 'Trip already completed';
+
+  @override
+  String get tripSaveCompleted => 'Save completed trip';
+
+  @override
+  String tripOdometerDistance(String distance) {
+    return 'Distance: $distance';
+  }
+
+  @override
+  String get tripDiscard => 'Discard trip';
+
+  @override
+  String get tripDiscardHelp =>
+      'The saved details for this trip will be removed from this device.';
+
+  @override
+  String get tripKeep => 'Keep trip';
+
+  @override
+  String get tripPurposePersonal => 'Personal';
+
+  @override
+  String get tripPurposeBusiness => 'Business';
+
+  @override
+  String get tripPurposeDelivery => 'Delivery';
+
+  @override
+  String get tripPurposeClient => 'Client visit';
+
+  @override
+  String get tripPurposeBranch => 'Inter-branch';
+
+  @override
+  String get tripPurposeOther => 'Other';
+
+  @override
+  String get tripVehicle => 'Vehicle';
+
+  @override
+  String get tripDestination => 'Destination or route name';
+
+  @override
+  String get tripPurpose => 'Purpose';
+
+  @override
+  String get tripRequired => 'Enter or choose a value.';
+
+  @override
+  String get tripBillable => 'Billable status';
+
+  @override
+  String get tripBillableUnset => 'Unspecified';
+
+  @override
+  String get tripBillableYes => 'Billable';
+
+  @override
+  String get tripBillableNo => 'Non-billable';
+
+  @override
+  String get tripStartTime => 'Start date and time';
+
+  @override
+  String get tripEndTime => 'End date and time';
+
+  @override
+  String get tripStartReading => 'Starting odometer';
+
+  @override
+  String get tripEndReading => 'Ending odometer';
+
+  @override
+  String get tripOdometerHint => 'Check the reading on your vehicle.';
+
+  @override
+  String get tripReadingInvalid =>
+      'Enter a reading with at most one decimal place.';
+
+  @override
+  String get tripReadingLower =>
+      'The ending reading must be at least the starting reading.';
+
+  @override
+  String get tripSaveFailed =>
+      'Could not save. Check the vehicle, readings, and times, then try again.';
+
+  @override
+  String get tripEdit => 'Edit trip';
+
+  @override
+  String get tripSaveChanges => 'Save changes';
+
+  @override
+  String get tripVoid => 'Void trip';
+
+  @override
+  String get tripVoided => 'Voided';
+
+  @override
+  String get tripVoidReason => 'Reason for voiding this trip';
+
+  @override
+  String get tripLinkedExpenses => 'Linked expenses';
+
+  @override
+  String get tripNoExpenses => 'No linked expenses.';
+
+  @override
+  String get tripAttachExpenses => 'Choose linked expenses';
+
+  @override
+  String get tripAddFuel => 'Refuel or charge';
+
+  @override
+  String get tripAddExpense => 'Log toll or parking';
+
+  @override
+  String get tripParking => 'Parking';
+
+  @override
+  String get tripTolls => 'Tolls';
+
+  @override
+  String get tripAttachToTrip => 'Link this record to the trip';
+
+  @override
+  String get tripLinkFailed =>
+      'Saved the record. Open Trip Log to link it again.';
+
+  @override
+  String get tripGpsTitle => 'Trip GPS';
+
+  @override
+  String get tripGpsTracking => 'GPS recording is active';
+
+  @override
+  String get tripGpsRecord => 'Record GPS path';
+
+  @override
+  String get tripGpsConsent =>
+      'Tracks this trip until you end it, even with the screen locked. Only you can view the path. AutoX keeps raw points for up to 30 days.';
+
+  @override
+  String get tripGpsUnavailable =>
+      'GPS is unavailable. You can still use the odometer.';
+
+  @override
+  String get tripGpsResume => 'Resume GPS recording';
+
+  @override
+  String get tripGpsPending => 'GPS upload pending';
+
+  @override
+  String get tripGpsComplete => 'GPS coverage complete';
+
+  @override
+  String get tripGpsPartial => 'GPS coverage incomplete';
+
+  @override
+  String get tripGpsRemove => 'Remove GPS path';
+
+  @override
+  String get routesTitle => 'Routes';
+
+  @override
+  String get routesRefresh => 'Sync routes';
+
+  @override
+  String get routesEmpty =>
+      'No assigned routes. Connect to download your assignments.';
+
+  @override
+  String get routesProgressReview => 'Some stop or route updates need review.';
+
+  @override
+  String get routesInspection => 'Pre-trip inspection';
+
+  @override
+  String get routesCompleted => 'Completed';
+
+  @override
+  String get routesSkipped => 'Skipped';
+
+  @override
+  String get routesArrived => 'Arrived';
+
+  @override
+  String get routesStopPending => 'Pending';
+
+  @override
+  String get routesFinish => 'Finish route';
+
+  @override
+  String get routesSkipReason => 'Reason for skipping';
 }

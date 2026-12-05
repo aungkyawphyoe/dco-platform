@@ -396,7 +396,9 @@ Authorization checks run against the live database for each request: Fleet requi
 1. Create vehicle: mileage required.
 2. Edit vehicle mileage, log a service odometer, or save a fuel log odometer: reject if new value < stored mileage (`409` / validation error). Admin correction workflow is **out of MVP**.
 3. Sync conflict: `max(local, remote)` wins. Never apply a remote mileage lower than local.
-4. Dashboard and garage cards display the stored mileage, not a trip log (no trips table).
+4. Dashboard and garage cards display the stored vehicle mileage.
+
+The [planned trip model](trips-and-routes.md) adds accepted trip completions as a source of monotonic mileage updates. Its tables and operations are part of the proposed design.
 
 ---
 
@@ -434,7 +436,7 @@ Observed in the Autozis demo (Toyota Camry dashboard, multi-vehicle garage, expe
 | No staff admin | Users + partners + audit | **AutoX-only** |
 | Freemium (advanced features gated) | `plan` field sizes Vehicle Sharing limits; no billing yet; vehicle-count gate remains off | **Adopt plan + share-limit gate** |
 
-Do not add Autozis tables (`trips`, `policies`, `notes`, `expense_types`) to this schema. Fuel logs are a AutoX slice (`fuel_types`, `fuel_logs`), not Autozis efficiency tracking.
+The comparison records MVP decisions. Post-MVP additions follow [production scope](../product/production-scope.md) and their feature designs.
 
 ---
 

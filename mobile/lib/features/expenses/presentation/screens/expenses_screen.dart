@@ -385,7 +385,7 @@ class _CategoryFilterBarDelegate extends SliverPersistentHeaderDelegate {
   final ValueChanged<ExpenseCategory?> onSelected;
   final DcoTokens tokens;
 
-  double get _height => tokens.space.s2 * 2 + 40;
+  double get _height => tokens.space.s2 * 2 + kMinInteractiveDimension;
 
   @override
   double get minExtent => _height;
