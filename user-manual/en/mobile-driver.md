@@ -100,10 +100,10 @@ Use a service record when work has already taken place. It gives the fleet a dat
 
 Trip Log keeps your completed trip records for assigned vehicles. Your Fleet Admin and Manager can view a completed trip after it syncs.
 
-1. Open Trip Log on the dashboard and tap Start trip. Confirm the assigned vehicle.
-2. Enter the destination, choose a purpose and billable status, and confirm the starting odometer. Tap Start trip.
-3. Once parked at the end of the trip, open Trip Log, tap End trip, and confirm the ending odometer.
-4. Check Trip history. If you missed the start, use Log past trip with the actual times and both readings.
+1. Open Trip Log on the dashboard and tap Add trip. Confirm the assigned vehicle.
+2. Confirm the departure time and starting odometer. Enter the destination, choose a purpose and billable status, then tap Start trip.
+3. Once parked, open Trip Log and tap End trip. Confirm the arrival time and ending odometer.
+4. For an earlier trip, open Add trip and turn on Trip already completed. Enter the actual times and both readings, then tap Save completed trip.
 
 You can start and finish a trip offline. If a submission needs review, check Submission Review in the app for the Fleet Admin’s decision.
 

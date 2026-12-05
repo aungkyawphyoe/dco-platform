@@ -212,10 +212,10 @@ export default [
       {
         "kind": "steps",
         "items": [
-          "Open Trip Log on the dashboard and tap Start trip. Confirm the assigned vehicle.",
-          "Enter the destination, choose a purpose and billable status, and confirm the starting odometer. Tap Start trip.",
-          "Once parked at the end of the trip, open Trip Log, tap End trip, and confirm the ending odometer.",
-          "Check Trip history. If you missed the start, use Log past trip with the actual times and both readings."
+          "Open Trip Log on the dashboard and tap Add trip. Confirm the assigned vehicle.",
+          "Confirm the departure time and starting odometer. Enter the destination, choose a purpose and billable status, then tap Start trip.",
+          "Once parked, open Trip Log and tap End trip. Confirm the arrival time and ending odometer.",
+          "For an earlier trip, open Add trip and turn on Trip already completed. Enter the actual times and both readings, then tap Save completed trip."
         ]
       },
       {

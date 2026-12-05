@@ -879,7 +879,7 @@
           },
           {
             "q": "Can I log a trip without GPS or internet?",
-            "a": "Yes. Open Trip Log, confirm your odometer at the start and end, and choose Personal or Business. The app saves trips offline and syncs when it reconnects. Trip Log needs no location permission."
+            "a": "Yes. Open Trip Log and tap Add trip. If you've already arrived, turn on Trip already completed and enter the actual times and odometer readings. The app saves the trip offline and syncs when it reconnects. Manual logging needs no location permission."
           },
           {
             "q": "Can I manage more than one vehicle on the same account?",

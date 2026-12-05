@@ -371,9 +371,9 @@ export default [
         "kind": "steps",
         "items": [
           "Select a destination in Trips to review the linked transactions. Fleet Admins can save an audited correction or void a trip with a reason.",
-          "Open Fleet → Routes to create a template. Enter the stops in order and set the expected distance. Choose Publish, select a vehicle and its assigned driver, and enter the start time.",
-          "Open View run to check stops, variance alerts, and linked spend. Estimated operating cost appears when energy measurements cover the recorded distance. Use the Fleet route cost report for weighted rates across completed runs.",
-          "To hand off a started run, wait for the outgoing driver's trip to sync, choose the next assigned driver, and select Hand off. Review conflicting offline submissions in the run details."
+          "Open Routes. On Route templates, choose New template and enter the stops in order and the expected distance. Choose Publish, select the vehicle and its assigned driver, and enter the start time.",
+          "Open Published runs and choose View run to check stops, variance alerts, and linked spend. Estimated operating cost appears when energy measurements cover the recorded distance. Choose Compare completed runs to set a date range for the report.",
+          "To hand off a started run, wait for the outgoing driver's trip to sync. Select Hand off, choose the next assigned driver, and confirm. Review conflicting offline submissions in the run details."
         ]
       }
     ]
