@@ -6,6 +6,7 @@ import { Badge } from "@dco/ui/components/badge";
 import { Button } from "@dco/ui/components/button";
 import { Card } from "@dco/ui/components/card";
 import { EmptyState } from "@dco/ui/components/empty-state";
+import { Modal } from "@dco/ui/components/modal";
 import { Input } from "@dco/ui/components/input";
 import { Select } from "@dco/ui/components/select";
 import { FleetGuideHeader } from "@/components/guides/fleet-guide-header";
@@ -39,6 +40,10 @@ type List<T> = { items: T[]; has_more: boolean; timezone?: string };
 const format = new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 });
 const metric = (value: number | null, unit: string) => value == null ? "Unavailable" : `${format.format(value)} ${unit}`;
 const words = (value: string) => value.replaceAll("_", " ");
+const routeTabs = [
+  { id: "templates", label: "Route templates" },
+  { id: "runs", label: "Published runs" },
+] as const;
 
 export default function FleetRoutesPage() {
   const org = useOrgId();
@@ -50,13 +55,14 @@ export default function FleetRoutesPage() {
 }
 
 function Workspace({ org }: { org: string }) {
+  const [tab, setTab] = useState<(typeof routeTabs)[number]["id"]>("templates");
   const [templatePage, setTemplatePage] = useState(1);
   const [runPage, setRunPage] = useState(1);
   const [editing, setEditing] = useState<Template | "new" | null>(null);
   const [publishing, setPublishing] = useState<Template | null>(null);
   const [selectedRun, setSelectedRun] = useState<string | null>(null);
   const [notice, setNotice] = useState("");
-  const [assignee, setAssignee] = useState("");
+  const [reassigning, setReassigning] = useState<Run | null>(null);
   const [draftId, setDraftId] = useState("");
   const queryClient = useQueryClient();
   const base = `/organizations/${org}`;
@@ -79,6 +85,7 @@ function Workspace({ org }: { org: string }) {
       setNotice("Saved");
       setEditing(null);
       setPublishing(null);
+      setReassigning(null);
       await queryClient.invalidateQueries({ queryKey: ["routes", org] });
     },
     onError: error => setNotice(error instanceof Error ? error.message : "Unable to save route"),
@@ -87,6 +94,18 @@ function Workspace({ org }: { org: string }) {
     setNotice("");
     save.mutate({ path: `${base}${path}`, method, body });
   }
+  const dialogOpen = editing !== null || publishing !== null || reassigning !== null;
+  function openDialog(open: () => void) {
+    setNotice("");
+    open();
+  }
+  const closeDialog = (close: () => void) => () => {
+    if (!save.isPending) {
+      setNotice("");
+      close();
+    }
+  };
+  const failure = save.isError ? notice : "";
   const pageControls = (value: number, set: (value: number) => void, more?: boolean) =>
     <div className="flex flex-wrap gap-2">
       <Button variant="secondary" disabled={value === 1} onClick={() => set(value - 1)}>Previous</Button>
@@ -94,46 +113,51 @@ function Workspace({ org }: { org: string }) {
     </div>;
   return <div className="space-y-5">
     <FleetGuideHeader title="Routes" guide="routes" description="Publish repeatable routes and review trip, stop, and cost results." />
-    {notice && <p role="status" className="text-sm text-ink">{notice}</p>}
-    <section className="space-y-3">
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="text-lg font-semibold">Route templates</h2>
-        <Button onClick={() => { setDraftId(crypto.randomUUID()); setEditing("new"); setPublishing(null); }}>New template</Button>
+    {!dialogOpen && notice && <p role={save.isError ? "alert" : "status"} className="text-sm text-ink">{notice}</p>}
+    <div role="tablist" aria-label="Routes" className="flex gap-6 border-b border-line">
+      {routeTabs.map(({ id, label }, index) => (
+        <button key={id} type="button" role="tab" id={`routes-${id}-tab`}
+          aria-controls={`routes-${id}-panel`} aria-selected={tab === id} tabIndex={tab === id ? 0 : -1}
+          onClick={() => setTab(id)}
+          onKeyDown={event => {
+            if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+            event.preventDefault();
+            const next = routeTabs[event.key === "Home" ? 0 : event.key === "End" ? 1 : 1 - index].id;
+            setTab(next);
+            document.getElementById(`routes-${next}-tab`)?.focus();
+          }}
+          className={`border-b-2 px-1 pb-3 font-display text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focus ${tab === id ? "border-ink text-ink" : "border-transparent text-ink-caption hover:text-ink"}`}
+        >{label}</button>
+      ))}
+    </div>
+    <section role="tabpanel" id="routes-templates-panel" aria-labelledby="routes-templates-tab"
+      hidden={tab !== "templates"} className="space-y-3">
+      <div className="flex justify-end">
+        <Button onClick={() => openDialog(() => { setDraftId(crypto.randomUUID()); setEditing("new"); })}>New template</Button>
       </div>
-      {editing && <TemplateEditor key={editing === "new" ? editing : editing.id}
-        template={editing === "new" ? undefined : editing} busy={save.isPending}
-        cancel={() => setEditing(null)} onSave={plan => editing === "new"
-          ? mutate("/route-templates", "POST", { id: draftId, plan })
-          : mutate(`/route-templates/${editing.id}`, "PATCH", { revision: editing.revision, plan })} />}
-      {publishing && <PublishForm key={publishing.id} vehicles={vehicleOptions} drivers={drivers} timezone={timezone}
-        busy={save.isPending} cancel={() => setPublishing(null)}
-        publish={(vehicle, driver, date) => mutate("/route-runs", "POST", {
-          id: draftId, template_id: publishing.id, template_revision: publishing.revision,
-          vehicle_id: vehicle, driver_id: driver, scheduled_at: date,
-        })} />}
       {templates.isPending && <p role="status">Loading templates…</p>}
       {templates.isError && <Button variant="secondary" onClick={() => void templates.refetch()}>Retry loading templates</Button>}
-      {templates.data?.items.length === 0 && <EmptyState title="No route templates" description="Create a template with an expected distance and an ordered stop list." />}
+      {templates.data?.items.length === 0 && <Card><EmptyState title="No route templates" description="Create a template with an expected distance and an ordered stop list." /></Card>}
       {templates.data?.items.map(template => <Card key={template.id} className="flex flex-wrap items-center justify-between gap-3 p-4">
         <div><p className="font-semibold">{template.plan.name}</p><p className="text-sm text-ink-caption">
           {format.format(template.plan.expected_distance_km)} km · {template.plan.stops.length} stops
           {template.archived ? " · Archived" : ""}</p></div>
         <div className="flex flex-wrap gap-2">
-          <Button variant="secondary" onClick={() => { setEditing(template); setPublishing(null); }}>Edit</Button>
+          <Button variant="secondary" onClick={() => openDialog(() => setEditing(template))}>Edit</Button>
           <Button variant="secondary" disabled={save.isPending} onClick={() => mutate(`/route-templates/${template.id}`, "PATCH",
             { revision: template.revision, archived: !template.archived })}>{template.archived ? "Restore" : "Archive"}</Button>
-          {!template.archived && <Button onClick={() => { setDraftId(crypto.randomUUID()); setPublishing(template); setEditing(null); }}>Publish</Button>}
+          {!template.archived && <Button onClick={() => openDialog(() => { setDraftId(crypto.randomUUID()); setPublishing(template); })}>Publish</Button>}
         </div>
       </Card>)}
-      {pageControls(templatePage, setTemplatePage, templates.data?.has_more)}
+      {(templatePage > 1 || templates.data?.has_more) && pageControls(templatePage, setTemplatePage, templates.data?.has_more)}
     </section>
-    <section className="space-y-3">
+    <section role="tabpanel" id="routes-runs-panel" aria-labelledby="routes-runs-tab"
+      hidden={tab !== "runs"} className="space-y-3">
       <RouteReport base={base} org={org} />
-      <h2 className="text-lg font-semibold">Published runs</h2>
       <p className="text-sm text-ink-caption">Schedule shown in {timezone}.</p>
       {runs.isPending && <p role="status">Loading runs…</p>}
       {runs.isError && <Button variant="secondary" onClick={() => void runs.refetch()}>Retry loading runs</Button>}
-      {runs.data?.items.length === 0 && <EmptyState title="No published runs" description="Choose Publish beside a saved route template." />}
+      {runs.data?.items.length === 0 && <Card><EmptyState title="No published runs" description="Open Route templates and choose Publish beside a saved template." /></Card>}
       {runs.data?.items.map(run => <Card key={run.id} className="p-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -144,7 +168,7 @@ function Workspace({ org }: { org: string }) {
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {run.metrics.alerts.map(alert => <Badge key={alert} tone="warning">{alert === "distance" ? "Distance over plan" : "Energy over plan"}</Badge>)}
-            <Button variant="secondary" onClick={() => { setSelectedRun(activeRun?.id === run.id ? null : run.id); setAssignee(""); }}>
+            <Button variant="secondary" onClick={() => setSelectedRun(activeRun?.id === run.id ? null : run.id)}>
               {activeRun?.id === run.id ? "Close details" : "View run"}
             </Button>
           </div>
@@ -152,11 +176,9 @@ function Workspace({ org }: { org: string }) {
         {activeRun?.id === run.id && <div className="mt-4 space-y-4 border-t border-line pt-4">
           <RunDetails run={run} formatTime={timestamp} decide={(eventId, decision) =>
             mutate(`/route-runs/${run.id}/events/${eventId}/decision`, "POST", { revision: run.revision, decision })} />
-          {["published", "started"].includes(run.state) && <div className="flex flex-wrap items-end gap-2">
-            <Select label="New driver" placeholder="Choose driver" value={assignee} onChange={setAssignee}
-              options={drivers.filter(driver => driver.value !== run.driver_id)} />
-            <Button variant="secondary" disabled={!assignee || save.isPending}
-              onClick={() => mutate(`/route-runs/${run.id}`, "PATCH", { revision: run.revision, driver_id: assignee })}>
+          {["published", "started"].includes(run.state) && <div className="flex flex-wrap gap-2">
+            <Button variant="secondary" disabled={save.isPending}
+              onClick={() => openDialog(() => setReassigning(run))}>
               {run.state === "started" ? "Hand off" : "Reassign"}
             </Button>
             {run.state === "published" && <Button variant="secondary" disabled={save.isPending}
@@ -166,12 +188,55 @@ function Workspace({ org }: { org: string }) {
           </div>}
         </div>}
       </Card>)}
-      {pageControls(runPage, setRunPage, runs.data?.has_more)}
+      {(runPage > 1 || runs.data?.has_more) && pageControls(runPage, setRunPage, runs.data?.has_more)}
     </section>
+    {editing && <TemplateEditor
+      key={editing === "new" ? draftId : editing.id}
+      template={editing === "new" ? undefined : editing} busy={save.isPending} failure={failure}
+      cancel={closeDialog(() => setEditing(null))}
+      onSave={plan => editing === "new"
+        ? mutate("/route-templates", "POST", { id: draftId, plan })
+        : mutate(`/route-templates/${editing.id}`, "PATCH", { revision: editing.revision, plan })}
+    />}
+    {publishing && <PublishForm key={publishing.id} vehicles={vehicleOptions} drivers={drivers} timezone={timezone}
+      busy={save.isPending} failure={failure} cancel={closeDialog(() => setPublishing(null))}
+      publish={(vehicle, driver, date) => mutate("/route-runs", "POST", {
+        id: draftId, template_id: publishing.id, template_revision: publishing.revision,
+        vehicle_id: vehicle, driver_id: driver, scheduled_at: date,
+      })}
+    />}
+    {reassigning && <ReassignDialog
+      action={reassigning.state === "started" ? "Hand off" : "Reassign"}
+      drivers={drivers.filter(driver => driver.value !== reassigning.driver_id)}
+      cancel={closeDialog(() => setReassigning(null))} busy={save.isPending} failure={failure}
+      assign={driver => mutate(`/route-runs/${reassigning.id}`, "PATCH", { revision: reassigning.revision, driver_id: driver })}
+    />}
   </div>;
 }
 
+function ReassignDialog({ action, drivers, cancel, busy, failure, assign }: {
+  action: string; drivers: { value: string; label: string }[];
+  cancel: () => void; busy: boolean; failure: string; assign: (driver: string) => void;
+}) {
+  const [driver, setDriver] = useState("");
+  return <Modal open title={`${action} route`} onClose={cancel} footer={
+    <div className="flex justify-end gap-3">
+      <Button type="button" variant="secondary" onClick={cancel} disabled={busy}>Cancel</Button>
+      <Button type="submit" form="assign-route" disabled={!driver || busy}>{action}</Button>
+    </div>
+  }>
+    <form id="assign-route" className="space-y-3" onSubmit={event => {
+      event.preventDefault();
+      if (driver && !busy) assign(driver);
+    }}>
+      <Select label="New driver" placeholder="Choose driver" value={driver} onChange={setDriver} options={drivers} />
+      {failure && <p role="alert" className="text-danger">{failure}</p>}
+    </form>
+  </Modal>;
+}
+
 function RouteReport({ base, org }: { base: string; org: string }) {
+  const [open, setOpen] = useState(false);
   const [range, setRange] = useState<{ from: string; through: string } | null>(null);
   const report = useQuery({
     queryKey: ["routes", org, "report", range],
@@ -183,16 +248,27 @@ function RouteReport({ base, org }: { base: string; org: string }) {
     }>(`${base}/route-runs/report?from=${range?.from}&through=${range?.through}`),
   });
   return <Card className="space-y-3 p-4">
-    <h3 className="font-semibold">Fleet route cost report</h3>
-    <form className="flex flex-wrap items-end gap-3" onSubmit={event => {
-      event.preventDefault();
-      const data = new FormData(event.currentTarget);
-      setRange({ from: String(data.get("from")), through: String(data.get("through")) });
-    }}>
-      <Input label="From" type="date" name="from" required />
-      <Input label="Through" type="date" name="through" required />
-      <Button type="submit">Compare completed runs</Button>
-    </form>
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <h2 className="font-display font-semibold">Fleet route cost report</h2>
+      <Button variant="secondary" onClick={() => setOpen(true)}>Compare completed runs</Button>
+    </div>
+    <Modal open={open} title="Compare completed runs" onClose={() => setOpen(false)} footer={
+      <div className="flex justify-end gap-3">
+        <Button type="button" variant="secondary" onClick={() => setOpen(false)}>Cancel</Button>
+        <Button type="submit" form="route-report">Compare runs</Button>
+      </div>
+    }>
+      <form id="route-report" className="grid gap-3 sm:grid-cols-2" onSubmit={event => {
+        event.preventDefault();
+        const data = new FormData(event.currentTarget);
+        setRange({ from: String(data.get("from")), through: String(data.get("through")) });
+        setOpen(false);
+      }}>
+        <Input label="From" type="date" name="from" required defaultValue={range?.from} />
+        <Input label="Through" type="date" name="through" required defaultValue={range?.through} />
+      </form>
+    </Modal>
+    {range && <p className="text-sm text-ink-caption">{range.from} to {range.through}</p>}
     {range && report.isPending && <p role="status">Calculating route cost…</p>}
     {report.error && <p role="alert" className="text-danger">{report.error.message}</p>}
     {report.data && <dl className="grid gap-3 sm:grid-cols-3">
@@ -253,8 +329,8 @@ function RunDetails({ run, formatTime, decide }: { run: Run; formatTime: Intl.Da
   </>;
 }
 
-function TemplateEditor({ template, busy, cancel, onSave }: {
-  template?: Template; busy: boolean; cancel: () => void; onSave: (plan: Plan) => void;
+function TemplateEditor({ template, busy, failure, cancel, onSave }: {
+  template?: Template; busy: boolean; failure: string; cancel: () => void; onSave: (plan: Plan) => void;
 }) {
   const p = template?.plan;
   const [stops, setStops] = useState(() => p?.stops ?? [{ id: crypto.randomUUID(), name: "", address: "" }]);
@@ -267,6 +343,8 @@ function TemplateEditor({ template, busy, cancel, onSave }: {
     const budget = number("budget"), quantity = number("quantity"), unit = string("unit");
     if (budget != null && !/^[A-Z]{3}$/.test(string("currency"))) { setError("Enter a three-letter budget currency."); return; }
     if (quantity != null && unit !== "L" && unit !== "kWh") { setError("Choose an energy unit."); return; }
+    if (busy) return;
+    setError("");
     onSave({
       name: string("name"), stops: stops.map(stop => ({ ...stop, name: stop.name.trim(), address: stop.address?.trim() || null })),
       expected_distance_km: Number(string("distance")), expected_duration_min: number("duration"),
@@ -278,9 +356,13 @@ function TemplateEditor({ template, busy, cancel, onSave }: {
   function change(id: string, property: "name" | "address", value: string) {
     setStops(current => current.map(stop => stop.id === id ? { ...stop, [property]: value } : stop));
   }
-  return <Card className="p-4">
-    <form onSubmit={save} className="space-y-4">
-      <h3 className="font-semibold">{template ? "Edit template" : "New template"}</h3>
+  return <Modal open title={template ? "Edit template" : "New template"} onClose={cancel} wide footer={
+    <div className="flex justify-end gap-3">
+      <Button type="button" variant="secondary" onClick={cancel} disabled={busy}>Cancel</Button>
+      <Button type="submit" form="route-template" disabled={busy}>Save template</Button>
+    </div>
+  }>
+    <form id="route-template" onSubmit={save} className="space-y-4">
       <div className="grid gap-3 sm:grid-cols-3">
         <Input label="Template name" name="name" required maxLength={160} defaultValue={p?.name} />
         <Input label="Expected distance in km" name="distance" type="number" step="any" min="0.01" required defaultValue={p?.expected_distance_km} />
@@ -311,11 +393,9 @@ function TemplateEditor({ template, busy, cancel, onSave }: {
         <Input label="Distance alert above plan (%)" name="distanceAlert" type="number" min="0" max="1000" step="any" defaultValue={p?.distance_alert_percent ?? 15} />
         <Input label="Energy alert above plan (%)" name="energyAlert" type="number" min="0" max="1000" step="any" defaultValue={p?.energy_alert_percent ?? 20} />
       </div>
-      {error && <p role="alert">{error}</p>}
-      <div className="flex gap-2"><Button type="submit" disabled={busy}>Save template</Button>
-        <Button type="button" variant="secondary" onClick={cancel}>Close</Button></div>
+      {(error || failure) && <p role="alert" className="text-danger">{error || failure}</p>}
     </form>
-  </Card>;
+  </Modal>;
 }
 
 function toInstant(value: string, timeZone: string) {
@@ -331,30 +411,33 @@ function toInstant(value: string, timeZone: string) {
   throw new Error("Choose an existing local time in the reporting timezone.");
 }
 
-function PublishForm({ vehicles, drivers, timezone, busy, cancel, publish }: {
+function PublishForm({ vehicles, drivers, timezone, busy, failure, cancel, publish }: {
   vehicles: { value: string; label: string }[]; drivers: { value: string; label: string }[];
-  timezone: string; busy: boolean; cancel: () => void; publish: (vehicle: string, driver: string, date: string) => void;
+  timezone: string; busy: boolean; failure: string; cancel: () => void; publish: (vehicle: string, driver: string, date: string) => void;
 }) {
   const [vehicle, setVehicle] = useState("");
   const [driver, setDriver] = useState("");
   const [error, setError] = useState("");
-  return <Card className="p-4">
-    <form className="space-y-3" onSubmit={event => {
+  return <Modal open title="Publish route" onClose={cancel} footer={
+    <div className="flex justify-end gap-3">
+      <Button type="button" variant="secondary" onClick={cancel} disabled={busy}>Cancel</Button>
+      <Button type="submit" form="publish-route" disabled={busy || !vehicle || !driver}>Publish route</Button>
+    </div>
+  }>
+    <form id="publish-route" className="space-y-3" onSubmit={event => {
       event.preventDefault();
       const date = new FormData(event.currentTarget).get("schedule");
-      if (typeof date !== "string" || !date || !vehicle || !driver) return;
+      if (typeof date !== "string" || !date || !vehicle || !driver || busy) return;
+      setError("");
       try { publish(vehicle, driver, toInstant(date, timezone)); }
       catch (error) { setError(error instanceof Error ? error.message : "Check the schedule."); }
     }}>
-      <h3 className="font-semibold">Publish route</h3>
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid gap-3">
         <Select label="Vehicle" value={vehicle} onChange={setVehicle} options={vehicles} placeholder="Choose vehicle" />
         <Select label="Assigned driver" value={driver} onChange={setDriver} options={drivers} placeholder="Choose driver" />
         <Input label={`Start in ${timezone}`} name="schedule" type="datetime-local" required />
       </div>
-      {error && <p role="alert">{error}</p>}
-      <div className="flex gap-2"><Button type="submit" disabled={busy || !vehicle || !driver}>Publish route</Button>
-        <Button type="button" variant="secondary" onClick={cancel}>Close</Button></div>
+      {(error || failure) && <p role="alert" className="text-danger">{error || failure}</p>}
     </form>
-  </Card>;
+  </Modal>;
 }

@@ -86,14 +86,15 @@ const guides = {
     overview: "Publish an ordered stop list for an assigned driver, then review route progress and costs.",
     tasks: [
       { title: "Publish a route", steps: [
-        "Create a template with ordered stops and an expected distance. Set a budget or an alert threshold if available.",
+        "On Route templates, choose New template. Enter the stops in order and set an expected distance, budget, or alert threshold.",
         "Choose Publish, select a vehicle and its assigned driver, and enter the start time in the reporting timezone.",
         "Ask the driver to open Routes while connected before working offline.",
       ] },
       { title: "Review the run", steps: [
-        "Open View run to see stop progress, odometer variance, and the linked expense amounts.",
+        "Open Published runs, then choose View run to see stop progress, odometer variance, and linked expenses.",
         "Read recorded spend separately from estimated operating cost. The estimate needs sufficient energy and distance coverage.",
         "Use Hand off after the outgoing trip has synced. Review stale submissions under the run.",
+        "Choose Compare completed runs and enter a date range to see the fleet route cost report.",
       ] },
     ],
   },

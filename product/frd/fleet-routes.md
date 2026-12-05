@@ -14,6 +14,8 @@ A template stores a name, ordered stops, and expected distance. A stop has a sta
 
 ## Publish and execute a route
 
+The Fleet Portal opens **Routes** on **Route templates**. Open **Published runs** to review assignments, stop progress, and the cost report. Create or edit a template, publish a run, choose a new driver, and set a report date range in dialogs.
+
 1. Select a template, eligible vehicle, driver, and scheduled start in the organization's timezone. Review the ordered stops and expected values. Publish a dated route run that copies the plan and records its template revision.
 2. Show the route in the driver's in-app assignments. After the app downloads the route and its assignment, show the stops offline. An in-page **Routes** User Guide explains publishing, reassignment, and stop progress in the Fleet Portal.
 3. Offer the existing pre-trip inspection alongside the route. An inspection remains a separate record and follows its own connectivity and permission rules. The driver starts a trip from the route to record the odometer and attach execution to the plan.
