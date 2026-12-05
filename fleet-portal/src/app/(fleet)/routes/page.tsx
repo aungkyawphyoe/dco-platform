@@ -5,6 +5,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Badge } from "@dco/ui/components/badge";
 import { Button } from "@dco/ui/components/button";
 import { Card } from "@dco/ui/components/card";
+import { SectionHeading } from "@dco/ui/components/section-heading";
+import { SkeletonTable } from "@dco/ui/components/skeleton";
 import { EmptyState } from "@dco/ui/components/empty-state";
 import { Modal } from "@dco/ui/components/modal";
 import { Input } from "@dco/ui/components/input";
@@ -107,12 +109,17 @@ function Workspace({ org }: { org: string }) {
   };
   const failure = save.isError ? notice : "";
   const pageControls = (value: number, set: (value: number) => void, more?: boolean) =>
-    <div className="flex flex-wrap gap-2">
+    <div className="flex flex-wrap justify-end gap-2 border-t border-line-subtle px-5 py-3">
       <Button variant="secondary" disabled={value === 1} onClick={() => set(value - 1)}>Previous</Button>
       <Button variant="secondary" disabled={!more} onClick={() => set(value + 1)}>Next</Button>
     </div>;
   return <div className="space-y-5">
-    <FleetGuideHeader title="Routes" guide="routes" description="Publish repeatable routes and review trip, stop, and cost results." />
+    <FleetGuideHeader title="Routes" guide="routes" description="Publish repeatable routes and review trip, stop, and cost results."
+      actions={tab === "templates" && <Button onClick={() => openDialog(() => {
+        setDraftId(crypto.randomUUID());
+        setEditing("new");
+      })}>New template</Button>}
+    />
     {!dialogOpen && notice && <p role={save.isError ? "alert" : "status"} className="text-sm text-ink">{notice}</p>}
     <div role="tablist" aria-label="Routes" className="flex gap-6 border-b border-line">
       {routeTabs.map(({ id, label }, index) => (
@@ -132,63 +139,67 @@ function Workspace({ org }: { org: string }) {
     </div>
     <section role="tabpanel" id="routes-templates-panel" aria-labelledby="routes-templates-tab"
       hidden={tab !== "templates"} className="space-y-3">
-      <div className="flex justify-end">
-        <Button onClick={() => openDialog(() => { setDraftId(crypto.randomUUID()); setEditing("new"); })}>New template</Button>
-      </div>
-      {templates.isPending && <p role="status">Loading templates…</p>}
-      {templates.isError && <Button variant="secondary" onClick={() => void templates.refetch()}>Retry loading templates</Button>}
-      {templates.data?.items.length === 0 && <Card><EmptyState title="No route templates" description="Create a template with an expected distance and an ordered stop list." /></Card>}
-      {templates.data?.items.map(template => <Card key={template.id} className="flex flex-wrap items-center justify-between gap-3 p-4">
-        <div><p className="font-semibold">{template.plan.name}</p><p className="text-sm text-ink-caption">
-          {format.format(template.plan.expected_distance_km)} km · {template.plan.stops.length} stops
-          {template.archived ? " · Archived" : ""}</p></div>
-        <div className="flex flex-wrap gap-2">
-          <Button variant="secondary" onClick={() => openDialog(() => setEditing(template))}>Edit</Button>
-          <Button variant="secondary" disabled={save.isPending} onClick={() => mutate(`/route-templates/${template.id}`, "PATCH",
-            { revision: template.revision, archived: !template.archived })}>{template.archived ? "Restore" : "Archive"}</Button>
-          {!template.archived && <Button onClick={() => openDialog(() => { setDraftId(crypto.randomUUID()); setPublishing(template); })}>Publish</Button>}
-        </div>
-      </Card>)}
-      {(templatePage > 1 || templates.data?.has_more) && pageControls(templatePage, setTemplatePage, templates.data?.has_more)}
+      <Card>
+        <SectionHeading title="Route templates" />
+        {templates.isPending && <div className="p-5" role="status" aria-label="Loading templates"><SkeletonTable rows={3} cols={3} /></div>}
+        {templates.isError && <div className="p-5"><Button variant="secondary" onClick={() => void templates.refetch()}>Retry loading templates</Button></div>}
+        {templates.data?.items.length === 0 && <EmptyState title="No route templates" description="Choose New template to enter the stops and expected distance." />}
+        {templates.data?.items.map(template => <div key={template.id} className="flex flex-wrap items-center justify-between gap-3 border-b border-line-subtle px-5 py-4 last:border-0">
+          <div><p className="font-semibold">{template.plan.name}</p><p className="text-sm text-ink-caption">
+            {format.format(template.plan.expected_distance_km)} km · {template.plan.stops.length} stops
+            {template.archived ? " · Archived" : ""}</p></div>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="secondary" onClick={() => openDialog(() => setEditing(template))}>Edit</Button>
+            <Button variant="secondary" disabled={save.isPending} onClick={() => mutate(`/route-templates/${template.id}`, "PATCH",
+              { revision: template.revision, archived: !template.archived })}>{template.archived ? "Restore" : "Archive"}</Button>
+            {!template.archived && <Button onClick={() => openDialog(() => { setDraftId(crypto.randomUUID()); setPublishing(template); })}>Publish</Button>}
+          </div>
+        </div>)}
+        {(templatePage > 1 || templates.data?.has_more) && pageControls(templatePage, setTemplatePage, templates.data?.has_more)}
+      </Card>
     </section>
     <section role="tabpanel" id="routes-runs-panel" aria-labelledby="routes-runs-tab"
       hidden={tab !== "runs"} className="space-y-3">
-      <RouteReport base={base} org={org} />
-      <p className="text-sm text-ink-caption">Schedule shown in {timezone}.</p>
-      {runs.isPending && <p role="status">Loading runs…</p>}
-      {runs.isError && <Button variant="secondary" onClick={() => void runs.refetch()}>Retry loading runs</Button>}
-      {runs.data?.items.length === 0 && <Card><EmptyState title="No published runs" description="Open Route templates and choose Publish beside a saved template." /></Card>}
-      {runs.data?.items.map(run => <Card key={run.id} className="p-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <p className="font-semibold">{run.plan.name} <Badge tone="neutral">{words(run.state)}</Badge></p>
-            <p className="text-sm text-ink-caption">{timestamp.format(new Date(run.scheduled_at))} · {
-              vehicleOptions.find(item => item.value === run.vehicle_id)?.label ?? "Fleet vehicle"} · {
-              drivers.find(item => item.value === run.driver_id)?.label ?? "Former driver"}</p>
+      <Card>
+        <SectionHeading title="Published runs">
+          {runs.data && runs.data.items.length > 0 && <span className="text-sm text-ink-caption">Schedule shown in {timezone}</span>}
+        </SectionHeading>
+        {runs.isPending && <div className="p-5" role="status" aria-label="Loading runs"><SkeletonTable rows={3} cols={3} /></div>}
+        {runs.isError && <div className="p-5"><Button variant="secondary" onClick={() => void runs.refetch()}>Retry loading runs</Button></div>}
+        {runs.data?.items.length === 0 && <EmptyState title="No published runs" description="Open Route templates and choose Publish beside a saved template." />}
+        {runs.data?.items.map(run => <div key={run.id} className="border-b border-line-subtle px-5 py-4 last:border-0">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p className="font-semibold">{run.plan.name} <Badge tone="neutral">{words(run.state)}</Badge></p>
+              <p className="text-sm text-ink-caption">{timestamp.format(new Date(run.scheduled_at))} · {
+                vehicleOptions.find(item => item.value === run.vehicle_id)?.label ?? "Fleet vehicle"} · {
+                drivers.find(item => item.value === run.driver_id)?.label ?? "Former driver"}</p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              {run.metrics.alerts.map(alert => <Badge key={alert} tone="warning">{alert === "distance" ? "Distance over plan" : "Energy over plan"}</Badge>)}
+              <Button variant="secondary" onClick={() => setSelectedRun(activeRun?.id === run.id ? null : run.id)}>
+                {activeRun?.id === run.id ? "Close details" : "View run"}
+              </Button>
+            </div>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            {run.metrics.alerts.map(alert => <Badge key={alert} tone="warning">{alert === "distance" ? "Distance over plan" : "Energy over plan"}</Badge>)}
-            <Button variant="secondary" onClick={() => setSelectedRun(activeRun?.id === run.id ? null : run.id)}>
-              {activeRun?.id === run.id ? "Close details" : "View run"}
-            </Button>
-          </div>
-        </div>
-        {activeRun?.id === run.id && <div className="mt-4 space-y-4 border-t border-line pt-4">
-          <RunDetails run={run} formatTime={timestamp} decide={(eventId, decision) =>
-            mutate(`/route-runs/${run.id}/events/${eventId}/decision`, "POST", { revision: run.revision, decision })} />
-          {["published", "started"].includes(run.state) && <div className="flex flex-wrap gap-2">
-            <Button variant="secondary" disabled={save.isPending}
-              onClick={() => openDialog(() => setReassigning(run))}>
-              {run.state === "started" ? "Hand off" : "Reassign"}
-            </Button>
-            {run.state === "published" && <Button variant="secondary" disabled={save.isPending}
-              onClick={() => { if (window.confirm("Cancel this published route?")) mutate(`/route-runs/${run.id}`, "PATCH", { revision: run.revision, cancel: true }); }}>
-              Cancel run
-            </Button>}
+          {activeRun?.id === run.id && <div className="mt-4 space-y-4 border-t border-line pt-4">
+            <RunDetails run={run} formatTime={timestamp} decide={(eventId, decision) =>
+              mutate(`/route-runs/${run.id}/events/${eventId}/decision`, "POST", { revision: run.revision, decision })} />
+            {["published", "started"].includes(run.state) && <div className="flex flex-wrap gap-2">
+              <Button variant="secondary" disabled={save.isPending}
+                onClick={() => openDialog(() => setReassigning(run))}>
+                {run.state === "started" ? "Hand off" : "Reassign"}
+              </Button>
+              {run.state === "published" && <Button variant="secondary" disabled={save.isPending}
+                onClick={() => { if (window.confirm("Cancel this published route?")) mutate(`/route-runs/${run.id}`, "PATCH", { revision: run.revision, cancel: true }); }}>
+                Cancel run
+              </Button>}
+            </div>}
           </div>}
-        </div>}
-      </Card>)}
-      {(runPage > 1 || runs.data?.has_more) && pageControls(runPage, setRunPage, runs.data?.has_more)}
+        </div>)}
+        {(runPage > 1 || runs.data?.has_more) && pageControls(runPage, setRunPage, runs.data?.has_more)}
+      </Card>
+      <RouteReport base={base} org={org} />
     </section>
     {editing && <TemplateEditor
       key={editing === "new" ? draftId : editing.id}
