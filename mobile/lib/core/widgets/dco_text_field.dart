@@ -1,7 +1,6 @@
 import 'package:dco_mobile/generated/app_localizations.dart';
 import 'package:flutter/material.dart';
-
-import '../theme/dco_tokens.dart';
+import 'package:flutter/services.dart';
 
 class DcoTextField extends StatefulWidget {
   const DcoTextField({
@@ -23,6 +22,10 @@ class DcoTextField extends StatefulWidget {
     this.readOnly = false,
     this.onTap,
     this.suffix,
+    this.leadingIcon,
+    this.inputFormatters,
+    this.enabled = true,
+    this.showCounter = true,
   });
 
   final String label;
@@ -42,6 +45,10 @@ class DcoTextField extends StatefulWidget {
   final bool readOnly;
   final VoidCallback? onTap;
   final Widget? suffix;
+  final IconData? leadingIcon;
+  final List<TextInputFormatter>? inputFormatters;
+  final bool enabled;
+  final bool showCounter;
 
   @override
   State<DcoTextField> createState() => _DcoTextFieldState();
@@ -52,44 +59,48 @@ class _DcoTextFieldState extends State<DcoTextField> {
 
   @override
   Widget build(BuildContext context) {
-    final tokens = context.tokens;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(widget.label, style: Theme.of(context).textTheme.labelLarge),
-        SizedBox(height: tokens.space.s2),
-        TextField(
-          controller: widget.controller,
-          obscureText: _obscured,
-          keyboardType: widget.keyboardType,
-          textInputAction: widget.textInputAction,
-          autofillHints: widget.autofillHints,
-          onChanged: widget.onChanged,
-          onSubmitted: widget.onSubmitted,
-          maxLength: widget.maxLength,
-          maxLines: widget.obscureText ? 1 : widget.maxLines,
-          minLines: widget.obscureText ? 1 : widget.minLines,
-          readOnly: widget.readOnly,
-          onTap: widget.onTap,
-          style: Theme.of(context).textTheme.bodyLarge,
-          decoration: InputDecoration(
-            hintText: widget.hint,
-            helperText: widget.helperText,
-            errorText: widget.errorText,
-            counterText: widget.maxLength == null ? '' : null,
-            suffixIcon: widget.obscureText
-                ? IconButton(
-                    tooltip: _obscured ? AppLocalizations.of(context)!.showPassword : AppLocalizations.of(context)!.hidePassword,
-                    onPressed: () => setState(() => _obscured = !_obscured),
-                    icon: Icon(
-                      _obscured ? Icons.visibility_outlined : Icons.visibility_off_outlined,
-                      color: tokens.icon.inactive,
-                    ),
-                  )
-                : widget.suffix,
-          ),
-        ),
-      ],
+    final strings = AppLocalizations.of(context);
+    return TextField(
+      controller: widget.controller,
+      enabled: widget.enabled,
+      inputFormatters: widget.inputFormatters,
+      obscureText: _obscured,
+      keyboardType: widget.keyboardType,
+      textInputAction: widget.textInputAction,
+      autofillHints: widget.autofillHints,
+      onChanged: widget.onChanged,
+      onSubmitted: widget.onSubmitted,
+      maxLength: widget.maxLength,
+      maxLines: widget.obscureText ? 1 : widget.maxLines,
+      minLines: widget.obscureText ? 1 : widget.minLines,
+      readOnly: widget.readOnly,
+      onTap: widget.onTap,
+      style: Theme.of(context).textTheme.bodyLarge,
+      decoration: InputDecoration(
+        labelText: widget.label,
+        hintText: widget.hint == widget.label ? null : widget.hint,
+        prefixIcon: widget.leadingIcon == null
+            ? null
+            : Icon(widget.leadingIcon),
+        helperText: widget.helperText,
+        errorText: widget.errorText,
+        counterText: widget.showCounter ? null : '',
+        suffixIcon: widget.obscureText
+            ? IconButton(
+                tooltip: _obscured
+                    ? strings!.showPassword
+                    : strings!.hidePassword,
+                onPressed: widget.enabled
+                    ? () => setState(() => _obscured = !_obscured)
+                    : null,
+                icon: Icon(
+                  _obscured
+                      ? Icons.visibility_outlined
+                      : Icons.visibility_off_outlined,
+                ),
+              )
+            : widget.suffix,
+      ),
     );
   }
 }

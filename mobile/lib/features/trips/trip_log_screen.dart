@@ -717,6 +717,7 @@ class _TripFormState extends ConsumerState<_TripForm> {
                       strings.tripDeparture,
                       style: Theme.of(context).textTheme.titleMedium,
                     ),
+                    const SizedBox(height: 12),
                     if (ending == null) ...[
                       TextFormField(
                         controller: origin,
@@ -757,6 +758,7 @@ class _TripFormState extends ConsumerState<_TripForm> {
                       strings.tripArrival,
                       style: Theme.of(context).textTheme.titleMedium,
                     ),
+                    const SizedBox(height: 12),
                     TextFormField(
                       controller: destination,
                       maxLength: 200,
@@ -771,6 +773,7 @@ class _TripFormState extends ConsumerState<_TripForm> {
                     ),
                     if (widget.route == null || completesTrip) ...[
                       stamp(false),
+                      const SizedBox(height: 8),
                       readingField(
                         last,
                         strings.tripEndReading,
@@ -802,6 +805,7 @@ class _TripFormState extends ConsumerState<_TripForm> {
                         ),
                         if (ending != null)
                           Text(_purposeLabel(strings, ending.purpose)),
+                        const SizedBox(height: 12),
                         if (ending == null) ...[
                           DropdownButtonFormField<String>(
                             initialValue: purpose,
@@ -819,7 +823,8 @@ class _TripFormState extends ConsumerState<_TripForm> {
                             validator: (value) =>
                                 value == null ? strings.tripRequired : null,
                           ),
-                          if (widget.repository.fleet)
+                          if (widget.repository.fleet) ...[
+                            const SizedBox(height: 12),
                             DropdownButtonFormField<String>(
                               initialValue: billable == null
                                   ? 'unset'
@@ -847,7 +852,9 @@ class _TripFormState extends ConsumerState<_TripForm> {
                                   ? null
                                   : value == 'yes',
                             ),
+                          ],
                         ],
+                        const SizedBox(height: 12),
                         TextFormField(
                           controller: note,
                           maxLength: 1000,

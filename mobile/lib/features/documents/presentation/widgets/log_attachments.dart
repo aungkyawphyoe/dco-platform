@@ -218,8 +218,13 @@ class LogAttachmentsState extends ConsumerState<LogAttachments> {
                 maxLength: 120,
                 decoration: const InputDecoration(labelText: 'Name'),
               ),
-              DropdownButton<DocumentCategory>(
-                value: category,
+              DropdownButtonFormField<DocumentCategory>(
+                initialValue: category,
+                decoration: InputDecoration(
+                  labelText: AppLocalizations.of(
+                    context,
+                  )!.documentFormCategorySheetTitle,
+                ),
                 isExpanded: true,
                 items: DocumentCategory.values
                     .map(

@@ -13,6 +13,7 @@
 - Share core screens and forms between Personal and Driver mode. Read core records from account-scoped Drift, with organization scope for Driver data. Write synced changes to the matching outbox and keep Notes local. Follow the [sync contract](../product/frd/sync.md) and [Driver realignment](../product/frd/mobile-personal-driver-realignment-plan.md) when changing this flow.
 - Keep organization management in the Fleet Portal. Report Issue and Inspections are supplemental Driver workflows.
 - Use the shared `DcoCard` and [design tokens](../docs/design-system.md). Generate tokens from the [theme sources](../docs/theme/README.md). Check both themes, both languages, and narrow layouts for UI changes.
+- Use the shared Material 3 field theme for outlined inputs. Use `DcoTextField` for controller-based entry and Flutter form widgets for validation and selections. Set the label on the field and inherit the outline, padding, and state colors from `buildDcoTheme`.
 
 - The Trip Log keeps active trips in scoped Drift. Use one full-screen Add trip form for a new or completed trip. End Trip and Save completed trip enqueue a single completed record through the existing outbox. Display pending and review outcomes before reporting a trip as synced.
 

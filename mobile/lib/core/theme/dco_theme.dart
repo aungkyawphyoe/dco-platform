@@ -44,6 +44,12 @@ ThemeData buildDcoTheme(Brightness brightness) {
     color: tokens.text.primary,
   );
 
+  OutlineInputBorder fieldOutline(Color color, {double width = 1}) =>
+      OutlineInputBorder(
+        borderRadius: BorderRadius.circular(tokens.radius.sm),
+        borderSide: BorderSide(color: color, width: width),
+      );
+
   return ThemeData(
     useMaterial3: true,
     brightness: brightness,
@@ -136,31 +142,49 @@ ThemeData buildDcoTheme(Brightness brightness) {
       }),
     ),
     inputDecorationTheme: InputDecorationTheme(
+      floatingLabelBehavior: FloatingLabelBehavior.auto,
+      alignLabelWithHint: true,
       filled: true,
       fillColor: tokens.input.background,
-      hintStyle: GoogleFonts.ibmPlexSans(color: tokens.input.placeholder),
-      labelStyle: GoogleFonts.ibmPlexSans(color: tokens.text.secondary),
-      errorStyle: GoogleFonts.ibmPlexSans(color: tokens.status.dangerFg),
+      constraints: const BoxConstraints(minHeight: 56),
+      hintStyle: plexBody.copyWith(color: tokens.input.placeholder),
+      helperStyle: plexBody.copyWith(color: tokens.text.caption, fontSize: 12),
+      labelStyle: WidgetStateTextStyle.resolveWith(
+        (states) => plexBody.copyWith(
+          color: states.contains(WidgetState.disabled)
+              ? tokens.text.disabled
+              : tokens.text.secondary,
+        ),
+      ),
+      floatingLabelStyle: WidgetStateTextStyle.resolveWith((states) {
+        if (states.contains(WidgetState.error)) {
+          return plexBody.copyWith(color: tokens.status.dangerFg);
+        }
+        if (states.contains(WidgetState.focused)) {
+          return plexBody.copyWith(color: tokens.input.borderFocus);
+        }
+        return plexBody.copyWith(
+          color: states.contains(WidgetState.disabled)
+              ? tokens.text.disabled
+              : tokens.text.secondary,
+        );
+      }),
+      errorStyle: plexBody.copyWith(
+        color: tokens.status.dangerFg,
+        fontSize: 12,
+      ),
+      helperMaxLines: 3,
+      errorMaxLines: 3,
       contentPadding: EdgeInsets.symmetric(
         horizontal: tokens.space.s4,
-        vertical: tokens.space.s3,
+        vertical: tokens.space.s4,
       ),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(tokens.radius.md),
-        borderSide: BorderSide(color: tokens.input.border),
-      ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(tokens.radius.md),
-        borderSide: BorderSide(color: tokens.input.borderFocus, width: 2),
-      ),
-      errorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(tokens.radius.md),
-        borderSide: BorderSide(color: tokens.input.errorBorder),
-      ),
-      focusedErrorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(tokens.radius.md),
-        borderSide: BorderSide(color: tokens.input.errorBorder, width: 2),
-      ),
+      border: fieldOutline(tokens.input.border),
+      disabledBorder: fieldOutline(tokens.border.divider),
+      enabledBorder: fieldOutline(tokens.input.border),
+      focusedBorder: fieldOutline(tokens.input.borderFocus, width: 3),
+      errorBorder: fieldOutline(tokens.input.errorBorder),
+      focusedErrorBorder: fieldOutline(tokens.input.errorBorder, width: 2),
     ),
     snackBarTheme: SnackBarThemeData(
       backgroundColor: tokens.background.secondary,
