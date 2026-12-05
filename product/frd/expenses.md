@@ -39,7 +39,7 @@ Enable users to:
 - Amount, date, notes, optional receipt photo
 - Monthly summary and lifetime total per vehicle
 - Empty state
-- **Expense Stats screen** (accessed via **hamburger menu** → Expense Stats): Charts for spending by category, monthly trends, lifetime summary
+- **Expense Stats** tab in **Stats Report** (accessed via the hamburger menu): Charts for spending by category, monthly trends, lifetime summary
 
 ---
 

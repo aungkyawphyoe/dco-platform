@@ -2344,13 +2344,7 @@ class AppLocalizationsMy extends AppLocalizations {
   String get drawerInsurance => 'အာမခံ';
 
   @override
-  String get drawerFuelStats => 'လောင်စာဆီ စာရင်းဇယား';
-
-  @override
-  String get drawerMaintenanceStats => 'ပြုပြင်ထိန်းသိမ်းမှု စာရင်းဇယား';
-
-  @override
-  String get drawerExpenseStats => 'အသုံးစရိတ် စာရင်းဇယား';
+  String get statsReportTitle => 'စာရင်းဇယား အစီရင်ခံစာ';
 
   @override
   String get drawerFleet => 'ဖလီး';

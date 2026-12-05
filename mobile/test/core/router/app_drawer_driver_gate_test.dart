@@ -57,6 +57,10 @@ void main() {
     tester.state<ScaffoldState>(find.byType(Scaffold)).openDrawer();
     await tester.pumpAndSettle();
 
+    expect(find.text('Stats Report'), findsOneWidget);
+    expect(find.text('Expense Stats'), findsNothing);
+    expect(find.text('Maintenance Stats'), findsNothing);
+    expect(find.text('Refuel Stats'), findsNothing);
     expect(find.text('Shared with Me'), findsNothing);
     expect(find.text('Additional'), findsNothing);
     expect(find.byIcon(Icons.qr_code_scanner), findsNothing);

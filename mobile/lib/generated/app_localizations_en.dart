@@ -2317,13 +2317,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get drawerInsurance => 'Insurance';
 
   @override
-  String get drawerFuelStats => 'Refuel Stats';
-
-  @override
-  String get drawerMaintenanceStats => 'Maintenance Stats';
-
-  @override
-  String get drawerExpenseStats => 'Expense Stats';
+  String get statsReportTitle => 'Stats Report';
 
   @override
   String get drawerFleet => 'Fleet';

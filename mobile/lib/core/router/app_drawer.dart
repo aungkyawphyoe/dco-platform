@@ -80,19 +80,8 @@ class AppDrawer extends ConsumerWidget {
                     _SectionLabel(label: s.drawerStats),
                     _DrawerTile(
                       icon: Icons.bar_chart,
-                      title: s.drawerFuelStats,
-                      onTap: () => _navigate(context, AppRoutes.refuelStats),
-                    ),
-                    _DrawerTile(
-                      icon: Icons.bar_chart,
-                      title: s.drawerMaintenanceStats,
-                      onTap: () =>
-                          _navigate(context, AppRoutes.maintenanceStats),
-                    ),
-                    _DrawerTile(
-                      icon: Icons.bar_chart,
-                      title: s.drawerExpenseStats,
-                      onTap: () => _navigate(context, AppRoutes.expenseStats),
+                      title: s.statsReportTitle,
+                      onTap: () => _navigate(context, AppRoutes.statsReport),
                     ),
 
                     // Sharing & Fleet (personal mode only — hidden for drivers)

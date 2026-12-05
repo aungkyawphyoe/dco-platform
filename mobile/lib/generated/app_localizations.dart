@@ -4404,23 +4404,11 @@ abstract class AppLocalizations {
   /// **'Insurance'**
   String get drawerInsurance;
 
-  /// No description provided for @drawerFuelStats.
+  /// No description provided for @statsReportTitle.
   ///
   /// In en, this message translates to:
-  /// **'Refuel Stats'**
-  String get drawerFuelStats;
-
-  /// No description provided for @drawerMaintenanceStats.
-  ///
-  /// In en, this message translates to:
-  /// **'Maintenance Stats'**
-  String get drawerMaintenanceStats;
-
-  /// No description provided for @drawerExpenseStats.
-  ///
-  /// In en, this message translates to:
-  /// **'Expense Stats'**
-  String get drawerExpenseStats;
+  /// **'Stats Report'**
+  String get statsReportTitle;
 
   /// No description provided for @drawerFleet.
   ///

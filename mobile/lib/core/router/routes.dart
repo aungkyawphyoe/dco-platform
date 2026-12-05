@@ -73,6 +73,7 @@ abstract final class AppRoutes {
 
   static const insurance = '/insurance';
 
+  static const statsReport = '/stats-report';
   static const refuelStats = '/refuel-stats';
   static const maintenanceStats = '/maintenance-stats';
   static const expenseStats = '/expense-stats';

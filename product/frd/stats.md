@@ -2,11 +2,13 @@
 
 ## Overview
 
-Stats is the read-only analytics section for the **active vehicle**. It renders KPI cards and charts over data the owner already logged — no new record types, no stats API. Three screens, all reached from the **hamburger menu → Stats** section:
+Stats is the read-only analytics section for the **active vehicle**. It renders KPI cards and charts over data the owner already logged — no new record types, no stats API. Open **Stats Report** from the mobile drawer. It has a horizontally scrollable tab bar in this order.
 
-- **Fuel Stats** (`/refuel-stats`) — adaptive: electric vehicle → charge KPIs, petrol / hybrid plugin → refuel KPIs
-- **Maintenance Stats** (`/maintenance-stats`)
-- **Expense Stats** (`/expense-stats`)
+- **Expense Stats** opens first.
+- **Maintenance Stats** summarizes completed service records.
+- **Refuel Stats** shows charging metrics for electric vehicles and refuel metrics for petrol and plug-in hybrids.
+
+The report lives at `/stats-report`. The former report URLs open the matching tab.
 
 Shape reference (demo, logged in): `https://autozis.com/app/charge-stats`, `/app/refuel-stats`, `/app/maintenance-stats`, `/app/expense-stats`. Adopt the shape only — Autozis extras we deliberately skip are listed in Out of Scope.
 
@@ -29,7 +31,7 @@ Aggregation runs **locally** (Drift/SQLite). There are no `/v1/stats` endpoints.
 
 # In Scope
 
-- Drawer section **Stats**: Fuel Stats, Maintenance Stats, Expense Stats (existing entries; "Refuel Stats" renamed to **Fuel Stats**)
+- One **Stats Report** entry in the drawer with horizontally scrollable tabs.
 - Year / Month filters (default **All / All**), data-driven option lists
 - KPI card grids per screen (exact lists below)
 - Two charts per screen, rendered with **fl_chart** (new pubspec dependency)
@@ -120,7 +122,7 @@ So that distance-based stats become available without making every quick entry h
 
 ## Common shell (all three screens)
 
-- App bar title: **Fuel Stats** / **Maintenance Stats** / **Expense Stats**
+- App bar title is **Stats Report**. The selected tab identifies the current report.
 - Header line shows the active vehicle nickname; switching vehicle (elsewhere) recomputes on next open
 - Filter row: **Year** dropdown, **Month** dropdown (see Filter semantics)
 - **What do these stats mean?** action in the header opens the definitions modal
@@ -133,7 +135,7 @@ So that distance-based stats become available without making every quick entry h
 - Period match is by the section's date field, device-local calendar: fuel → `logged_on`, maintenance → `serviced_on`, expense → `incurred_on`
 - Year options: `All` + distinct years present in that screen's records for the active vehicle, descending
 - Month options: `All` + distinct months present within the selected year (Year = `All` → months present in any year)
-- Default on open: **Year = All, Month = All** (lifetime view, Autozis parity)
+- Each tab starts on **All / All** and keeps its own period while Stats Report is open.
 - Month filter matches calendar month across years when Year = `All` (Year=All + Month=Jan → every January in history)
 - Changing a filter recomputes locally and fires `stats_period_changed`
 
@@ -246,11 +248,11 @@ Opens from **What do these stats mean?**. Plain-language definition of every KPI
 
 # User Flow
 
-Hamburger menu → **Stats** section
+Hamburger menu → **Stats Report**
 
 ↓
 
-**Fuel Stats** / **Maintenance Stats** / **Expense Stats**
+Choose **Expense Stats**, **Maintenance Stats**, or **Refuel Stats**
 
 ↓
 

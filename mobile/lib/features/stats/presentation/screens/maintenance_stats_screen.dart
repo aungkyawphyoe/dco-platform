@@ -31,18 +31,10 @@ class MaintenanceStatsScreen extends ConsumerStatefulWidget {
       _MaintenanceStatsScreenState();
 }
 
-class _MaintenanceStatsScreenState
-    extends ConsumerState<MaintenanceStatsScreen> {
+class _MaintenanceStatsScreenState extends ConsumerState<MaintenanceStatsScreen>
+    with AutomaticKeepAliveClientMixin<MaintenanceStatsScreen> {
   @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      ref.read(analyticsProvider).track(AnalyticsEvent.statsOpened, {
-        'screen': 'maintenance',
-      });
-    });
-  }
+  bool get wantKeepAlive => true;
 
   void _changePeriod(StatsPeriod period) {
     ref.read(maintenanceStatsPeriodProvider.notifier).state = period;
@@ -79,6 +71,7 @@ class _MaintenanceStatsScreenState
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     final s = AppLocalizations.of(context)!;
     final tokens = context.tokens;
     final vehicle = ref.watch(activeVehicleProvider).valueOrNull;
@@ -113,7 +106,6 @@ class _MaintenanceStatsScreenState
             onAction: () => _changePeriod(StatsPeriod.all),
           )
         : StatsScaffold(
-            title: s.maintenanceStatsTitle,
             vehicleName: vehicle.displayName,
             period: period,
             yearOptions: stats.yearOptions,
@@ -144,10 +136,7 @@ class _MaintenanceStatsScreenState
             ],
           );
 
-    return Scaffold(
-      appBar: AppBar(title: Text(s.maintenanceStatsTitle)),
-      body: body,
-    );
+    return body;
   }
 
   List<StatsKpi> _kpis(
