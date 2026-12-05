@@ -13071,6 +13071,9 @@ export interface components {
         TripCompletion: {
             /** Format: uuid */
             id: string;
+            origin?: string | null;
+            driver_label?: string | null;
+            note?: string | null;
             destination: string;
             /** @enum {string} */
             purpose: "personal" | "business" | "delivery" | "client_visit" | "inter_branch" | "other";
@@ -13101,6 +13104,9 @@ export interface components {
             /** Format: uuid */
             operation_id: string;
             revision: number;
+            origin?: string | null;
+            driver_label?: string | null;
+            note?: string | null;
             destination?: string;
             purpose?: string;
             billable?: boolean | null;
