@@ -51,17 +51,16 @@ cd backend
 az acr build --registry dcoacr24739 --image dco-api:v1.8.0 --image dco-api:latest .
 ```
 
-**Deploy:**
-```bash
-az containerapp update --name dco-api-24739 --resource-group dco-rg --image dcoacr24739.azurecr.io/dco-api:v1.8.0
-```
+Follow the [Azure API rollout and Google sign-in checks](azure-deploy.md#step-3--deploy-to-container-apps).
 
-**Required env/secrets (managed in portal or `az containerapp update`):**
+**Required env and secrets**
+
 - Secrets (Key Vault / Container App secrets):
   - `database-url` — Postgres `postgres://...?sslmode=require`
   - `jwt-access-secret` — 64-char hex
   - `jwt-refresh-secret` — 64-char hex
   - `media-signing-key` — 32+ char
+  - `google-client-secret` for the production Google web OAuth client
 - Env vars:
   - `APP_ENV=prod`
   - `PORT=8080`
@@ -78,6 +77,8 @@ az containerapp update --name dco-api-24739 --resource-group dco-rg --image dcoa
   - `BOOTSTRAP_ADMIN_EMAIL=admin@example.com`
   - `BOOTSTRAP_ADMIN_PASSWORD=<rotate after first deploy>`
   - `PUBLIC_API_URL=https://api.autoxmm.com/v1`
+  - `GOOGLE_CLIENT_ID` for the production Google web OAuth client
+  - `GOOGLE_CLIENT_SECRET` referencing `google-client-secret`
   - `CORS_ORIGINS=https://admin.autoxmm.com,https://fleet.autoxmm.com,https://www.autoxmm.com`
 
 **Migration:** Runs automatically on startup via `migrate.ts` (executes `0000_init.sql` through latest). Or manual:

@@ -21,6 +21,13 @@ New mobile clients use `/auth/email-code` and `/auth/recovery-code`. Legacy link
 - Register the exact HTTPS redirect `PUBLIC_API_URL/auth/social/google/callback` (PUBLIC_API_URL includes `/v1`). Set the actual public API URL, not the infrastructure placeholder.
 - The backend uses authorization-code exchange with PKCE, state, nonce, Google signing keys, and explicit issuer/audience validation. The app receives only a flow identifier through the redirect; its separately held secret completes the exchange.
 
+### Restore Google sign-in in production
+
+1. In Google Auth Platform, open the production web OAuth client. Confirm the authorized redirect URI is `https://api.autoxmm.com/v1/auth/social/google/callback`. Use a saved client secret or create a secret for that same client.
+2. Under **Secrets** on Azure Container App `dco-api-24739`, set `google-client-secret` to the Google client secret. [Manage Container Apps secrets](https://learn.microsoft.com/azure/container-apps/manage-secrets)
+3. Under **Revisions and replicas**, create a revision from the serving revision with its current image. Edit the container's **Environment variables**. Set `GOOGLE_CLIENT_ID` to the web client ID. For `GOOGLE_CLIENT_SECRET`, choose **Reference a secret** and select `google-client-secret`. Confirm `PUBLIC_API_URL` is `https://api.autoxmm.com/v1`.
+4. After the new revision receives traffic, [check Google sign-in start](azure-deploy.md#check-google-sign-in-start) and complete sign-in on a device.
+
 ## Apple
 
 - Obtain an Apple Developer membership. Configure the primary App ID and Sign in with Apple, then the associated Services ID for this browser flow.

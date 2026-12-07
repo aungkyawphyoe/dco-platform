@@ -101,86 +101,13 @@ Migrations run as `dcoadmin`, so new tables stay reachable by the runtime role: 
 
 ## Step 3 — Deploy to Container Apps
 
-Use the **REST API PATCH** method. This is the only reliable way to update secrets + env vars + image in a single operation. The `az containerapp update` and `az containerapp ingress traffic set` CLIs strip secrets.
+In the Azure portal, open `dco-api-24739` in `dco-rg` and go to **Revisions and replicas**. Use the serving revision as the source for a new revision. In the container editor, change the image to the new tag or digest. Give the revision a unique suffix. Review the inherited environment variables and secret references before creating the revision. [Manage Azure Container Apps revisions](https://learn.microsoft.com/azure/container-apps/revisions-manage)
 
-```bash
-RESOURCE_ID="/subscriptions/58ba6f9b-1144-44cb-92c7-18e4bda5a6e2/resourceGroups/dco-rg/providers/Microsoft.App/containerapps/dco-api-24739"
-ACCESS_TOKEN=$(az account get-access-token --query accessToken -o tsv)
+If you deploy through ARM, preserve the serving revision's container definitions when updating the image. Container and environment arrays in a merge patch are replaced in full. For an image-only deployment, omit `properties.configuration` so app-level settings such as secrets and ingress stay in place. [Container Apps update API](https://learn.microsoft.com/en-us/rest/api/resource-manager/containerapps/container-apps/update)
 
-curl -s -X PATCH "https://management.azure.com${RESOURCE_ID}?api-version=2024-03-01" \
-  -H "Authorization: Bearer $ACCESS_TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "properties": {
-      "configuration": {
-        "ingress": {
-          "external": true,
-          "targetPort": 8080,
-          "transport": "auto",
-          "allowInsecure": false
-        },
-        "secrets": [
-          {"name": "database-url", "value": "<ADMIN_DATABASE_URL>"},
-          {"name": "database-url-app", "value": "<RUNTIME_DATABASE_URL>"},
-          {"name": "jwt-access-secret", "value": "<JWT_ACCESS_SECRET>"},
-          {"name": "jwt-refresh-secret", "value": "<JWT_REFRESH_SECRET>"},
-          {"name": "media-signing-key", "value": "<MEDIA_SIGNING_KEY>"}
-        ]
-      },
-      "template": {
-        "revisionSuffix": "<REVISION_SUFFIX>",
-        "containers": [
-          {
-            "name": "dco-api-24739",
-            "image": "dcoacr24739.azurecr.io/dco-api:<TAG>",
-            "resources": {"cpu": 0.5, "memory": "1Gi"},
-            "probes": [
-              {"httpGet": {"path": "/v1/health", "port": 8080}, "initialDelaySeconds": 15, "periodSeconds": 30, "type": "Liveness"},
-              {"httpGet": {"path": "/v1/ready", "port": 8080}, "initialDelaySeconds": 10, "periodSeconds": 10, "type": "Readiness"}
-            ],
-            "env": [
-              {"name": "APP_ENV", "value": "prod"},
-              {"name": "PORT", "value": "8080"},
-              {"name": "JWT_OWNER_AUD", "value": "dco-owner"},
-              {"name": "JWT_FLEET_AUD", "value": "dco-fleet"},
-              {"name": "JWT_WORKSHOP_AUD", "value": "dco-workshop"},
-              {"name": "JWT_ADMIN_AUD", "value": "dco-admin"},
-              {"name": "JWT_ACCESS_TTL", "value": "15m"},
-              {"name": "JWT_REFRESH_TTL", "value": "2160h"},
-              {"name": "MAIL_PROVIDER", "value": "stdout"},
-              {"name": "MAIL_FROM", "value": "noreply@localhost"},
-              {"name": "MEDIA_DRIVER", "value": "local"},
-              {"name": "DATABASE_URL", "secretRef": "database-url-app"},
-              {"name": "DB_MIGRATE_ON_START", "value": "off"},
-              {"name": "JWT_ACCESS_SECRET", "secretRef": "jwt-access-secret"},
-              {"name": "JWT_REFRESH_SECRET", "secretRef": "jwt-refresh-secret"},
-              {"name": "MEDIA_SIGNING_KEY", "secretRef": "media-signing-key"},
-              {"name": "BOOTSTRAP_ADMIN_EMAIL", "value": "<ADMIN_EMAIL>"},
-              {"name": "BOOTSTRAP_ADMIN_PASSWORD", "value": "<ADMIN_PASSWORD>"},
-              {"name": "PUBLIC_API_URL", "value": "https://api.autoxmm.com/v1"},
-              {"name": "DEPLOY_TS", "value": "<TIMESTAMP>"}
-            ]
-          }
-        ],
-        "scale": {"minReplicas": 1, "maxReplicas": 3}
-      }
-    }
-  }' | jq '.properties.provisioningState // "submitted"'
-```
+Confirm the API container's `GOOGLE_CLIENT_ID` is set, its `GOOGLE_CLIENT_SECRET` references `google-client-secret`, and `PUBLIC_API_URL` is `https://api.autoxmm.com/v1`. Confirm the Container App has a secret named `google-client-secret`. [Restore missing Google settings](auth-provider-setup.md#restore-google-sign-in-in-production)
 
-**Replace these placeholders:**
-- `<TAG>` — Docker image tag (e.g. `v1.4.0`)
-- `<REVISION_SUFFIX>` — Unique revision name (e.g. `v143`). Increment from the latest.
-- `<ADMIN_DATABASE_URL>` — Full Postgres connection string for `dcoadmin` with `?sslmode=require` (migrations only)
-- `<RUNTIME_DATABASE_URL>` — Full Postgres connection string for `dco_app` with `?sslmode=require` (API runtime)
-- `<JWT_ACCESS_SECRET>` — 64-char hex string
-- `<JWT_REFRESH_SECRET>` — 64-char hex string
-- `<MEDIA_SIGNING_KEY>` — Min 8 chars (can reuse access secret)
-- `<ADMIN_EMAIL>` — Bootstrap admin email
-- `<ADMIN_PASSWORD>` — Bootstrap admin password
-- `<TIMESTAMP>` — e.g. `20260916120000`
-
-The PATCH returns HTTP 202 (accepted). The deployment runs asynchronously.
+After the first rollout of the startup check, a new API image with missing Google settings or the wrong callback base URL will fail to start. Azure keeps traffic on the ready revision in single revision mode. The check uses Azure's built-in app name and applies to `dco-api-24739`. Keep the app-level secret in place for current and rollback revisions. [Azure revision traffic behavior](https://learn.microsoft.com/azure/container-apps/revisions)
 
 ---
 
@@ -227,6 +154,23 @@ curl -s https://api.autoxmm.com/v1/ready | jq .
 ```
 
 Expected: `{"status": "ok"}` and `{"status": "ready"}`.
+
+### Check Google sign-in start
+
+Run one request after the new revision receives production traffic. The check prints a boolean and exits nonzero for an HTTP error or an unexpected callback. It keeps the flow ID, exchange secret, and full authorization URL out of the output.
+
+```bash
+set -o pipefail
+curl --fail --silent --show-error --max-time 15 \
+  --header 'Content-Type: application/json' --data '{}' \
+  https://api.autoxmm.com/v1/auth/social/google/start |
+  jq -e '(.authorization_url // "") as $url
+    | ($url | startswith("https://accounts.google.com/"))
+      and ($url | test("[?&]redirect_uri=https%3A%2F%2Fapi\\.autoxmm\\.com%2Fv1%2Fauth%2Fsocial%2Fgoogle%2Fcallback(&|$)"))
+      and ($url | test("[?&]code_challenge_method=S256(&|$)"))'
+```
+
+After restoring Google credentials, complete **Continue with Google** on a device to verify the token exchange and app session.
 
 ### Check startup logs
 
@@ -294,15 +238,12 @@ az monitor log-analytics query -w "$WORKSPACE_ID" \
 
 ### Container starts but Node.js crashes immediately (zero logs)
 
-Almost always means **env vars are missing**. The `az containerapp update` CLI strips env vars and secrets silently. Always use the REST API PATCH method (Step 3) which preserves them.
+Compare the environment variable names and secret references with the serving or last known-good revision. Inspect the startup logs for missing settings or unresolved secret references.
 
-Verify env vars are set:
 ```bash
 az containerapp show --name dco-api-24739 --resource-group dco-rg \
-  --query "properties.template.containers[0].env | length(@)" -o tsv
+  --query 'properties.template.containers[].env[].{name:name,secretRef:secretRef}' -o table
 ```
-
-Should be 17. If 0, the secrets/envs were stripped — redeploy with PATCH.
 
 ### Health probe failing
 
@@ -313,18 +254,13 @@ If the container runs but never passes readiness, check:
 
 ### Rollback to a previous revision
 
-There's no direct rollback command in single-revision mode. Deploy the previous image tag as a new revision:
-
-```bash
-# Redeploy v1.2 (or any known-good tag) using the same PATCH command from Step 3
-# Change the image tag and increment revisionSuffix
-```
+Follow [Step 3](#step-3--deploy-to-container-apps) with the previous known-good image and a new revision suffix. Use the current environment settings and secret references.
 
 ---
 
 ## Secrets Reference
 
-These are the current production secret values. **Rotate if exposed.**
+The production API uses these Container App secrets.
 
 | Secret | Value |
 |--------|-------|
@@ -333,17 +269,9 @@ These are the current production secret values. **Rotate if exposed.**
 | `jwt-access-secret` | 64-char hex |
 | `jwt-refresh-secret` | 64-char hex |
 | `media-signing-key` | Min 8 chars (can match access secret) |
+| `google-client-secret` | Secret for the production Google web OAuth client |
 
 ---
-
-## What NOT to Do
-
-1. **Do not use `az containerapp update`** — It strips secrets and env vars, causing silent crashes.
-2. **Do not use `az containerapp ingress traffic set`** — Fails in single-revision mode and doesn't help.
-3. **Do not use REST API PUT** — Also strips secrets. Only PATCH works correctly.
-4. **Do not skip the `revisionSuffix`** — Without it, you may not get a new revision.
-5. **Do not forget the `DEPLOY_TS` env var** — It forces a new revision even if nothing else changed.
-6. **Do not deploy backend changes without running migrations first** — The API no longer migrates at startup. Apply migrations with the `database-url` (administrator) credential, then deploy the image. Skipping this leaves the revision healthy while queries fail at runtime.
 
 ## Trip Log and Fleet Routes rollout
 

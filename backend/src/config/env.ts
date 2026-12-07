@@ -60,6 +60,14 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
     throw new Error(`Invalid environment: ${parsed.error.message}`);
   }
   const env = parsed.data;
+  // Azure supplies the app name even if a deployment drops the revision's environment settings.
+  if (source.CONTAINER_APP_NAME === "dco-api-24739") {
+    if (!env.GOOGLE_CLIENT_ID?.trim()) throw new Error("Production API requires GOOGLE_CLIENT_ID");
+    if (!env.GOOGLE_CLIENT_SECRET?.trim()) throw new Error("Production API requires GOOGLE_CLIENT_SECRET");
+    if (env.PUBLIC_API_URL.replace(/\/$/, "") !== "https://api.autoxmm.com/v1") {
+      throw new Error("Production API requires PUBLIC_API_URL=https://api.autoxmm.com/v1");
+    }
+  }
   if ((env.AUTH_CODES_ENABLED === "on" || env.AUTH_RECOVERY_CODES_ENABLED === "on") && !env.AUTH_CODE_SECRET) {
     throw new Error("AUTH_CODE_SECRET is required when email verification or password recovery codes are enabled");
   }
