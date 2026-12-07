@@ -1,8 +1,9 @@
 import { expect, it } from "vitest";
+import { applyInitSql } from "../src/db/migrate.js";
 import { createTestApp, uuid } from "./helpers.js";
 
 it("logs catalog services, applies calendar repeats, preserves manual targets and restores one-time reminders", async () => {
-  const { app } = await createTestApp();
+  const { app, client } = await createTestApp();
   try {
     const signup = await app.inject({ method: "POST", url: "/v1/auth/signup", payload: { email: `rules-${uuid()}@test.local`, password: "password1" } });
     const headers = { authorization: `Bearer ${signup.json().access_token}` };
@@ -98,5 +99,32 @@ it("logs catalog services, applies calendar repeats, preserves manual targets an
     expect(syncedService.json().items[0]).toMatchObject({ plan_item_id: monthlyId });
 
     expect((await app.inject({ method: "POST", url: planUrl, headers, payload: { id: uuid(), ...planDraft } })).statusCode).toBe(201);
+
+    const readingId = uuid();
+    const readingPayload = { is_reading: true, serviced_on: "2026-02-01", odometer: 34000, total_cost: 0, items: [] };
+    const reading = await app.inject({ method: "POST", url: serviceUrl, headers, payload: { id: readingId, ...readingPayload } });
+    expect(reading.statusCode, reading.body).toBe(201);
+    expect(reading.json()).toMatchObject(readingPayload);
+    const currentVehicle = await app.inject({ method: "GET", url: `/v1/vehicles/${vehicleId}`, headers });
+    expect(currentVehicle.json().mileage).toBe(34000);
+    const suggested = await app.inject({ method: "GET", url: `/v1/vehicles/${vehicleId}/suggested-plan-items`, headers });
+    expect(suggested.json().items).not.toContainEqual(expect.objectContaining({ catalog_key: "mileage_update" }));
+    const invalid = await app.inject({ method: "POST", url: serviceUrl, headers,
+      payload: { id: uuid(), ...readingPayload, total_cost: 10 } });
+    expect(invalid.json().error.code).toBe("invalid_reading");
+
+    const retiredId = uuid();
+    const retired = await app.inject({ method: "POST", url: planUrl, headers, payload: {
+      id: retiredId, name: "Mileage Update", catalog_key: "mileage_update", next_due_on: "2027-01-01",
+    } });
+    expect(retired.statusCode, retired.body).toBe(201);
+    const beforeRetirement = await app.inject({ method: "GET", url: "/v1/sync/changes?cursor=", headers });
+    await client.query("UPDATE plan_items SET enabled = true, baseline_enabled = true WHERE id = $1", [retiredId]);
+    await applyInitSql((sql) => client.exec(sql));
+    await applyInitSql((sql) => client.exec(sql));
+    const afterRetirement = await app.inject({ method: "GET", url: `/v1/sync/changes?cursor=${beforeRetirement.json().cursor}`, headers });
+    expect(afterRetirement.json().changes.filter((change: { entity_id: string }) => change.entity_id === retiredId)).toEqual([
+      expect.objectContaining({ op: "upsert", payload: expect.objectContaining({ enabled: false, baseline_enabled: false }) }),
+    ]);
   } finally { await app.close(); }
 });

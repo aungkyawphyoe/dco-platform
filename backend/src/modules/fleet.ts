@@ -31,7 +31,7 @@ import {
 import type { Db } from "../db/client.js";
 import { hashPassword, newId, randomToken } from "../lib/crypto.js";
 import { provisionOwnerAccount } from "../lib/account-provisioning.js";
-import { dueFrom } from "../lib/catalog.js";
+import { dueFrom, RETIRED_MILEAGE_CATALOG_KEY } from "../lib/catalog.js";
 import { slugify } from "../lib/slug.js";
 import { dateOnly, iso, num, recordChange, reqNum } from "../lib/dbx.js";
 import { AppError } from "../lib/errors.js";
@@ -656,6 +656,7 @@ export const fleetPlugin: FastifyPluginAsync = async (app) => {
       items.push({
         id: row.id,
         vehicle_id: row.vehicleId,
+        is_reading: row.isReading,
         title: row.title,
         serviced_on: dateOnly(row.servicedOn),
         odometer: num(row.odometer),
@@ -769,7 +770,7 @@ export const fleetPlugin: FastifyPluginAsync = async (app) => {
           intervalDays: body.interval_days, timeCount: body.time_count ?? null, timeUnit: body.time_unit ?? null,
           warningDays: body.warning_days ?? null, warningDistance: body.warning_distance == null ? null : String(body.warning_distance), intervalDistance: body.interval_distance === null ? null : String(body.interval_distance),
           nextDueOn: body.next_due_on, nextDueMileage: body.next_due_mileage === null ? null : String(body.next_due_mileage),
-          initialServiceRequired: body.initial_service_required ?? false, enabled: body.enabled };
+          initialServiceRequired: body.initial_service_required ?? false, enabled: body.catalog_key !== RETIRED_MILEAGE_CATALOG_KEY && body.enabled };
         const [saved] = existing
           ? await tx.update(planItems).set(values).where(and(eq(planItems.id, body.id), currentRecord(planItems))).returning()
           : await tx.insert(planItems).values({ ...values, id: body.id, vehicleId, createdBy: uid(request) }).returning();
@@ -1096,6 +1097,7 @@ export const fleetPlugin: FastifyPluginAsync = async (app) => {
       items.push({
         id: row.id,
         vehicle_id: row.vehicleId,
+        is_reading: row.isReading,
         title: row.title,
         serviced_on: dateOnly(row.servicedOn),
         odometer: num(row.odometer),

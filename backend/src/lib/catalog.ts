@@ -1,5 +1,7 @@
 import { createHash } from "node:crypto";
 
+export const RETIRED_MILEAGE_CATALOG_KEY = "mileage_update";
+
 export const DEFAULT_FUEL_TYPES = [
   { name: "95 Octane gasoline (petrol)", kind: "liquid" as const, unit: "L" },
   { name: "92 Octane gasoline (petrol)", kind: "liquid" as const, unit: "L" },

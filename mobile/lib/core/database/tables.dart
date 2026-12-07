@@ -145,6 +145,7 @@ class HandoverReceiptRecords extends Table {
 }
 
 class ServiceRecordRows extends Table {
+  BoolColumn get isReading => boolean().withDefault(const Constant(false))();
   TextColumn get currency => text().withDefault(const Constant('MMK'))();
   @override
   String get tableName => 'service_records';

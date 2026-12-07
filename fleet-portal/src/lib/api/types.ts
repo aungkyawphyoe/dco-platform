@@ -202,6 +202,7 @@ export type ServiceRecordLine = {
 };
 
 export type VehicleServiceRecord = {
+  is_reading?: boolean;
   currency: string;
   id: string;
   vehicle_id: string;

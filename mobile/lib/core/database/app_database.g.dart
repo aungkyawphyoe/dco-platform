@@ -4162,6 +4162,21 @@ class $ServiceRecordRowsTable extends ServiceRecordRows
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
   $ServiceRecordRowsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _isReadingMeta = const VerificationMeta(
+    'isReading',
+  );
+  @override
+  late final GeneratedColumn<bool> isReading = GeneratedColumn<bool>(
+    'is_reading',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_reading" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   static const VerificationMeta _currencyMeta = const VerificationMeta(
     'currency',
   );
@@ -4313,6 +4328,7 @@ class $ServiceRecordRowsTable extends ServiceRecordRows
   );
   @override
   List<GeneratedColumn> get $columns => [
+    isReading,
     currency,
     id,
     vehicleId,
@@ -4340,6 +4356,12 @@ class $ServiceRecordRowsTable extends ServiceRecordRows
   }) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
+    if (data.containsKey('is_reading')) {
+      context.handle(
+        _isReadingMeta,
+        isReading.isAcceptableOrUnknown(data['is_reading']!, _isReadingMeta),
+      );
+    }
     if (data.containsKey('currency')) {
       context.handle(
         _currencyMeta,
@@ -4453,6 +4475,10 @@ class $ServiceRecordRowsTable extends ServiceRecordRows
   ServiceRecordRow map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return ServiceRecordRow(
+      isReading: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_reading'],
+      )!,
       currency: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}currency'],
@@ -4520,6 +4546,7 @@ class $ServiceRecordRowsTable extends ServiceRecordRows
 
 class ServiceRecordRow extends DataClass
     implements Insertable<ServiceRecordRow> {
+  final bool isReading;
   final String currency;
   final String id;
   final String vehicleId;
@@ -4535,6 +4562,7 @@ class ServiceRecordRow extends DataClass
   final DateTime updatedAt;
   final DateTime createdAt;
   const ServiceRecordRow({
+    required this.isReading,
     required this.currency,
     required this.id,
     required this.vehicleId,
@@ -4553,6 +4581,7 @@ class ServiceRecordRow extends DataClass
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
+    map['is_reading'] = Variable<bool>(isReading);
     map['currency'] = Variable<String>(currency);
     map['id'] = Variable<String>(id);
     map['vehicle_id'] = Variable<String>(vehicleId);
@@ -4584,6 +4613,7 @@ class ServiceRecordRow extends DataClass
 
   ServiceRecordRowsCompanion toCompanion(bool nullToAbsent) {
     return ServiceRecordRowsCompanion(
+      isReading: Value(isReading),
       currency: Value(currency),
       id: Value(id),
       vehicleId: Value(vehicleId),
@@ -4619,6 +4649,7 @@ class ServiceRecordRow extends DataClass
   }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return ServiceRecordRow(
+      isReading: serializer.fromJson<bool>(json['isReading']),
       currency: serializer.fromJson<String>(json['currency']),
       id: serializer.fromJson<String>(json['id']),
       vehicleId: serializer.fromJson<String>(json['vehicleId']),
@@ -4639,6 +4670,7 @@ class ServiceRecordRow extends DataClass
   Map<String, dynamic> toJson({ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
+      'isReading': serializer.toJson<bool>(isReading),
       'currency': serializer.toJson<String>(currency),
       'id': serializer.toJson<String>(id),
       'vehicleId': serializer.toJson<String>(vehicleId),
@@ -4657,6 +4689,7 @@ class ServiceRecordRow extends DataClass
   }
 
   ServiceRecordRow copyWith({
+    bool? isReading,
     String? currency,
     String? id,
     String? vehicleId,
@@ -4672,6 +4705,7 @@ class ServiceRecordRow extends DataClass
     DateTime? updatedAt,
     DateTime? createdAt,
   }) => ServiceRecordRow(
+    isReading: isReading ?? this.isReading,
     currency: currency ?? this.currency,
     id: id ?? this.id,
     vehicleId: vehicleId ?? this.vehicleId,
@@ -4693,6 +4727,7 @@ class ServiceRecordRow extends DataClass
   );
   ServiceRecordRow copyWithCompanion(ServiceRecordRowsCompanion data) {
     return ServiceRecordRow(
+      isReading: data.isReading.present ? data.isReading.value : this.isReading,
       currency: data.currency.present ? data.currency.value : this.currency,
       id: data.id.present ? data.id.value : this.id,
       vehicleId: data.vehicleId.present ? data.vehicleId.value : this.vehicleId,
@@ -4721,6 +4756,7 @@ class ServiceRecordRow extends DataClass
   @override
   String toString() {
     return (StringBuffer('ServiceRecordRow(')
+          ..write('isReading: $isReading, ')
           ..write('currency: $currency, ')
           ..write('id: $id, ')
           ..write('vehicleId: $vehicleId, ')
@@ -4741,6 +4777,7 @@ class ServiceRecordRow extends DataClass
 
   @override
   int get hashCode => Object.hash(
+    isReading,
     currency,
     id,
     vehicleId,
@@ -4760,6 +4797,7 @@ class ServiceRecordRow extends DataClass
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is ServiceRecordRow &&
+          other.isReading == this.isReading &&
           other.currency == this.currency &&
           other.id == this.id &&
           other.vehicleId == this.vehicleId &&
@@ -4777,6 +4815,7 @@ class ServiceRecordRow extends DataClass
 }
 
 class ServiceRecordRowsCompanion extends UpdateCompanion<ServiceRecordRow> {
+  final Value<bool> isReading;
   final Value<String> currency;
   final Value<String> id;
   final Value<String> vehicleId;
@@ -4793,6 +4832,7 @@ class ServiceRecordRowsCompanion extends UpdateCompanion<ServiceRecordRow> {
   final Value<DateTime> createdAt;
   final Value<int> rowid;
   const ServiceRecordRowsCompanion({
+    this.isReading = const Value.absent(),
     this.currency = const Value.absent(),
     this.id = const Value.absent(),
     this.vehicleId = const Value.absent(),
@@ -4810,6 +4850,7 @@ class ServiceRecordRowsCompanion extends UpdateCompanion<ServiceRecordRow> {
     this.rowid = const Value.absent(),
   });
   ServiceRecordRowsCompanion.insert({
+    this.isReading = const Value.absent(),
     this.currency = const Value.absent(),
     required String id,
     required String vehicleId,
@@ -4833,6 +4874,7 @@ class ServiceRecordRowsCompanion extends UpdateCompanion<ServiceRecordRow> {
        updatedAt = Value(updatedAt),
        createdAt = Value(createdAt);
   static Insertable<ServiceRecordRow> custom({
+    Expression<bool>? isReading,
     Expression<String>? currency,
     Expression<String>? id,
     Expression<String>? vehicleId,
@@ -4850,6 +4892,7 @@ class ServiceRecordRowsCompanion extends UpdateCompanion<ServiceRecordRow> {
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
+      if (isReading != null) 'is_reading': isReading,
       if (currency != null) 'currency': currency,
       if (id != null) 'id': id,
       if (vehicleId != null) 'vehicle_id': vehicleId,
@@ -4869,6 +4912,7 @@ class ServiceRecordRowsCompanion extends UpdateCompanion<ServiceRecordRow> {
   }
 
   ServiceRecordRowsCompanion copyWith({
+    Value<bool>? isReading,
     Value<String>? currency,
     Value<String>? id,
     Value<String>? vehicleId,
@@ -4886,6 +4930,7 @@ class ServiceRecordRowsCompanion extends UpdateCompanion<ServiceRecordRow> {
     Value<int>? rowid,
   }) {
     return ServiceRecordRowsCompanion(
+      isReading: isReading ?? this.isReading,
       currency: currency ?? this.currency,
       id: id ?? this.id,
       vehicleId: vehicleId ?? this.vehicleId,
@@ -4907,6 +4952,9 @@ class ServiceRecordRowsCompanion extends UpdateCompanion<ServiceRecordRow> {
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
+    if (isReading.present) {
+      map['is_reading'] = Variable<bool>(isReading.value);
+    }
     if (currency.present) {
       map['currency'] = Variable<String>(currency.value);
     }
@@ -4958,6 +5006,7 @@ class ServiceRecordRowsCompanion extends UpdateCompanion<ServiceRecordRow> {
   @override
   String toString() {
     return (StringBuffer('ServiceRecordRowsCompanion(')
+          ..write('isReading: $isReading, ')
           ..write('currency: $currency, ')
           ..write('id: $id, ')
           ..write('vehicleId: $vehicleId, ')
@@ -18230,6 +18279,7 @@ typedef $$PlanItemRecordsTableProcessedTableManager =
     >;
 typedef $$ServiceRecordRowsTableCreateCompanionBuilder =
     ServiceRecordRowsCompanion Function({
+      Value<bool> isReading,
       Value<String> currency,
       required String id,
       required String vehicleId,
@@ -18248,6 +18298,7 @@ typedef $$ServiceRecordRowsTableCreateCompanionBuilder =
     });
 typedef $$ServiceRecordRowsTableUpdateCompanionBuilder =
     ServiceRecordRowsCompanion Function({
+      Value<bool> isReading,
       Value<String> currency,
       Value<String> id,
       Value<String> vehicleId,
@@ -18274,6 +18325,11 @@ class $$ServiceRecordRowsTableFilterComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
+  ColumnFilters<bool> get isReading => $composableBuilder(
+    column: $table.isReading,
+    builder: (column) => ColumnFilters(column),
+  );
+
   ColumnFilters<String> get currency => $composableBuilder(
     column: $table.currency,
     builder: (column) => ColumnFilters(column),
@@ -18354,6 +18410,11 @@ class $$ServiceRecordRowsTableOrderingComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
+  ColumnOrderings<bool> get isReading => $composableBuilder(
+    column: $table.isReading,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get currency => $composableBuilder(
     column: $table.currency,
     builder: (column) => ColumnOrderings(column),
@@ -18434,6 +18495,9 @@ class $$ServiceRecordRowsTableAnnotationComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
+  GeneratedColumn<bool> get isReading =>
+      $composableBuilder(column: $table.isReading, builder: (column) => column);
+
   GeneratedColumn<String> get currency =>
       $composableBuilder(column: $table.currency, builder: (column) => column);
 
@@ -18525,6 +18589,7 @@ class $$ServiceRecordRowsTableTableManager
               ),
           updateCompanionCallback:
               ({
+                Value<bool> isReading = const Value.absent(),
                 Value<String> currency = const Value.absent(),
                 Value<String> id = const Value.absent(),
                 Value<String> vehicleId = const Value.absent(),
@@ -18541,6 +18606,7 @@ class $$ServiceRecordRowsTableTableManager
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ServiceRecordRowsCompanion(
+                isReading: isReading,
                 currency: currency,
                 id: id,
                 vehicleId: vehicleId,
@@ -18559,6 +18625,7 @@ class $$ServiceRecordRowsTableTableManager
               ),
           createCompanionCallback:
               ({
+                Value<bool> isReading = const Value.absent(),
                 Value<String> currency = const Value.absent(),
                 required String id,
                 required String vehicleId,
@@ -18575,6 +18642,7 @@ class $$ServiceRecordRowsTableTableManager
                 required DateTime createdAt,
                 Value<int> rowid = const Value.absent(),
               }) => ServiceRecordRowsCompanion.insert(
+                isReading: isReading,
                 currency: currency,
                 id: id,
                 vehicleId: vehicleId,

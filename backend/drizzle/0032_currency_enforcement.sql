@@ -118,6 +118,11 @@ BEGIN
 END; $$ LANGUAGE plpgsql;
 DO $$ DECLARE name text; BEGIN
   FOREACH name IN ARRAY ARRAY['vehicles','work_orders','expenses','fuel_logs','service_records'] LOOP
+    -- Migration 0058 owns the Reading-aware trigger once its column exists.
+    IF name = 'service_records' AND EXISTS (
+      SELECT 1 FROM pg_attribute
+      WHERE attrelid = 'service_records'::regclass AND attname = 'is_reading' AND NOT attisdropped
+    ) THEN CONTINUE; END IF;
     EXECUTE format('DROP TRIGGER IF EXISTS zz_currency_write ON %I', name);
     EXECUTE format('CREATE TRIGGER zz_currency_write BEFORE INSERT OR UPDATE ON %I FOR EACH ROW EXECUTE FUNCTION enforce_operational_currency()',name);
   END LOOP;

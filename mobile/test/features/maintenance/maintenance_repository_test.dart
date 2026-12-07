@@ -98,6 +98,53 @@ void main() {
     expect(await maintenance.watchPlan(vehicle.id).first, isEmpty);
   });
 
+  test(
+    'an odometer reading saves offline without an expense or plan',
+    () async {
+      final vehicle = await addVehicle();
+      final reading = await maintenance.registerService(
+        userId: 'user-1',
+        vehicle: vehicle,
+        draft: ServiceRecordDraft(
+          isReading: true,
+          title: 'Reading',
+          servicedOn: DateTime(2026, 12, 7),
+          odometer: 12000,
+          totalCost: 0,
+          items: [],
+        ),
+      );
+      final entries = await db.select(db.outboxEntries).get();
+      final readingEntry = entries.singleWhere(
+        (row) => row.entityId == reading.id,
+      );
+      expect(readingEntry.entityType, 'service_record');
+      expect(jsonDecode(readingEntry.payload)['is_reading'], isTrue);
+      expect((await db.select(db.vehicleRecords).getSingle()).mileage, 12000);
+      expect(
+        (await maintenance.watchHistory(vehicle.id).first).single.isReading,
+        isTrue,
+      );
+      expect(await maintenance.watchPlan(vehicle.id).first, isEmpty);
+      expect(await expenses.watchForVehicle(vehicle.id).first, isEmpty);
+
+      await expectLater(
+        maintenance.registerService(
+          userId: 'user-1',
+          vehicle: vehicle,
+          draft: ServiceRecordDraft(
+            isReading: true,
+            servicedOn: DateTime(2026, 12, 7),
+            odometer: 11000,
+            totalCost: 0,
+            items: [],
+          ),
+        ),
+        throwsA(isA<MileageDecreaseFailure>()),
+      );
+    },
+  );
+
   test('removal queues one delete and keeps history editable', () async {
     const userId = 'user-1';
     final vehicle = await addVehicle();

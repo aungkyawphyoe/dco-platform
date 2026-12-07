@@ -192,6 +192,8 @@
   "registerServiceJobTitle": "Job Title",
   "registerServiceDate": "Date *",
   "registerServiceMileage": "Odometer *",
+  "odometerReadingAction": "Update",
+  "odometerReadingTitle": "Odometer reading",
   "registerServiceCurrentMileage": "Last: {mileage}",
   "registerServiceNotes": "Notes",
   "registerServiceSection": "Service",

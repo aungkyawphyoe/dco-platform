@@ -58,7 +58,7 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 34;
+  int get schemaVersion => 35;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -322,6 +322,17 @@ class AppDatabase extends _$AppDatabase {
           );
           await customStatement(
             "UPDATE app_meta SET value='' WHERE key LIKE 'sync_cursor:%'",
+          );
+        }
+      }
+      if (from < 35) {
+        final serviceColumns = (await customSelect(
+          'PRAGMA table_info(service_records)',
+        ).get()).map((row) => row.read<String>('name'));
+        if (!serviceColumns.contains('is_reading')) {
+          await migrator.addColumn(
+            serviceRecordRows,
+            serviceRecordRows.isReading,
           );
         }
       }

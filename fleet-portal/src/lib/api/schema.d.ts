@@ -13925,6 +13925,7 @@ export interface components {
         } | {
             /** @enum {string} */
             kind: "service";
+            is_reading?: boolean;
             /** Format: uuid */
             id: string;
             /** Format: date */
@@ -14568,6 +14569,8 @@ export interface components {
             name: string;
         };
         ServiceRecord: {
+            /** @description Odometer-only history record with no services, parts, or cost. */
+            is_reading?: boolean;
             /** @description Custom job title, separate from the names of individual service items. */
             title?: string | null;
             currency?: components["schemas"]["OperationalCurrency"];
@@ -14591,6 +14594,7 @@ export interface components {
              * @description User who created this service record
              */
             created_by?: string | null;
+            /** @description Empty for an odometer reading. A service requires at least one item. */
             items: components["schemas"]["ServiceLine"][];
             parts?: components["schemas"]["ServicePart"][];
         };
@@ -14610,6 +14614,8 @@ export interface components {
             name: string;
         };
         ServiceRecordWrite: {
+            /** @description Omit for a regular service. A reading requires odometer, zero total cost, and no services or parts. The record type is immutable. */
+            is_reading?: boolean;
             /** @description Custom job title, separate from the names of individual service items. */
             title?: string | null;
             /** @description Required with monetary entries after rollout activation. Historical edits retain their original currency. */
@@ -14624,6 +14630,7 @@ export interface components {
             notes?: string;
             /** Format: uuid */
             receipt_media_id?: string;
+            /** @description Empty for an odometer reading. A service requires at least one item. */
             items: components["schemas"]["ServiceLine"][];
             parts?: components["schemas"]["ServicePart"][];
         };

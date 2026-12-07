@@ -1,3 +1,5 @@
+const retiredMileageCatalogKey = 'mileage_update';
+
 class PlanItem {
   const PlanItem({
     required this.id,

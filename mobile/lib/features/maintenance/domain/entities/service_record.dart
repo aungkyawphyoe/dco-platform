@@ -39,6 +39,7 @@ class AssignedPart {
 
 class ServiceRecord {
   const ServiceRecord({
+    this.isReading = false,
     this.currency = 'MMK',
     required this.id,
     required this.vehicleId,
@@ -57,6 +58,7 @@ class ServiceRecord {
     this.createdBy,
   });
 
+  final bool isReading;
   final String currency;
   final String id;
   final String vehicleId;
@@ -75,6 +77,7 @@ class ServiceRecord {
   final DateTime createdAt;
 
   Map<String, dynamic> toWriteJson() => {
+    if (isReading) 'is_reading': true,
     'currency': currency,
     'id': id,
     'vehicle_id': vehicleId,
@@ -108,6 +111,7 @@ class AssignedPartDraft {
 
 class ServiceRecordDraft {
   const ServiceRecordDraft({
+    this.isReading = false,
     this.currency,
     required this.servicedOn,
     required this.odometer,
@@ -119,6 +123,7 @@ class ServiceRecordDraft {
     this.parts = const [],
   });
 
+  final bool isReading;
   final String? currency;
 
   final String? title;

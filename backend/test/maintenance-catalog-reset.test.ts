@@ -56,7 +56,9 @@ it("resets only maintenance data once and never restores legacy seeds on startup
     `);
     await applyInitSql(async (sql) => { await client.exec(sql); });
     expect((await client.query("SELECT * FROM plan_items")).rows).toHaveLength(1);
-    expect((await client.query("SELECT * FROM maintenance_catalog")).rows).toHaveLength(17);
+    expect((await client.query<{ name: string }>("SELECT name FROM maintenance_catalog ORDER BY sort_order")).rows)
+      .toEqual(names.filter((name) => name !== "Battery" && name !== "Mileage Update")
+        .map((name) => ({ name: name === "Oil Change" ? "Custom oil label" : name })));
     expect((await client.query("SELECT name FROM maintenance_catalog WHERE catalog_key='oil_change'")).rows)
       .toEqual([{ name: "Custom oil label" }]);
   } finally {

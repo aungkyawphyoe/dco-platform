@@ -55,12 +55,14 @@ class MaintenanceStats {
     required List<ServiceRecord> records,
     required StatsPeriod period,
   }) {
-    final dates = records.map((record) => record.servicedOn);
+    final services = records.where((record) => !record.isReading);
+    final dates = services.map((record) => record.servicedOn);
     final yearOptions = statsYearOptions(dates);
     final monthOptions = statsMonthOptions(dates, year: period.year);
 
-    final inPeriod =
-        records.where((record) => period.matches(record.servicedOn)).toList();
+    final inPeriod = services
+        .where((record) => period.matches(record.servicedOn))
+        .toList();
 
     var totalCost = 0.0;
     var serviceItemCount = 0;
@@ -110,7 +112,7 @@ class MaintenanceStats {
     }
 
     return MaintenanceStats(
-      totalRecords: records.length,
+      totalRecords: services.length,
       countInPeriod: inPeriod.length,
       serviceItemCount: serviceItemCount,
       totalCost: totalCost,

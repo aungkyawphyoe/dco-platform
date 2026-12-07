@@ -321,7 +321,7 @@ function ServiceHistorySection({ orgId, vehicleId, selectedId }: { orgId: string
                 className={`flex items-start justify-between gap-3 py-3 sm:gap-6 ${record.id === selectedId ? "rounded-sm bg-panel px-3" : ""}`}>
                 <div className="min-w-0">
                   <p className="text-sm font-medium text-ink">
-                    {record.title || (record.items.length ? record.items.map((item) => item.name).join(", ") : "Service")}
+                    {record.is_reading ? "Odometer reading" : record.title || (record.items.length ? record.items.map((item) => item.name).join(", ") : "Service")}
                   </p>
                   {record.title && record.items.length > 0 && (
                     <p className="mt-1 text-xs text-ink-muted">{record.items.map((item) => item.name).join(", ")}</p>
@@ -345,9 +345,11 @@ function ServiceHistorySection({ orgId, vehicleId, selectedId }: { orgId: string
                     <p className={`mt-1 break-words text-xs text-ink-muted ${record.id === selectedId ? "whitespace-pre-wrap" : "line-clamp-2"}`}>{record.notes}</p>
                   ) : null}
                 </div>
-                <span className="shrink-0 font-mono text-sm text-ink">
-                  {record.total_cost.toLocaleString(undefined, { maximumFractionDigits: 20 })} {record.currency}
-                </span>
+                {!record.is_reading && (
+                  <span className="shrink-0 font-mono text-sm text-ink">
+                    {record.total_cost.toLocaleString(undefined, { maximumFractionDigits: 20 })} {record.currency}
+                  </span>
+                )}
               </li>
             ))}
           </ul>

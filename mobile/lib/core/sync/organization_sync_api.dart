@@ -111,6 +111,10 @@ class OrganizationOutboxWriter extends OutboxWriter {
         '_expected_revision': expected,
       },
     );
+    if (entityType == OutboxEntityType.serviceRecord &&
+        payload['is_reading'] == true) {
+      return;
+    }
     if (entityType == OutboxEntityType.serviceRecord ||
         entityType == OutboxEntityType.fuelLog) {
       if (op == OutboxOp.delete) {

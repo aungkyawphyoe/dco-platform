@@ -332,6 +332,7 @@ final goRouterProvider = Provider<GoRouter>((ref) {
                     parentNavigatorKey: rootNavigatorKey,
                     builder: (context, state) => RegisterServiceScreen(
                       preselectedPlanItemId: state.uri.queryParameters['item'],
+                      readingVehicleId: state.uri.queryParameters['reading'],
                     ),
                   ),
                   GoRoute(

@@ -3,7 +3,6 @@ import 'package:dco_mobile/features/documents/presentation/widgets/log_attachmen
 import 'package:dco_mobile/features/documents/domain/entities/document.dart';
 import 'package:dco_mobile/core/analytics/analytics.dart';
 import 'package:dco_mobile/core/providers.dart';
-import 'package:dco_mobile/features/auth/presentation/session_controller.dart';
 import 'package:dco_mobile/core/router/routes.dart';
 import 'package:dco_mobile/core/theme/dco_tokens.dart';
 import 'package:dco_mobile/core/units/mileage_format.dart';
@@ -32,9 +31,11 @@ class RegisterServiceScreen extends ConsumerStatefulWidget {
     super.key,
     this.preselectedPlanItemId,
     this.editServiceId,
+    this.readingVehicleId,
   });
 
   final String? preselectedPlanItemId;
+  final String? readingVehicleId;
 
   /// When set, the screen loads and updates this existing record instead of
   /// creating a new one.
@@ -74,9 +75,12 @@ class _RegisterServiceScreenState extends ConsumerState<RegisterServiceScreen> {
   bool _mileagePrefill = false;
   bool _itemPrefill = false;
   bool _hydrated = false;
+  bool _recordIsReading = false;
+  double? _readingOdometer;
   String? _recordCreatedBy;
 
   bool get _isEdit => widget.editServiceId != null;
+  bool get _isReading => widget.readingVehicleId != null || _recordIsReading;
 
   @override
   void initState() {
@@ -101,6 +105,7 @@ class _RegisterServiceScreenState extends ConsumerState<RegisterServiceScreen> {
   void _prefill(Vehicle vehicle, List<PlanItem> plan) {
     if (!_mileagePrefill) {
       _mileagePrefill = true;
+      _readingOdometer = vehicle.mileage;
       _mileage.text = MileageFormat.input(
         vehicle.mileage,
         ref.read(lengthUnitProvider),
@@ -129,6 +134,8 @@ class _RegisterServiceScreenState extends ConsumerState<RegisterServiceScreen> {
       return;
     }
     setState(() {
+      _recordIsReading = record.isReading;
+      _readingOdometer = record.odometer;
       _recordCurrency = record.currency;
       _recordCreatedBy = record.createdBy;
       _title.text = record.title;
@@ -211,12 +218,18 @@ class _RegisterServiceScreenState extends ConsumerState<RegisterServiceScreen> {
 
   ServiceRecordDraft? _draftOrNull() {
     final parsed = PlanItemValidators.parseMileage(_mileage.text);
+    final lengthUnit = ref.read(lengthUnitProvider);
     final odometer = parsed == null
         ? null
-        : ref.read(lengthUnitProvider).toStorage(parsed);
-    final total =
-        ServiceRecordValidators.parseCost(_total.text) ??
-        _lines.fold<double>(0, (sum, line) => sum + (line.cost ?? 0));
+        : MileageFormat.fromInput(
+            parsed,
+            lengthUnit,
+            original: _isReading ? _readingOdometer : null,
+          );
+    final total = _isReading
+        ? 0.0
+        : ServiceRecordValidators.parseCost(_total.text) ??
+              _lines.fold<double>(0, (sum, line) => sum + (line.cost ?? 0));
     final items = _lines
         .map(
           (line) => ServiceLineDraft(
@@ -232,6 +245,7 @@ class _RegisterServiceScreenState extends ConsumerState<RegisterServiceScreen> {
         ..['mileage'] = PlanItemValidators.mileage(
           _mileage.text,
           required:
+              _isReading ||
               (ref.read(maintenancePlanProvider).valueOrNull ??
                       const <PlanItem>[])
                   .any(
@@ -240,8 +254,10 @@ class _RegisterServiceScreenState extends ConsumerState<RegisterServiceScreen> {
                         items.any((line) => line.planItemId == plan.id),
                   ),
         )
-        ..['items'] = ServiceRecordValidators.items(items)
-        ..['total'] = ServiceRecordValidators.totalCost(total.toString());
+        ..['items'] = _isReading ? null : ServiceRecordValidators.items(items)
+        ..['total'] = _isReading
+            ? null
+            : ServiceRecordValidators.totalCost(total.toString());
       _formError = _errors['items'];
     });
     if (_errors.values.any((error) => error != null)) {
@@ -249,8 +265,9 @@ class _RegisterServiceScreenState extends ConsumerState<RegisterServiceScreen> {
     }
 
     return ServiceRecordDraft(
-      currency: _isEdit ? null : ref.read(currencyProvider).code,
-      title: _title.text,
+      isReading: _isReading,
+      currency: _isEdit || _isReading ? null : ref.read(currencyProvider).code,
+      title: _isReading ? 'Reading' : _title.text,
       servicedOn: _servicedOn,
       odometer: odometer,
       totalCost: total,
@@ -266,37 +283,39 @@ class _RegisterServiceScreenState extends ConsumerState<RegisterServiceScreen> {
     final draft = _draftOrNull();
     if (draft == null) return;
     final vehicle = ref.read(activeVehicleProvider).valueOrNull;
-    if (vehicle == null) return;
-    final currentUserId = ref
-        .read(sessionControllerProvider)
-        .valueOrNull
-        ?.user
-        .id;
+    if (vehicle == null ||
+        (widget.readingVehicleId != null &&
+            vehicle.id != widget.readingVehicleId)) {
+      return;
+    }
+    final currentUserId = ref.read(currentUserIdProvider);
     if (currentUserId == null) return;
     setState(() => _saving = true);
     attachments?.beginSave();
     try {
-      final record = await ref.read(appDatabaseProvider).transaction(() async {
-        final repo = ref.read(maintenanceRepositoryProvider);
-        final record = _isEdit
-            ? await repo.updateService(
-                userId: currentUserId,
-                vehicle: vehicle,
-                serviceRecordId: widget.editServiceId!,
-                draft: draft,
-              )
-            : await repo.registerService(
-                userId: currentUserId,
-                vehicle: vehicle,
-                draft: draft,
-              );
-        await attachments?.save(currentUserId, record.id);
-        return record;
-      });
+      final record = await ref.read(recordDatabaseProvider).transaction(
+        () async {
+          final repo = ref.read(maintenanceRepositoryProvider);
+          final record = _isEdit
+              ? await repo.updateService(
+                  userId: currentUserId,
+                  vehicle: vehicle,
+                  serviceRecordId: widget.editServiceId!,
+                  draft: draft,
+                )
+              : await repo.registerService(
+                  userId: currentUserId,
+                  vehicle: vehicle,
+                  draft: draft,
+                );
+          await attachments?.save(currentUserId, record.id);
+          return record;
+        },
+      );
       attachments?.markSaved();
       if (mounted) setState(() => _allowPop = true);
       await WidgetsBinding.instance.endOfFrame;
-      if (_isEdit) {
+      if (_isEdit || _isReading) {
         if (mounted) context.pop();
         return;
       }
@@ -311,10 +330,13 @@ class _RegisterServiceScreenState extends ConsumerState<RegisterServiceScreen> {
       }
     } on MaintenanceFailure catch (failure) {
       if (mounted) {
-        setState(() => _formError = failure.message);
+        final message = failure is MileageDecreaseFailure
+            ? AppLocalizations.of(context)!.maintenanceMileageDecrease
+            : failure.message;
+        setState(() => _formError = message);
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(SnackBar(content: Text(failure.message)));
+        ).showSnackBar(SnackBar(content: Text(message)));
       }
     } catch (_) {
       if (mounted) {
@@ -478,31 +500,39 @@ class _RegisterServiceScreenState extends ConsumerState<RegisterServiceScreen> {
     final s = AppLocalizations.of(context)!;
     final tokens = context.tokens;
     final lengthUnit = ref.watch(lengthUnitProvider);
-    final currency = _recordCurrency ?? ref.watch(currencyProvider).code;
+    final currency = _isReading
+        ? ''
+        : _recordCurrency ?? ref.watch(currencyProvider).code;
     final vehicle = ref.watch(activeVehicleProvider).valueOrNull;
-    final plan =
-        ref.watch(maintenancePlanProvider).valueOrNull ?? const <PlanItem>[];
-    ref.watch(maintenanceCatalogRefreshProvider);
-    ref.watch(
-      suggestedItemsProvider((
-        userId: ref.watch(currentUserIdProvider) ?? '',
-        vehicleId: vehicle?.id ?? '',
-      )),
-    );
-    ref.watch(vehiclePartsProvider);
+    final plan = _isReading
+        ? const <PlanItem>[]
+        : ref.watch(maintenancePlanProvider).valueOrNull ?? const <PlanItem>[];
+    if (!_isReading) {
+      ref.watch(maintenanceCatalogRefreshProvider);
+      ref.watch(
+        suggestedItemsProvider((
+          userId: ref.watch(currentUserIdProvider) ?? '',
+          vehicleId: vehicle?.id ?? '',
+        )),
+      );
+      ref.watch(vehiclePartsProvider);
+    }
+    final title = _isReading
+        ? s.odometerReadingTitle
+        : _isEdit
+        ? s.registerServiceEditTitle
+        : s.registerServiceTitle;
     if (vehicle != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _prefill(vehicle, plan);
       });
     }
 
-    if (vehicle == null) {
+    if (vehicle == null ||
+        (widget.readingVehicleId != null &&
+            vehicle.id != widget.readingVehicleId)) {
       return Scaffold(
-        appBar: AppBar(
-          title: Text(
-            _isEdit ? s.registerServiceEditTitle : s.registerServiceTitle,
-          ),
-        ),
+        appBar: AppBar(title: Text(title)),
         body: DcoEmptyState(
           title: s.maintenanceNoActiveVehicle,
           body: s.registerServiceNoActiveVehicleBody,
@@ -528,23 +558,21 @@ class _RegisterServiceScreenState extends ConsumerState<RegisterServiceScreen> {
         if (!didPop) _cancelAttachments();
       },
       child: Scaffold(
-        appBar: AppBar(
-          title: Text(
-            _isEdit ? s.registerServiceEditTitle : s.registerServiceTitle,
-          ),
-        ),
+        appBar: AppBar(title: Text(title)),
         body: Column(
           children: [
             Expanded(
               child: ListView(
                 padding: EdgeInsets.all(tokens.space.s5),
                 children: [
-                  DcoTextField(
-                    label: s.registerServiceJobTitle,
-                    controller: _title,
-                    hint: 'ABC123',
-                  ),
-                  SizedBox(height: tokens.space.s4),
+                  if (!_isReading) ...[
+                    DcoTextField(
+                      label: s.registerServiceJobTitle,
+                      controller: _title,
+                      hint: 'ABC123',
+                    ),
+                    SizedBox(height: tokens.space.s4),
+                  ],
                   DcoTextField(
                     label: s.registerServiceDate,
                     controller: _date,
@@ -590,156 +618,159 @@ class _RegisterServiceScreenState extends ConsumerState<RegisterServiceScreen> {
                     maxLines: 4,
                     minLines: 3,
                   ),
-                  SizedBox(height: tokens.space.s5),
-                  Text(
-                    s.registerServiceSection,
-                    style: Theme.of(context).textTheme.labelLarge,
-                  ),
-                  SizedBox(height: tokens.space.s3),
-                  ..._lines.map(
-                    (line) => Padding(
-                      padding: EdgeInsets.only(bottom: tokens.space.s3),
-                      child: Material(
-                        color: tokens.background.card,
-                        borderRadius: BorderRadius.circular(tokens.radius.md),
-                        child: Padding(
-                          padding: EdgeInsets.all(tokens.space.s3),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                crossAxisAlignment: CrossAxisAlignment.center,
-                                children: [
-                                  Text(
-                                    line.name,
+                  if (!_isReading) ...[
+                    SizedBox(height: tokens.space.s5),
+                    Text(
+                      s.registerServiceSection,
+                      style: Theme.of(context).textTheme.labelLarge,
+                    ),
+                    SizedBox(height: tokens.space.s3),
+                    ..._lines.map(
+                      (line) => Padding(
+                        padding: EdgeInsets.only(bottom: tokens.space.s3),
+                        child: Material(
+                          color: tokens.background.card,
+                          borderRadius: BorderRadius.circular(tokens.radius.md),
+                          child: Padding(
+                            padding: EdgeInsets.all(tokens.space.s3),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  crossAxisAlignment: CrossAxisAlignment.center,
+                                  children: [
+                                    Text(
+                                      line.name,
+                                      style: Theme.of(
+                                        context,
+                                      ).textTheme.titleMedium,
+                                    ),
+                                    const Spacer(),
+                                    IconButton(
+                                      tooltip: 'Remove',
+                                      padding: EdgeInsets.zero,
+                                      onPressed: () => _removeLine(line),
+                                      icon: Icon(
+                                        Icons.close,
+                                        color: tokens.icon.inactive,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                TextField(
+                                  controller: line.costController,
+                                  keyboardType:
+                                      const TextInputType.numberWithOptions(
+                                        decimal: true,
+                                      ),
+                                  decoration: InputDecoration(
+                                    labelText: s.registerServiceCostHint,
+                                    suffixIcon: Padding(
+                                      padding: const EdgeInsets.only(
+                                        right: 12,
+                                        top: 12,
+                                      ),
+                                      child: Text(
+                                        currency,
+                                        style: TextStyle(
+                                          color: tokens.text.caption,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  onChanged: (_) =>
+                                      setState(_syncTitleAndTotal),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: () => _openAddService(vehicle, plan),
+                      icon: Icon(Icons.add, color: tokens.icon.active),
+                      label: Text(
+                        s.registerServiceAddService,
+                        style: TextStyle(color: tokens.text.link),
+                      ),
+                    ),
+                    if (_errors['items'] != null) ...[
+                      SizedBox(height: tokens.space.s2),
+                      Text(
+                        _errors['items']!,
+                        style: TextStyle(color: tokens.status.dangerFg),
+                      ),
+                    ],
+                    SizedBox(height: tokens.space.s5),
+                    Text(
+                      s.registerServicePartsSection,
+                      style: Theme.of(context).textTheme.labelLarge,
+                    ),
+                    SizedBox(height: tokens.space.s3),
+                    ..._parts.map(
+                      (part) => Padding(
+                        padding: EdgeInsets.only(bottom: tokens.space.s3),
+                        child: Material(
+                          color: tokens.background.card,
+                          borderRadius: BorderRadius.circular(tokens.radius.md),
+                          child: Padding(
+                            padding: EdgeInsets.all(tokens.space.s3),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    part.name,
                                     style: Theme.of(
                                       context,
                                     ).textTheme.titleMedium,
                                   ),
-                                  const Spacer(),
-                                  IconButton(
-                                    tooltip: 'Remove',
-                                    padding: EdgeInsets.zero,
-                                    onPressed: () => _removeLine(line),
-                                    icon: Icon(
-                                      Icons.close,
-                                      color: tokens.icon.inactive,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              TextField(
-                                controller: line.costController,
-                                keyboardType:
-                                    const TextInputType.numberWithOptions(
-                                      decimal: true,
-                                    ),
-                                decoration: InputDecoration(
-                                  labelText: s.registerServiceCostHint,
-                                  suffixIcon: Padding(
-                                    padding: const EdgeInsets.only(
-                                      right: 12,
-                                      top: 12,
-                                    ),
-                                    child: Text(
-                                      currency,
-                                      style: TextStyle(
-                                        color: tokens.text.caption,
-                                      ),
-                                    ),
+                                ),
+                                IconButton(
+                                  tooltip: 'Remove',
+                                  onPressed: () =>
+                                      setState(() => _parts.remove(part)),
+                                  icon: Icon(
+                                    Icons.close,
+                                    color: tokens.icon.inactive,
                                   ),
                                 ),
-                                onChanged: (_) => setState(_syncTitleAndTotal),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
                         ),
                       ),
                     ),
-                  ),
-                  OutlinedButton.icon(
-                    onPressed: () => _openAddService(vehicle, plan),
-                    icon: Icon(Icons.add, color: tokens.icon.active),
-                    label: Text(
-                      s.registerServiceAddService,
-                      style: TextStyle(color: tokens.text.link),
+                    OutlinedButton.icon(
+                      onPressed: _openAssignPart,
+                      icon: Icon(Icons.add, color: tokens.icon.active),
+                      label: Text(
+                        s.registerServiceAssignPart,
+                        style: TextStyle(color: tokens.text.link),
+                      ),
                     ),
-                  ),
-                  if (_errors['items'] != null) ...[
-                    SizedBox(height: tokens.space.s2),
-                    Text(
-                      _errors['items']!,
-                      style: TextStyle(color: tokens.status.dangerFg),
+                    SizedBox(height: tokens.space.s5),
+                    DcoTextField(
+                      label: s.registerServiceTotal,
+                      controller: _total,
+                      hint: '***',
+                      errorText: _errors['total'],
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
+                      suffix: Padding(
+                        padding: const EdgeInsets.only(right: 12, top: 12),
+                        child: Text(
+                          currency,
+                          style: TextStyle(color: tokens.text.caption),
+                        ),
+                      ),
+                      onChanged: (_) {
+                        _totalTouched = true;
+                        setState(() => _errors['total'] = null);
+                      },
                     ),
                   ],
-                  SizedBox(height: tokens.space.s5),
-                  Text(
-                    s.registerServicePartsSection,
-                    style: Theme.of(context).textTheme.labelLarge,
-                  ),
-                  SizedBox(height: tokens.space.s3),
-                  ..._parts.map(
-                    (part) => Padding(
-                      padding: EdgeInsets.only(bottom: tokens.space.s3),
-                      child: Material(
-                        color: tokens.background.card,
-                        borderRadius: BorderRadius.circular(tokens.radius.md),
-                        child: Padding(
-                          padding: EdgeInsets.all(tokens.space.s3),
-                          child: Row(
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  part.name,
-                                  style: Theme.of(
-                                    context,
-                                  ).textTheme.titleMedium,
-                                ),
-                              ),
-                              IconButton(
-                                tooltip: 'Remove',
-                                onPressed: () =>
-                                    setState(() => _parts.remove(part)),
-                                icon: Icon(
-                                  Icons.close,
-                                  color: tokens.icon.inactive,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                  OutlinedButton.icon(
-                    onPressed: _openAssignPart,
-                    icon: Icon(Icons.add, color: tokens.icon.active),
-                    label: Text(
-                      s.registerServiceAssignPart,
-                      style: TextStyle(color: tokens.text.link),
-                    ),
-                  ),
-                  SizedBox(height: tokens.space.s5),
-                  DcoTextField(
-                    label: s.registerServiceTotal,
-                    controller: _total,
-                    hint: '***',
-                    errorText: _errors['total'],
-                    keyboardType: const TextInputType.numberWithOptions(
-                      decimal: true,
-                    ),
-                    suffix: Padding(
-                      padding: const EdgeInsets.only(right: 12, top: 12),
-                      child: Text(
-                        currency,
-                        style: TextStyle(color: tokens.text.caption),
-                      ),
-                    ),
-                    onChanged: (_) {
-                      _totalTouched = true;
-                      setState(() => _errors['total'] = null);
-                    },
-                  ),
                   SizedBox(height: tokens.space.s4),
                   LogAttachments(
                     key: _attachments,

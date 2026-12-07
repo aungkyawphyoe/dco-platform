@@ -34,7 +34,7 @@ import {
 } from "../db/schema.js";
 import { assertDocumentMedia, deleteUnreferencedMedia } from "../lib/storage.js";
 import { newId } from "../lib/crypto.js";
-import { dueFrom } from "../lib/catalog.js";
+import { dueFrom, RETIRED_MILEAGE_CATALOG_KEY } from "../lib/catalog.js";
 import { dateOnly, num, recordChange, reqNum } from "../lib/dbx.js";
 import { AppError } from "../lib/errors.js";
 import { assertPersonalGarageAllowed } from "../lib/personal-garage.js";
@@ -333,10 +333,11 @@ async function recordVehicleScopedChange(
           await validatePersonalReferences(request);
           await validateCurrencyRequest(request);
           const params = request.params as { vehicleId?: string; serviceRecordId?: string };
-          let scheduleVehicle = route.url.includes("service-records") ? params.vehicleId : undefined;
+          const reading = (request.body as { is_reading?: boolean } | undefined)?.is_reading === true;
+          let scheduleVehicle = route.url.includes("service-records") && !reading ? params.vehicleId : undefined;
           if (route.url.includes("service-records") && params.serviceRecordId) {
             const [record] = await db().select().from(serviceRecords).where(and(eq(serviceRecords.id, params.serviceRecordId), currentRecord(serviceRecords)));
-            scheduleVehicle = record?.vehicleId;
+            scheduleVehicle = record?.isReading ? undefined : record?.vehicleId;
           }
           if (scheduleVehicle) await db().execute(sql`UPDATE plan_items SET baseline_due_on=next_due_on,
             baseline_due_mileage=next_due_mileage,baseline_enabled=enabled WHERE vehicle_id=${scheduleVehicle}
@@ -378,6 +379,8 @@ async function recordVehicleScopedChange(
       else if (definition.resource === 'service-records') await loadServiceRecordFor(db(),uid(request),existing.id,'write');
       else await loadExpenseFor(db(),uid(request),existing.id,'write');
     }
+    if (definition.resource === 'service-records' &&
+        (body.is_reading === true || (existing && 'isReading' in existing && existing.isReading))) return;
     if (request.method === 'PATCH' && body[definition.key] === undefined && body.currency === undefined && body.items === undefined) return;
     const amounts: unknown[] = [body[definition.key]];
     const previous: unknown[] = [existing ? (existing as unknown as Record<string,unknown>)[definition.column] : undefined];
@@ -495,10 +498,11 @@ async function recordVehicleScopedChange(
           let scheduleVehicle: string | undefined;
           if (["POST", "PATCH", "DELETE"].includes(request.method) && request.routeOptions.url?.includes("service-records")) {
             const params = request.params as Record<string, string>;
-            scheduleVehicle = params.vehicleId;
+            const reading = (request.body as { is_reading?: boolean } | undefined)?.is_reading === true;
+            scheduleVehicle = reading ? undefined : params.vehicleId;
             if (params.serviceRecordId) {
               const [service] = await db().select().from(serviceRecords).where(and(eq(serviceRecords.id, params.serviceRecordId), currentRecord(serviceRecords)));
-              scheduleVehicle = service?.vehicleId;
+              scheduleVehicle = service?.isReading ? undefined : service?.vehicleId;
             }
             if (scheduleVehicle) await db().execute(sql`insert into plan_schedule_baselines (plan_item_id, next_due_on, next_due_mileage)
               select id, next_due_on, next_due_mileage from plan_items where vehicle_id = ${scheduleVehicle} AND ${currentRecord(planItems)}
@@ -629,11 +633,12 @@ async function recordVehicleScopedChange(
     if (!organizationScoped && await wasPlanRemoved(uid(request), vehicleId, body.id)) {
       throw new AppError(409, "plan_item_removed", "This item was removed from the plan");
     }
-    if (body.catalog_key) {
+    const retired = body.catalog_key === RETIRED_MILEAGE_CATALOG_KEY;
+    if (body.catalog_key && !retired) {
       const [catalog] = await db().select().from(maintenanceCatalog).where(and(eq(maintenanceCatalog.catalogKey, body.catalog_key), eq(maintenanceCatalog.enabled, true), isNull(maintenanceCatalog.orgId)));
       if (!catalog) throw new AppError(422, "invalid_catalog_item", "Select an available service item");
     }
-    if (body.catalog_key && body.enabled !== false) {
+    if (!retired && body.catalog_key && body.enabled !== false) {
       const [duplicate] = await db().select().from(planItems).where(and(eq(planItems.vehicleId, vehicleId), eq(planItems.catalogKey, body.catalog_key), eq(planItems.enabled, true), currentRecord(planItems)));
       if (duplicate) throw new AppError(409, "reminder_exists", "This service already has an active reminder");
     }
@@ -659,7 +664,7 @@ async function recordVehicleScopedChange(
         initialServiceRequired,
         notes: body.notes ?? null,
         catalogKey: body.catalog_key ?? null,
-        enabled: body.enabled ?? true,
+        enabled: !retired && (body.enabled ?? true),
         createdBy: reviewAuthor.getStore() ?? uid(request),
       })
       .returning();
@@ -715,7 +720,8 @@ async function recordVehicleScopedChange(
       || (!initialServiceRequired && (dueOn == null && dueMileage == null))) {
       throw new AppError(422, "invalid_interval", "Set a first due target for each repeat interval");
     }
-    if ((body.enabled ?? current.enabled) && current.catalogKey) {
+    const enabled = current.catalogKey !== RETIRED_MILEAGE_CATALOG_KEY && (body.enabled ?? current.enabled);
+    if (enabled && current.catalogKey) {
       const duplicates = await db().select().from(planItems).where(and(eq(planItems.vehicleId, current.vehicleId), eq(planItems.catalogKey, current.catalogKey), eq(planItems.enabled, true), currentRecord(planItems)));
       if (duplicates.some(item => item.id !== current.id)) throw new AppError(409, "reminder_exists", "This service already has an active reminder");
     }
@@ -737,7 +743,7 @@ async function recordVehicleScopedChange(
           : {}),
         ...(body.notes !== undefined ? { notes: body.notes } : {}),
         ...(body.initial_service_required !== undefined ? { initialServiceRequired: body.initial_service_required } : {}),
-        ...(body.enabled !== undefined ? { enabled: body.enabled } : {}),
+        enabled,
       })
       .where(and(eq(planItems.id, planItemId), currentRecord(planItems)))
       .returning();
@@ -784,6 +790,7 @@ async function recordVehicleScopedChange(
   }
 
   const serviceBody = z.object({
+    is_reading: z.boolean().optional(),
     title: z.string().optional().nullable(),
     id: uuid,
     serviced_on: z.string(),
@@ -798,9 +805,25 @@ async function recordVehicleScopedChange(
       catalog_key: z.string().optional().nullable(),
       name: z.string(),
       line_cost: z.number().optional().nullable(),
-    })).min(1).max(100),
+    })).max(100),
     parts: z.array(z.object({ part_id: uuid, name: z.string(), id: uuid.optional() })).max(100).optional(),
   });
+
+  function validateServiceContents(service: {
+    is_reading?: boolean;
+    odometer?: number | null;
+    total_cost: number;
+    items: readonly unknown[];
+    parts?: readonly unknown[];
+  }) {
+    if (service.is_reading) {
+      if (service.odometer == null || service.items.length || service.parts?.length || service.total_cost !== 0) {
+        throw new AppError(422, "invalid_reading", "An odometer reading requires mileage and has no services, parts, or cost");
+      }
+    } else if (!service.items.length) {
+      throw new AppError(422, "validation", "Add at least one service");
+    }
+  }
 
   app.post("/vehicles/:vehicleId/trips", async (request, reply) => {
     await guard(request);
@@ -859,6 +882,7 @@ async function recordVehicleScopedChange(
     const { vehicleId } = request.params as { vehicleId: string };
     const vehicle = await getAccessibleVehicle(db(), uid(request), vehicleId, "full");
     const body = serviceBody.parse(request.body);
+    validateServiceContents(body);
     for (const item of body.items) {
       if (item.catalog_key && !item.plan_item_id) {
         const [matching] = await db().select().from(planItems).where(and(eq(planItems.vehicleId, vehicleId), eq(planItems.catalogKey, item.catalog_key), eq(planItems.enabled, true), currentRecord(planItems)));
@@ -874,7 +898,8 @@ async function recordVehicleScopedChange(
     const [existing] = await db().select().from(serviceRecords).where(and(eq(serviceRecords.id, body.id), currentRecord(serviceRecords))).limit(1);
     if (existing) { reply.code(201); return await loadService(db(), existing.id); }
     await db().insert(serviceRecords).values({
-      currency: (request.body as {currency:string}).currency,
+      isReading: body.is_reading,
+      currency: body.is_reading ? undefined : (request.body as {currency:string}).currency,
       id: body.id,
       vehicleId,
       title: body.title ?? null,
@@ -944,6 +969,12 @@ async function recordVehicleScopedChange(
     if (!existing) throw new AppError(404, "not_found", "Service record not found");
     await loadServiceRecordFor(db(), uid(request), serviceRecordId, "write");
     const body = serviceBody.partial().parse(request.body ?? {});
+    if (body.is_reading !== undefined && body.is_reading !== existing.is_reading) {
+      throw new AppError(422, "invalid_reading", "The record type cannot change");
+    }
+    if (existing.is_reading || body.items !== undefined) {
+      validateServiceContents({ ...existing, ...body });
+    }
     const historicalPlanIds = new Set(existing.items.map((item) => item.plan_item_id));
     for (const item of body.items ?? existing.items) if (item.plan_item_id) {
       const [plan] = await db().select().from(planItems).where(and(eq(planItems.id, item.plan_item_id), eq(planItems.vehicleId, existing.vehicle_id), currentRecord(planItems)));
@@ -955,7 +986,7 @@ async function recordVehicleScopedChange(
     await db()
       .update(serviceRecords)
       .set({
-        currency: (request.body as {currency?: string}).currency,
+        currency: existing.is_reading ? undefined : (request.body as {currency?: string}).currency,
         ...(body.title !== undefined ? { title: body.title } : {}),
         ...(body.serviced_on ? { servicedOn: body.serviced_on } : {}),
         ...(body.odometer !== undefined ? { odometer: body.odometer == null ? null : String(body.odometer) } : {}),

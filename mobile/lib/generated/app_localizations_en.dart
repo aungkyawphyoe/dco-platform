@@ -619,6 +619,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get registerServiceMileage => 'Odometer *';
 
   @override
+  String get odometerReadingAction => 'Update';
+
+  @override
+  String get odometerReadingTitle => 'Odometer reading';
+
+  @override
   String registerServiceCurrentMileage(Object mileage) {
     return 'Last: $mileage';
   }

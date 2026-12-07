@@ -1256,6 +1256,18 @@ abstract class AppLocalizations {
   /// **'Odometer *'**
   String get registerServiceMileage;
 
+  /// No description provided for @odometerReadingAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Update'**
+  String get odometerReadingAction;
+
+  /// No description provided for @odometerReadingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Odometer reading'**
+  String get odometerReadingTitle;
+
   /// No description provided for @registerServiceCurrentMileage.
   ///
   /// In en, this message translates to:

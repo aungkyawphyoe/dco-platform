@@ -1069,10 +1069,23 @@ describe("Driver surface realignment (WP1)", () => {
     expect((await app.inject({ method: "GET", url: `/v1/organizations/${uuid()}/records/vehicles/${vehicleId}/expenses`, headers: auth(first.token) })).statusCode).toBe(403);
     expect((await app.inject({ method: "POST", url: `${base}/vehicles/${vehicleId}/plan-items`, headers: auth(first.token), payload: { next_due_on: "2027-01-01", next_due_mileage: 15000, id: uuid(), name: "Oil", interval_days: 90 } })).statusCode).toBe(403);
     expect((await app.inject({ method: "POST", url: `${base}/vehicles/${vehicleId}/plan-items`, headers: auth(fleetToken), payload: { next_due_on: "2027-01-01", next_due_mileage: 15000, id: uuid(), name: "Oil", interval_days: 90 } })).statusCode).toBe(201);
+    const readingId = uuid();
+    const readingUpload = await app.inject({ method: "POST", url: `/v1/organizations/${orgId}/sync/push`, headers: auth(first.token), payload: {
+      operations: [{ operation_id: uuid(), entity_type: "service_record", entity_id: readingId, vehicle_id: vehicleId, op: "upsert", expected_revision: null,
+        payload: { is_reading: true, serviced_on: "2026-10-18", odometer: 34000, total_cost: 0, items: [] } }],
+    } });
+    expect(readingUpload.json().results[0], readingUpload.body).toMatchObject({ status: "applied" });
     const snapshot = await app.inject({ method: "GET", url: `/v1/organizations/${orgId}/sync/changes?cursor=`, headers: auth(first.token) });
     expect(snapshot.statusCode).toBe(200);
     expect(snapshot.json().assigned_vehicle_ids).toEqual([vehicleId]);
     expect(snapshot.json().changes.some((c: { entity_id: string }) => c.entity_id === expenseId)).toBe(true);
+    expect(snapshot.json().changes).toContainEqual(expect.objectContaining({ entity_type: "service_record", entity_id: readingId,
+      payload: expect.objectContaining({ is_reading: true, odometer: 34000, items: [] }),
+    }));
+    expect(snapshot.json().changes).toContainEqual(expect.objectContaining({ entity_type: "vehicle", entity_id: vehicleId,
+      payload: expect.objectContaining({ mileage: 34000 }),
+    }));
+    expect(snapshot.json().changes).not.toContainEqual(expect.objectContaining({ entity_type: "expense", entity_id: readingId }));
     const mediaId = uuid();
     const boundary = "document-boundary";
     const bytes = `--${boundary}\r\nContent-Disposition: form-data; name="id"\r\n\r\n${mediaId}\r\n--${boundary}\r\nContent-Disposition: form-data; name="purpose"\r\n\r\ndocument\r\n--${boundary}\r\nContent-Disposition: form-data; name="vehicle_id"\r\n\r\n${vehicleId}\r\n--${boundary}\r\nContent-Disposition: form-data; name="file"; filename="receipt.pdf"\r\nContent-Type: application/pdf\r\n\r\n%PDF-1.7\r\n--${boundary}--\r\n`;
@@ -1286,7 +1299,8 @@ describe("Per-vehicle reminder setup", () => {
       expect(vehicle.statusCode).toBe(201);
       const catalog = await app.inject({ method: "GET", url: `/v1/organizations/${orgId}/maintenance-catalog`, headers });
       expect(catalog.statusCode).toBe(200);
-      expect(catalog.json().items).toHaveLength(18);
+      expect(catalog.json().items).toHaveLength(17);
+      expect(catalog.json().items).not.toContainEqual(expect.objectContaining({ catalog_key: "mileage_update" }));
       const catalogUrl = `/v1/organizations/${orgId}/maintenance-catalog`;
       const customCatalog = await app.inject({ method: "POST", url: catalogUrl, headers, payload: { name: "  Hydraulic fluid  " } });
       expect(customCatalog.statusCode).toBe(201);

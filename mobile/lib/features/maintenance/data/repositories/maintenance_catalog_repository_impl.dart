@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:dio/dio.dart';
 import 'package:drift/drift.dart';
 import '../../../../core/database/app_database.dart';
+import '../../domain/entities/plan_item.dart';
 import '../../domain/entities/suggested_plan_item.dart';
 import '../../domain/repositories/maintenance_catalog_repository.dart';
 
@@ -71,5 +72,6 @@ class MaintenanceCatalogRepositoryImpl implements MaintenanceCatalogRepository {
           name: item['name'] as String,
         ),
       )
+      .where((item) => item.catalogKey != retiredMileageCatalogKey)
       .toList();
 }

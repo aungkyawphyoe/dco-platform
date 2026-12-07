@@ -58,7 +58,9 @@ const recordLink = "w-fit text-sm text-gold underline underline-offset-2 focus-v
 const serviceDate = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeZone: "UTC" });
 
 function TimelineRow({ entry, vehicleId }: { entry: Entry; vehicleId: string }) {
-  const title = entry.kind === "service" ? entry.title : entry.title.replaceAll("_", " ");
+  const title = entry.kind === "service"
+    ? entry.is_reading ? "Odometer reading" : entry.title
+    : entry.title.replaceAll("_", " ");
   const when = entry.kind === "service" ? serviceDate.format(new Date(entry.occurred_at)) : formatDateTime(entry.occurred_at);
 
   return (
@@ -67,12 +69,14 @@ function TimelineRow({ entry, vehicleId }: { entry: Entry; vehicleId: string }) 
         <summary className="grid cursor-pointer list-none gap-2 px-4 py-4 hover:bg-panel focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus sm:grid-cols-[9rem_minmax(0,1fr)_auto] sm:items-start sm:gap-4 sm:px-5 [&::-webkit-details-marker]:hidden">
           <time dateTime={entry.occurred_at} className="text-xs text-ink-caption sm:pt-1">{when}</time>
           <span className="min-w-0">
-            <span className="block text-xs text-ink-caption">{kinds[entry.kind]}</span>
+            <span className="block text-xs text-ink-caption">
+              {entry.kind === "service" && entry.is_reading ? "Reading" : kinds[entry.kind]}
+            </span>
             <span className={`block break-words font-display font-semibold text-ink ${entry.kind === "service" ? "" : "capitalize"}`}>{title}</span>
           </span>
           <span className="flex items-center gap-3 sm:justify-end">
             {entry.kind === "service"
-              ? <span className="font-mono text-xs">{entry.total_cost.toLocaleString()} {entry.currency}</span>
+              ? !entry.is_reading && <span className="font-mono text-xs">{entry.total_cost.toLocaleString()} {entry.currency}</span>
               : <Badge tone={tones[entry.status]}>{statusLabels[entry.status]}</Badge>}
             <span aria-hidden="true" className="ml-auto size-2 shrink-0 rotate-45 border-r border-b border-current text-ink-caption group-open:rotate-[225deg]" />
           </span>

@@ -48,6 +48,7 @@ export async function loadService(appDb: Db, id: string, historicalOrgId?: strin
   const assigned = await appDb.select().from(serviceRecordParts).where(eq(serviceRecordParts.serviceRecordId, id));
   return {
     id: row.id,
+    is_reading: row.isReading,
     revision: row.revision,
     admin_corrected_by: row.adminCorrectedBy,
     vehicle_id: row.vehicleId,

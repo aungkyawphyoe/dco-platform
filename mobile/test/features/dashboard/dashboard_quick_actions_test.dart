@@ -1,4 +1,5 @@
 import 'package:dco_mobile/core/providers.dart';
+import 'package:dco_mobile/core/router/routes.dart';
 import 'package:dco_mobile/core/theme/dco_theme.dart';
 import 'package:dco_mobile/features/auth/domain/entities/session.dart';
 import 'package:dco_mobile/features/auth/presentation/session_controller.dart';
@@ -14,6 +15,7 @@ import 'package:dco_mobile/generated/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 void main() {
@@ -27,8 +29,9 @@ void main() {
     year: 2024,
     licensePlate: 'ABC',
     fuelType: FuelType.petrol,
-    mileage: 100,
+    mileage: MileageUnit.km.toStorage(999999),
     mileageUnit: MileageUnit.km,
+    vin: '94E342CF1ABA53F28',
     archived: false,
     createdAt: DateTime(2026),
     updatedAt: DateTime(2026),
@@ -42,8 +45,23 @@ void main() {
       testWidgets(
         '${driver ? 'Driver' : 'Personal'} quick actions in $locale',
         (tester) async {
-          await tester.binding.setSurfaceSize(const Size(375, 812));
+          await tester.binding.setSurfaceSize(const Size(350, 812));
           addTearDown(() => tester.binding.setSurfaceSize(null));
+          final writable = StateProvider((ref) => true);
+          final router = GoRouter(
+            routes: [
+              GoRoute(path: '/', builder: (_, _) => const DashboardScreen()),
+              GoRoute(
+                path: AppRoutes.maintenanceRegister,
+                builder: (_, state) => Scaffold(
+                  body: Text(
+                    'Reading for ${state.uri.queryParameters['reading']}',
+                  ),
+                ),
+              ),
+            ],
+          );
+          addTearDown(router.dispose);
           await tester.pumpWidget(
             ProviderScope(
               overrides: [
@@ -54,9 +72,13 @@ void main() {
                 driverOrganizationIdProvider.overrideWithValue(
                   driver ? 'org' : null,
                 ),
-                vehicleAccessProvider(
-                  vehicle,
-                ).overrideWithValue(VehicleAccess.of(vehicle, vehicle.userId)),
+                vehicleAccessProvider(vehicle).overrideWith(
+                  (ref) => VehicleAccess.of(
+                    vehicle,
+                    vehicle.userId,
+                    writable: ref.watch(writable),
+                  ),
+                ),
                 maintenancePlanProvider.overrideWith((ref) => Stream.value([])),
                 maintenanceHistoryProvider.overrideWith(
                   (ref) => Stream.value([]),
@@ -64,12 +86,12 @@ void main() {
                 vehicleFuelLogsProvider.overrideWith((ref) => Stream.value([])),
                 vehicleExpensesProvider.overrideWith((ref) => Stream.value([])),
               ],
-              child: MaterialApp(
+              child: MaterialApp.router(
                 locale: locale,
                 localizationsDelegates: AppLocalizations.localizationsDelegates,
                 supportedLocales: AppLocalizations.supportedLocales,
                 theme: buildDcoTheme(brightness),
-                home: const DashboardScreen(),
+                routerConfig: router,
               ),
             ),
           );
@@ -101,6 +123,33 @@ void main() {
               tester.getTopLeft(tiles.at(index)).dy,
           };
           expect(rows, hasLength(driver ? 2 : 1));
+          final reading = find.text(strings.odometerReadingAction);
+          final mileage = find.text('999,999 km');
+          expect(tester.widget<Text>(mileage).maxLines, 1);
+          expect(
+            tester.getCenter(reading).dy,
+            closeTo(tester.getCenter(mileage).dy, 1),
+          );
+          expect(
+            tester.getTopLeft(reading).dx,
+            greaterThan(tester.getTopLeft(mileage).dx),
+          );
+          final card = find
+              .ancestor(of: mileage, matching: find.byType(InkWell))
+              .first;
+          final height = tester.getSize(card).height;
+          final access = ProviderScope.containerOf(
+            tester.element(grid),
+          ).read(writable.notifier);
+          access.state = false;
+          await tester.pumpAndSettle();
+          expect(reading, findsNothing);
+          expect(height, lessThanOrEqualTo(tester.getSize(card).height));
+          access.state = true;
+          await tester.pumpAndSettle();
+          await tester.tap(reading);
+          await tester.pumpAndSettle();
+          expect(find.text('Reading for car'), findsOneWidget);
         },
       );
     }

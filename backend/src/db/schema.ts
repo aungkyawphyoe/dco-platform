@@ -361,6 +361,7 @@ export const planItems = pgTable("plan_items", {
 });
 
 export const serviceRecords = pgTable("service_records", {
+  isReading: boolean("is_reading").notNull().default(false),
   ownershipPeriodId: uuid("ownership_period_id").references(() => vehicleOwnershipPeriods.id),
   title: text("title"),
   currency: text("currency").notNull().default("MMK"),

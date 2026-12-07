@@ -83,6 +83,7 @@ export const fleetVehicleHistoryPlugin: FastifyPluginAsync = async (app) => {
         SELECT 'service', services.id, services.serviced_on::timestamp AT TIME ZONE 'UTC',
           jsonb_build_object(
             'kind', 'service', 'id', services.id, 'occurred_at', services.serviced_on,
+            'is_reading', services.is_reading,
             'title', COALESCE(NULLIF(services.title, ''), line_items.names, 'Service visit'),
             'description', services.notes, 'total_cost', services.total_cost, 'currency', services.currency,
             'odometer', services.odometer, 'workshop_name', services.workshop_name,

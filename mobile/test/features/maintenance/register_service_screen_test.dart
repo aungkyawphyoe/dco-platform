@@ -24,6 +24,55 @@ import 'suggested_items_scope_test.dart' as fixtures;
 
 void main() {
   GoogleFonts.config.allowRuntimeFetching = false;
+  for (final (locale, brightness, driver) in [
+    (const Locale('en'), Brightness.light, false),
+    (const Locale('my'), Brightness.dark, true),
+  ]) {
+    testWidgets(
+      'Reading uses the shared log form without service fields ($locale)',
+      (tester) async {
+        await tester.binding.setSurfaceSize(const Size(375, 812));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+        final car = fixtures.vehicle('car', 'user');
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              activeVehicleProvider.overrideWith((ref) => Stream.value(car)),
+              driverOrganizationIdProvider.overrideWithValue(
+                driver ? 'org' : null,
+              ),
+              vehicleAccessProvider(
+                car,
+              ).overrideWithValue(VehicleAccess.of(car, 'user')),
+              documentsForVehicleProvider(
+                'car',
+              ).overrideWith((ref) => Stream.value([])),
+              lengthUnitProvider.overrideWithValue(MileageUnit.km),
+            ],
+            child: MaterialApp(
+              theme: buildDcoTheme(brightness),
+              locale: locale,
+              localizationsDelegates: AppLocalizations.localizationsDelegates,
+              supportedLocales: AppLocalizations.supportedLocales,
+              home: const RegisterServiceScreen(readingVehicleId: 'car'),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final s = AppLocalizations.of(
+          tester.element(find.byType(RegisterServiceScreen)),
+        )!;
+        expect(find.text(s.odometerReadingTitle), findsOneWidget);
+        expect(find.text(s.registerServiceDate), findsOneWidget);
+        expect(find.text(s.registerServiceMileage), findsOneWidget);
+        expect(find.text(s.registerServiceNotes), findsOneWidget);
+        expect(find.text(s.registerServiceSection), findsNothing);
+        expect(find.text(s.registerServicePartsSection), findsNothing);
+        expect(find.text(s.registerServiceTotal), findsNothing);
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
   testWidgets(
     'cold preselection can add another service with the keyboard open',
     (tester) async {
@@ -89,7 +138,10 @@ void main() {
       expect(input(strings.registerServiceJobTitle), 'Car Wash');
       expect(input(strings.registerServiceDate), isNotEmpty);
       expect(input(strings.registerServiceMileage), '0');
-      expect(await tester.runAsync(() => db.select(db.outboxEntries).get()), isEmpty);
+      expect(
+        await tester.runAsync(() => db.select(db.outboxEntries).get()),
+        isEmpty,
+      );
       final add = find.widgetWithText(OutlinedButton, 'add service');
       await tester.scrollUntilVisible(
         add,
@@ -134,7 +186,10 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(find.text('Tire check'), findsOneWidget);
       await tester.pumpWidget(const SizedBox.shrink());
-      expect(await tester.runAsync(() => db.select(db.outboxEntries).get()), isEmpty);
+      expect(
+        await tester.runAsync(() => db.select(db.outboxEntries).get()),
+        isEmpty,
+      );
     },
   );
 }

@@ -61,7 +61,11 @@ class ServiceDetailScreen extends ConsumerWidget {
                 ),
               )
             : null,
-        title: Text(s.serviceDetailTitle),
+        title: Text(
+          record?.isReading == true
+              ? s.odometerReadingTitle
+              : s.serviceDetailTitle,
+        ),
         actions: [
           if (canEdit && currentUserId != null)
             DeleteRecordAction(
@@ -109,7 +113,10 @@ class ServiceDetailScreen extends ConsumerWidget {
           return ListView(
             padding: EdgeInsets.all(tokens.space.s5),
             children: [
-              Text(record.title, style: Theme.of(context).textTheme.titleLarge),
+              Text(
+                record.isReading ? s.odometerReadingTitle : record.title,
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
               SizedBox(height: tokens.space.s2),
               Text(
                 DateFormat.yMMMd().format(record.servicedOn),
@@ -119,40 +126,42 @@ class ServiceDetailScreen extends ConsumerWidget {
               ),
               SizedBox(height: tokens.space.s5),
               _kv(context, s.serviceDetailMileage, odometer),
-              if (record.currency != currency)
+              if (!record.isReading && record.currency != currency)
                 _kv(context, 'Recorded currency', record.currency),
-              _kv(context, s.serviceDetailTotal, money),
+              if (!record.isReading) _kv(context, s.serviceDetailTotal, money),
               if (record.workshopName != null)
                 _kv(context, s.serviceDetailWorkshop, record.workshopName!),
               if (record.notes != null)
                 _kv(context, s.serviceDetailNotes, record.notes!),
               _kv(context, s.loggedBy, nameAsync?.valueOrNull ?? '—'),
-              SizedBox(height: tokens.space.s5),
-              Text(
-                s.serviceDetailServices,
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
-              SizedBox(height: tokens.space.s3),
-              ...record.items.map((item) {
-                final cost = item.lineCost == null
-                    ? '—'
-                    : MoneyFormat.labeled(item.lineCost!, currency);
-                return Padding(
-                  padding: EdgeInsets.only(bottom: tokens.space.s3),
-                  child: Row(
-                    children: [
-                      Expanded(child: Text(item.name)),
-                      Text(
-                        cost,
-                        style: GoogleFonts.ibmPlexMono(
-                          color: tokens.text.secondary,
-                          fontSize: 13,
+              if (!record.isReading) ...[
+                SizedBox(height: tokens.space.s5),
+                Text(
+                  s.serviceDetailServices,
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+                SizedBox(height: tokens.space.s3),
+                ...record.items.map((item) {
+                  final cost = item.lineCost == null
+                      ? '—'
+                      : MoneyFormat.labeled(item.lineCost!, currency);
+                  return Padding(
+                    padding: EdgeInsets.only(bottom: tokens.space.s3),
+                    child: Row(
+                      children: [
+                        Expanded(child: Text(item.name)),
+                        Text(
+                          cost,
+                          style: GoogleFonts.ibmPlexMono(
+                            color: tokens.text.secondary,
+                            fontSize: 13,
+                          ),
                         ),
-                      ),
-                    ],
-                  ),
-                );
-              }),
+                      ],
+                    ),
+                  );
+                }),
+              ],
               if (record.parts.isNotEmpty) ...[
                 SizedBox(height: tokens.space.s5),
                 Text(

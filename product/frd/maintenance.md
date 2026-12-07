@@ -9,8 +9,8 @@ Status is approved for implementation. This section supersedes conflicting catal
 ### Catalog and scope
 
 - Platform admins manage a shared names-only service catalog. Remove catalog mileage and time defaults from API schemas and admin forms.
-- Show the full suggested catalog for every vehicle, without vehicle-class, lifecycle, or fuel filtering. Every item follows the same behavior, including Mileage Update.
-- Seed Air Conditioning, Air Filter, Battery, Belts, Brake Fluid, Brake Pads, Car Wash, Fuel Filter, Lights, Mileage Update, New Tires, Oil Change, Oil Filter, Schedule Maintenance, Suspension/Shock Absorbers, Tires - Alignment/Balancing, Tires - Pressure, and Tire - Rotation.
+- Show the full suggested service catalog for every vehicle, without vehicle-class, lifecycle, or fuel filtering.
+- Seed Air Conditioning, Air Filter, Battery, Belts, Brake Fluid, Brake Pads, Car Wash, Fuel Filter, Lights, New Tires, Oil Change, Oil Filter, Schedule Maintenance, Suspension/Shock Absorbers, Tires - Alignment/Balancing, Tires - Pressure, and Tire - Rotation.
 - Remove reusable fleet interval templates, class assignment, and template-based plan generation. Fleet managers configure reminders per vehicle.
 - Custom reminder names belong to the vehicle. Fleet admins/managers may separately add fleet-only catalog names for reuse across their fleet.
 - Removing a catalog suggestion preserves existing reminders, their names, and service history. Existing reminders remain selectable during service logging.
@@ -37,6 +37,13 @@ Status is approved for implementation. This section supersedes conflicting catal
 - Use the service date to determine the most recent matching service. Entering an older service must not replace a schedule established by a newer service.
 - Corrections and deletions recalculate affected reminders from remaining matching history. If no matching history remains, restore the explicit setup baseline. Reopen a one-time reminder when its completing service is deleted and no remaining service completes it.
 - Preserve manually edited next-due targets when older service records are corrected or deleted. A newly completed service resumes recurrence from its actual date and mileage.
+
+### Odometer readings
+
+- The **Reading** action on the Dashboard vehicle card is available in Personal and Driver mode when the user can add records to the vehicle.
+- Reuse Register Service for the date, required odometer, notes, and attachments. Save an odometer-only maintenance record offline, advance the vehicle mileage, and sync through the existing service-record outbox.
+- Show readings in Recent Activity and Service History with their odometer value. A reading creates no expense and completes no service reminder. It remains usable as an odometer measurement for fleet distance.
+- Retire the predefined Mileage Update suggestion and stop existing schedules for that catalog key. Preserve previously logged services.
 
 ### Data contract and development reset
 
@@ -279,7 +286,6 @@ Suggested items are templates with the same shape as a custom plan item (name, r
 
 Production note: catalog rows are tagged with a `vehicle_class` (car/motorcycle/truck/van/bus) and an optional `lifecycle_template`; the owner's suggested list filters by the active vehicle's class and fuel type (org copies are Fleet-Portal-only — see [`fleet-maintenance-templates.md`](fleet-maintenance-templates.md)).
 
-A new maintenance plan also seeds two defaults: **Mileage Update** (every 30 days) and **Routine** (every 1 year or 10,000 mi).
 
 Engine-only items (oil, belts, fuel filter) are hidden for electric vehicles.
 

@@ -79,7 +79,12 @@ class MaintenanceRepositoryImpl implements MaintenanceRepository {
     final query = _db.select(_db.planItemRecords)
       ..where((row) => row.vehicleId.equals(vehicleId))
       ..orderBy([(row) => OrderingTerm.asc(row.name)]);
-    return query.watch().map((rows) => rows.map(planItemFromDrift).toList());
+    return query.watch().map(
+      (rows) => rows
+          .where((row) => row.catalogKey != retiredMileageCatalogKey)
+          .map(planItemFromDrift)
+          .toList(),
+    );
   }
 
   @override
@@ -92,7 +97,9 @@ class MaintenanceRepositoryImpl implements MaintenanceRepository {
     ])..where(_db.vehicleRecords.userId.equals(userId));
     return query.watch().map(
       (rows) => rows
-          .map((row) => planItemFromDrift(row.readTable(_db.planItemRecords)))
+          .map((row) => row.readTable(_db.planItemRecords))
+          .where((row) => row.catalogKey != retiredMileageCatalogKey)
+          .map(planItemFromDrift)
           .toList(),
     );
   }
@@ -284,16 +291,8 @@ class MaintenanceRepositoryImpl implements MaintenanceRepository {
     required Vehicle vehicle,
     required ServiceRecordDraft draft,
   }) async {
+    _validateServiceDraft(draft);
     await _validateServiceLinks(vehicle.id, draft);
-    if (draft.items.isEmpty) {
-      throw const MaintenanceValidationFailure('Add at least one service');
-    }
-    if (draft.odometer != null && draft.odometer! < 0) {
-      throw const MaintenanceValidationFailure('Enter a valid odometer');
-    }
-    if (draft.totalCost < 0) {
-      throw const MaintenanceValidationFailure('Enter a valid amount');
-    }
 
     final now = DateTime.now().toUtc();
     final lines = draft.items
@@ -318,11 +317,14 @@ class MaintenanceRepositoryImpl implements MaintenanceRepository {
     final title =
         _emptyToNull(draft.title) ?? lines.map((line) => line.name).join(', ');
     final record = ServiceRecord(
-      currency: await CurrencyStore(_db).validateCreation(
-        userId,
-        draft.currency ?? 'MMK',
-        vehicleId: vehicle.id,
-      ),
+      isReading: draft.isReading,
+      currency: draft.isReading
+          ? 'MMK'
+          : await CurrencyStore(_db).validateCreation(
+              userId,
+              draft.currency ?? 'MMK',
+              vehicleId: vehicle.id,
+            ),
       id: _uuid.v4(),
       vehicleId: vehicle.id,
       title: title,
@@ -339,11 +341,21 @@ class MaintenanceRepositoryImpl implements MaintenanceRepository {
     );
 
     await _db.transaction(() async {
+      if (draft.isReading) {
+        final current = await (_db.select(
+          _db.vehicleRecords,
+        )..where((row) => row.id.equals(vehicle.id))).getSingleOrNull();
+        if (current == null) throw const VehicleNotFoundFailure();
+        if (draft.odometer! < current.mileage) {
+          throw const MileageDecreaseFailure();
+        }
+      }
       await _db
           .into(_db.serviceRecordRows)
           .insert(
             ServiceRecordRowsCompanion.insert(
               id: record.id,
+              isReading: Value(record.isReading),
               vehicleId: record.vehicleId,
               title: record.title,
               servicedOn: record.servicedOn,
@@ -383,25 +395,9 @@ class MaintenanceRepositoryImpl implements MaintenanceRepository {
             );
       }
 
-      if (draft.odometer != null && draft.odometer! > vehicle.mileage) {
-        await (_db.update(
-          _db.vehicleRecords,
-        )..where((row) => row.id.equals(vehicle.id))).write(
-          VehicleRecordsCompanion(
-            mileage: Value(draft.odometer!),
-            updatedAt: Value(now),
-          ),
-        );
-        await _outbox.enqueue(
-          userId: userId,
-          entityType: OutboxEntityType.vehicle,
-          entityId: vehicle.id,
-          op: OutboxOp.upsert,
-          payload: vehicle.toWriteJson()..['mileage'] = draft.odometer,
-        );
-      }
+      await _advanceMileage(userId, vehicle, record);
 
-      await _recalculateReminders(vehicle.id);
+      if (!record.isReading) await _recalculateReminders(vehicle.id);
 
       await _outbox.enqueue(
         userId: userId,
@@ -436,19 +432,13 @@ class MaintenanceRepositoryImpl implements MaintenanceRepository {
     required String serviceRecordId,
     required ServiceRecordDraft draft,
   }) async {
-    if (draft.items.isEmpty) {
-      throw const MaintenanceValidationFailure('Add at least one service');
-    }
-    if (draft.odometer != null && draft.odometer! < 0) {
-      throw const MaintenanceValidationFailure('Enter a valid odometer');
-    }
-    if (draft.totalCost < 0) {
-      throw const MaintenanceValidationFailure('Enter a valid amount');
-    }
-
+    _validateServiceDraft(draft);
     final existing = await getServiceRecord(serviceRecordId);
     if (existing == null || existing.vehicleId != vehicle.id) {
       throw const ServiceRecordNotFoundFailure();
+    }
+    if (draft.isReading != existing.isReading) {
+      throw const MaintenanceValidationFailure('Record type cannot change');
     }
     await _validateServiceLinks(vehicle.id, draft, existing: existing);
 
@@ -475,6 +465,7 @@ class MaintenanceRepositoryImpl implements MaintenanceRepository {
     final title =
         _emptyToNull(draft.title) ?? lines.map((line) => line.name).join(', ');
     final record = ServiceRecord(
+      isReading: existing.isReading,
       id: existing.id,
       currency: draft.currency ?? existing.currency,
       vehicleId: existing.vehicleId,
@@ -540,25 +531,9 @@ class MaintenanceRepositoryImpl implements MaintenanceRepository {
             );
       }
 
-      if (draft.odometer != null && draft.odometer! > vehicle.mileage) {
-        await (_db.update(
-          _db.vehicleRecords,
-        )..where((row) => row.id.equals(vehicle.id))).write(
-          VehicleRecordsCompanion(
-            mileage: Value(draft.odometer!),
-            updatedAt: Value(now),
-          ),
-        );
-        await _outbox.enqueue(
-          userId: userId,
-          entityType: OutboxEntityType.vehicle,
-          entityId: vehicle.id,
-          op: OutboxOp.upsert,
-          payload: vehicle.toWriteJson()..['mileage'] = draft.odometer,
-        );
-      }
+      await _advanceMileage(userId, vehicle, record);
 
-      await _recalculateReminders(vehicle.id);
+      if (!record.isReading) await _recalculateReminders(vehicle.id);
       await _outbox.enqueue(
         userId: userId,
         entityType: OutboxEntityType.serviceRecord,
@@ -582,6 +557,35 @@ class MaintenanceRepositoryImpl implements MaintenanceRepository {
     });
     _sync?.requestSync();
     return record;
+  }
+
+  Future<void> _advanceMileage(
+    String userId,
+    Vehicle vehicle,
+    ServiceRecord record,
+  ) async {
+    final odometer = record.odometer;
+    if (odometer == null) return;
+    final changed =
+        await (_db.update(_db.vehicleRecords)..where(
+              (row) =>
+                  row.id.equals(vehicle.id) &
+                  row.mileage.isSmallerThanValue(odometer),
+            ))
+            .write(
+              VehicleRecordsCompanion(
+                mileage: Value(odometer),
+                updatedAt: Value(record.updatedAt),
+              ),
+            );
+    if (changed == 0 || record.isReading) return;
+    await _outbox.enqueue(
+      userId: userId,
+      entityType: OutboxEntityType.vehicle,
+      entityId: vehicle.id,
+      op: OutboxOp.upsert,
+      payload: vehicle.toWriteJson()..['mileage'] = odometer,
+    );
   }
 
   Future<List<ServiceRecord>> _attachChildren(
@@ -612,6 +616,28 @@ class MaintenanceRepositoryImpl implements MaintenanceRepository {
           ),
         )
         .toList();
+  }
+
+  void _validateServiceDraft(ServiceRecordDraft draft) {
+    final odometer = draft.odometer;
+    if ((odometer != null && (!odometer.isFinite || odometer < 0)) ||
+        (draft.isReading && odometer == null)) {
+      throw const MaintenanceValidationFailure('Enter a valid odometer');
+    }
+    if (draft.isReading) {
+      if (draft.items.isNotEmpty ||
+          draft.parts.isNotEmpty ||
+          draft.totalCost != 0) {
+        throw const MaintenanceValidationFailure(
+          'Readings only record mileage',
+        );
+      }
+    } else if (draft.items.isEmpty) {
+      throw const MaintenanceValidationFailure('Add at least one service');
+    }
+    if (draft.totalCost < 0) {
+      throw const MaintenanceValidationFailure('Enter a valid amount');
+    }
   }
 
   Future<void> _validateServiceLinks(

@@ -66,6 +66,7 @@ ServiceRecord serviceRecordFromDrift(
   List<ServicePartRecord> parts = const [],
 ]) {
   return ServiceRecord(
+    isReading: row.isReading,
     id: row.id,
     vehicleId: row.vehicleId,
     title: row.title,

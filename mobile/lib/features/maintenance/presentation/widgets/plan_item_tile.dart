@@ -311,7 +311,9 @@ class HistoryTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = context.tokens;
+    final s = AppLocalizations.of(context)!;
     final money = MoneyFormat.labeled(record.totalCost, currency);
+    final reading = record.isReading;
     final odometer = record.odometer == null
         ? '—'
         : MileageFormat.labeled(record.odometer!, lengthUnit);
@@ -330,7 +332,7 @@ class HistoryTile extends StatelessWidget {
                 color: tokens.chart.maintenance.withValues(alpha: 0.12),
               ),
               child: Icon(
-                Icons.build_outlined,
+                reading ? Icons.speed_outlined : Icons.build_outlined,
                 color: tokens.chart.maintenance,
                 size: 20,
               ),
@@ -341,12 +343,12 @@ class HistoryTile extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    record.title,
+                    reading ? s.odometerReadingTitle : record.title,
                     style: Theme.of(context).textTheme.titleSmall,
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    workshop == null || workshop.isEmpty
+                    reading || workshop == null || workshop.isEmpty
                         ? odometer
                         : '$odometer  $workshop',
                     style: Theme.of(
@@ -366,15 +368,16 @@ class HistoryTile extends StatelessWidget {
                   ).textTheme.bodySmall?.copyWith(color: tokens.text.caption),
                 ),
                 const SizedBox(height: 4),
-                Text(
-                  money,
-                  textAlign: TextAlign.end,
-                  style: GoogleFonts.ibmPlexMono(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w500,
-                    color: tokens.text.primary,
+                if (!reading)
+                  Text(
+                    money,
+                    textAlign: TextAlign.end,
+                    style: GoogleFonts.ibmPlexMono(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w500,
+                      color: tokens.text.primary,
+                    ),
                   ),
-                ),
               ],
             ),
           ],

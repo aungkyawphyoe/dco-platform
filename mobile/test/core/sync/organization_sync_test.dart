@@ -164,6 +164,27 @@ void main() {
     payload: payload,
   );
 
+  test('offline driver reading queues a service record without an expense', () async {
+    await writer.enqueue(
+      userId: 'driver',
+      entityType: 'service_record',
+      entityId: 'reading',
+      op: OutboxOp.upsert,
+      payload: {
+        'vehicle_id': 'assigned',
+        'is_reading': true,
+        'odometer': 1500,
+        'serviced_on': '2026-12-07',
+        'total_cost': 0,
+        'items': [],
+      },
+    );
+    final queued = (await db.select(db.outboxEntries).get()).single;
+    expect(queued.entityId, 'reading');
+    expect(jsonDecode(queued.payload)['is_reading'], isTrue);
+    expect(await db.select(db.expenseRecords).get(), isEmpty);
+  });
+
   test(
     'offline create then edit then delete retain scope and ordered revisions',
     () async {

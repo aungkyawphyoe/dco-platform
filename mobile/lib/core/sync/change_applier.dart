@@ -463,6 +463,9 @@ class ChangeApplier {
         .insertOnConflictUpdate(
           ServiceRecordRowsCompanion.insert(
             id: id,
+            isReading: Value(
+              payload['is_reading'] as bool? ?? existing?.isReading ?? false,
+            ),
             vehicleId: _str(
               payload['vehicle_id'],
               fallback: existing?.vehicleId ?? '',

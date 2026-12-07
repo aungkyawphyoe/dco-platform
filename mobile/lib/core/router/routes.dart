@@ -25,6 +25,8 @@ abstract final class AppRoutes {
 
   static const maintenance = '/maintenance';
   static const maintenanceRegister = '/maintenance/register';
+  static String registerReading(String vehicleId) =>
+      '/maintenance/register?reading=${Uri.encodeQueryComponent(vehicleId)}';
   static const maintenanceSuccess = '/maintenance/success';
   static String maintenanceRegisterItem(String planItemId) =>
       '/maintenance/register?item=$planItemId';

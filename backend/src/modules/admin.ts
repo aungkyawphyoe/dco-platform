@@ -12,6 +12,7 @@ import { PLAN_IDS } from "../lib/plans.js";
 import { provisionOwnerAccount } from "../lib/account-provisioning.js";
 import { generateUniqueUsername } from "../lib/username.js";
 import { slugify } from "../lib/slug.js";
+import { RETIRED_MILEAGE_CATALOG_KEY } from "../lib/catalog.js";
 import { requireAdmin } from "./auth.js";
 
 const uuid = z.string().uuid();
@@ -705,6 +706,9 @@ export const adminPlugin: FastifyPluginAsync = async (app) => {
   app.post("/admin/maintenance-catalog", async (request, reply) => {
     const body = catalogWrite.parse(request.body);
     const catalogKey = slugify(body.name);
+    if (catalogKey === RETIRED_MILEAGE_CATALOG_KEY) {
+      throw new AppError(422, "invalid_catalog_item", "Odometer readings are logged from the vehicle card");
+    }
     const [existing] = await app.db.select().from(maintenanceCatalog)
       .where(eq(maintenanceCatalog.catalogKey, catalogKey)).limit(1);
     if (existing) throw new AppError(409, "key_taken", "Catalog key already exists (auto-generated from name)");

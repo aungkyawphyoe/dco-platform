@@ -4,7 +4,7 @@
 -- source_kind/source_id, or by confirming it is independent before generating a
 -- linked expense. Do not match or change authors automatically.
 WITH sources AS (
-  SELECT 'service_record' AS kind, id, vehicle_id, serviced_on AS incurred_on, total_cost AS amount FROM service_records
+  SELECT 'service_record' AS kind, id, vehicle_id, serviced_on AS incurred_on, total_cost AS amount FROM service_records WHERE NOT is_reading
   UNION ALL
   SELECT 'fuel_log', id, vehicle_id, logged_on, cost FROM fuel_logs
 )
