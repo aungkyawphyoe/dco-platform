@@ -383,6 +383,61 @@ export default [
     ]
   },
   {
+    "slug": "erp-expense-api",
+    "updatedOn": "2026-12-07",
+    "title": "Connect your ERP to fleet expenses",
+    "blocks": [
+      {
+        "kind": "paragraph",
+        "text": "Use the read-only AutoX ERP API to reconcile fleet costs in your finance system. The API returns one record per expense attributed to your organization, across all branches. This includes recorded fuel, maintenance, and manually entered expenses. Personal expenses stay private."
+      },
+      {
+        "kind": "steps",
+        "heading": "Create an API key",
+        "items": [
+          "Sign in to Fleet Portal as a fleet admin. Open Settings, then ERP integrations.",
+          "On Connections, select Create connection. Enter a name for the system, such as Finance ERP, and select Generate API key.",
+          "Copy the key before closing the dialog. Store it in your ERP server’s secret store. AutoX displays the full key once.",
+          "Open API reference for the request and response examples, available fields, and request limits. Fleet managers can view this reference. Fleet admins manage connections."
+        ]
+      },
+      {
+        "kind": "note",
+        "text": "Send the key from your ERP server over HTTPS in the X-API-Key header. Keep it out of browser code, mobile apps, and URLs."
+      },
+      {
+        "kind": "table",
+        "heading": "Available endpoints",
+        "headers": [
+          "GET endpoint",
+          "What it returns"
+        ],
+        "rows": [
+          [
+            "https://api.autoxmm.com/v1/external/expenses",
+            "A historical snapshot. Use incurred_from on the first request to set an inclusive start date, or omit it for all available history."
+          ],
+          [
+            "https://api.autoxmm.com/v1/external/expenses/changes",
+            "New expenses, corrections, and deletions since the supplied cursor. Changes can affect dates before the initial start date."
+          ]
+        ]
+      },
+      {
+        "kind": "paragraph",
+        "text": "Each expense includes an ID, incurred date, category, amount as a decimal string, currency, vehicle ID and label, and the source reference when available. Use the vehicle ID to map assets. Keep rows with null currency out of currency totals until finance knows the currency. Use the expense ID to apply corrections and deletions."
+      },
+      {
+        "kind": "paragraph",
+        "text": "Save each cursor after applying its response. The final snapshot page returns the first change cursor. If the API returns 410 for an expired cursor, run a fresh snapshot, replace the corresponding imported data, then resume from the new change cursor."
+      },
+      {
+        "kind": "paragraph",
+        "text": "To rotate a key, open the connection and select Replace key. Update the ERP server, then check the replacement’s last successful use before selecting Retire previous key. A key expires after 90 days. During rotation, the previous key remains eligible until its original expiry or for up to 24 hours. Use Revoke connection if the secret might be compromised."
+      }
+    ]
+  },
+  {
     "title": "Troubleshooting",
     "blocks": [
       {
