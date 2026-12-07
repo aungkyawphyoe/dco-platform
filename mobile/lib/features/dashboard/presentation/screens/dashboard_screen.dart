@@ -327,13 +327,6 @@ class _PopulatedDashboard extends ConsumerWidget {
                 color: tokens.chart.other,
                 onTap: () => context.push(AppRoutes.tripLog),
               ),
-            if (access.canCreate)
-              QuickActionItem(
-                label: s.dashboardLogService,
-                icon: Icons.car_repair,
-                color: tokens.chart.maintenance,
-                onTap: () => context.push(AppRoutes.maintenanceRegister),
-              ),
             QuickActionItem(
               label: s.dashboardHistory,
               icon: Icons.work_history_outlined,
