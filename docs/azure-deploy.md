@@ -101,13 +101,51 @@ Migrations run as `dcoadmin`, so new tables stay reachable by the runtime role: 
 
 ## Step 3 — Deploy to Container Apps
 
+Routine API releases update the image on the existing production Container App. Start from the serving revision and keep its environment variables and the app-level secrets. You only need to set environment variables when intentionally changing configuration.
+
+Before using the CLI, confirm the latest revision is the ready, serving revision. If the latest revision failed or differs from the serving revision, use the serving revision as the source in the portal.
+
+```bash
+az containerapp update \
+  --name dco-api-24739 \
+  --resource-group dco-rg \
+  --image 'dcoacr24739.azurecr.io/dco-api:<tag>'
+```
+
 In the Azure portal, open `dco-api-24739` in `dco-rg` and go to **Revisions and replicas**. Use the serving revision as the source for a new revision. In the container editor, change the image to the new tag or digest. Give the revision a unique suffix. Review the inherited environment variables and secret references before creating the revision. [Manage Azure Container Apps revisions](https://learn.microsoft.com/azure/container-apps/revisions-manage)
 
 If you deploy through ARM, preserve the serving revision's container definitions when updating the image. Container and environment arrays in a merge patch are replaced in full. For an image-only deployment, omit `properties.configuration` so app-level settings such as secrets and ingress stay in place. [Container Apps update API](https://learn.microsoft.com/en-us/rest/api/resource-manager/containerapps/container-apps/update)
 
-Confirm the API container's `GOOGLE_CLIENT_ID` is set, its `GOOGLE_CLIENT_SECRET` references `google-client-secret`, and `PUBLIC_API_URL` is `https://api.autoxmm.com/v1`. Confirm the Container App has a secret named `google-client-secret`. [Restore missing Google settings](auth-provider-setup.md#restore-google-sign-in-in-production)
+Use `--set-env-vars` when deliberately adding or updating individual settings. The previous full-array deployment recipe omitted Google OAuth and license signing. Azure revision history shows the license signing variable was present on `v170` and absent on the December 4, 2026 revisions `v1739`, `v1740`, and `v1740a`. An API without signing can save a Standard term in Admin while mobile continues applying Free limits.
 
-After the first rollout of the startup check, a new API image with missing Google settings or the wrong callback base URL will fail to start. Azure keeps traffic on the ready revision in single revision mode. The check uses Azure's built-in app name and applies to `dco-api-24739`. Keep the app-level secret in place for current and rollback revisions. [Azure revision traffic behavior](https://learn.microsoft.com/azure/container-apps/revisions)
+The repository's [Bicep template](../infra/app.bicep) is a provisioning template. It omits the production Google and license settings and uses a placeholder API URL. Before using infrastructure-as-code to manage the live app, account for its full production configuration, including secret references and the restricted database credential.
+
+### Check production configuration before and after rollout
+
+Run this read-only check before changing the image and again when the new revision is ready. It prints revision and traffic metadata, selected public settings, and secret names and references.
+
+```bash
+az containerapp show --name dco-api-24739 --resource-group dco-rg \
+  --query '{
+    latest:properties.latestRevisionName,
+    ready:properties.latestReadyRevisionName,
+    traffic:properties.configuration.ingress.traffic,
+    publicSettings:properties.template.containers[].env[] | [?contains(`["APP_ENV","PUBLIC_API_URL","LICENSE_KID","DB_MIGRATE_ON_START","CORS_ORIGINS"]`,name)].{name:name,value:value},
+    googleClientIdPresent:contains(properties.template.containers[].env[].name,`"GOOGLE_CLIENT_ID"`),
+    secretRefs:properties.template.containers[].env[] | [?secretRef].{name:name,ref:secretRef},
+    secretNames:properties.configuration.secrets[].name
+  }' --output json
+```
+
+| Check | Expected production configuration |
+|---|---|
+| Google sign-in | `GOOGLE_CLIENT_ID` is configured, `GOOGLE_CLIENT_SECRET` references `google-client-secret`, and `PUBLIC_API_URL=https://api.autoxmm.com/v1`. |
+| Subscription access | `LICENSE_KID` matches a public key shipped in [the mobile keyring](../mobile/assets/license_keys.json). The current production key ID is `lic-2026-10-23`. `LICENSE_ED25519_KEY` references `license-ed25519-key`. |
+| Runtime | `APP_ENV=prod`, `DB_MIGRATE_ON_START=off`, and `DATABASE_URL` references `database-url-app`. Keep existing JWT and media signing secret references and CORS origins. |
+
+Confirm the referenced secrets exist. If any check fails, resolve the configuration before proceeding. For license restoration, use the existing private key that matches the mobile public key and store it in the app-level secret or a Key Vault-backed secret reference. Keep historical secrets needed by rollback revisions. [Restore missing Google settings](auth-provider-setup.md#restore-google-sign-in-in-production)
+
+The backend startup check for `dco-api-24739` covers Google settings and the callback base URL. License signing is checked separately. After rollout, verify Google sign-in and refresh **Plans & subscriptions** on a known paid test account. Confirm the current plan and Garage limits both reflect the paid plan. If using an authenticated API smoke check, verify `GET /v1/me/license` returns a license that the mobile keyring accepts. Keep the response token out of logs. A healthy process or a visible subscription term alone does not prove license issuance works. [Azure revision traffic behavior](https://learn.microsoft.com/azure/container-apps/revisions)
 
 ---
 
