@@ -236,9 +236,11 @@ class MaintenanceRepositoryImpl implements MaintenanceRepository {
     );
     await _db.transaction(() async {
       await _assertUniqueCatalogReminder(updated);
-      await (_db.update(_db.planItemRecords)
-            ..where((row) => row.id.equals(planItemId)))
-          .write(planItemToCompanion(updated));
+      final changed =
+          await (_db.update(_db.planItemRecords)
+                ..where((row) => row.id.equals(planItemId)))
+              .write(planItemToCompanion(updated));
+      if (changed == 0) throw const PlanItemNotFoundFailure();
       await _outbox.enqueue(
         userId: userId,
         entityType: OutboxEntityType.planItem,
@@ -249,6 +251,31 @@ class MaintenanceRepositoryImpl implements MaintenanceRepository {
     });
     _sync?.requestSync();
     return updated;
+  }
+
+  @override
+  Future<void> removePlanItem({
+    required String userId,
+    required String vehicleId,
+    required String planItemId,
+  }) async {
+    await _db.transaction(() async {
+      final removed =
+          await (_db.delete(_db.planItemRecords)..where(
+                (row) =>
+                    row.id.equals(planItemId) & row.vehicleId.equals(vehicleId),
+              ))
+              .go();
+      if (removed == 0) return;
+      await _outbox.enqueue(
+        userId: userId,
+        entityType: OutboxEntityType.planItem,
+        entityId: planItemId,
+        op: OutboxOp.delete,
+        payload: {'id': planItemId, 'vehicle_id': vehicleId},
+      );
+    });
+    _sync?.requestSync();
   }
 
   @override
@@ -409,7 +436,6 @@ class MaintenanceRepositoryImpl implements MaintenanceRepository {
     required String serviceRecordId,
     required ServiceRecordDraft draft,
   }) async {
-    await _validateServiceLinks(vehicle.id, draft);
     if (draft.items.isEmpty) {
       throw const MaintenanceValidationFailure('Add at least one service');
     }
@@ -424,6 +450,7 @@ class MaintenanceRepositoryImpl implements MaintenanceRepository {
     if (existing == null || existing.vehicleId != vehicle.id) {
       throw const ServiceRecordNotFoundFailure();
     }
+    await _validateServiceLinks(vehicle.id, draft, existing: existing);
 
     final now = DateTime.now().toUtc();
     final lines = draft.items
@@ -589,14 +616,19 @@ class MaintenanceRepositoryImpl implements MaintenanceRepository {
 
   Future<void> _validateServiceLinks(
     String vehicleId,
-    ServiceRecordDraft draft,
-  ) async {
+    ServiceRecordDraft draft, {
+    ServiceRecord? existing,
+  }) async {
     for (final id
         in draft.items
             .map((item) => item.planItemId)
             .whereType<String>()
             .toSet()) {
       final plan = await getPlanItem(id);
+      if (plan == null &&
+          (existing?.items.any((line) => line.planItemId == id) ?? false)) {
+        continue;
+      }
       if (plan == null || plan.vehicleId != vehicleId) {
         throw const MaintenanceValidationFailure(
           'Select a reminder belonging to this vehicle',

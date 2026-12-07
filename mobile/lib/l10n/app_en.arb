@@ -215,6 +215,13 @@
   "planItemFormSchedule": "Schedule *",
   "planItemFormActive": "Active",
   "planItemFormActiveHelper": "When off, this item is hidden from tracking and reminders.",
+  "planItemRemoveAction": "Remove from plan",
+  "planItemRemoveTitle": "Remove {itemName} from this plan?",
+  "@planItemRemoveTitle": {
+    "placeholders": { "itemName": { "type": "String" } }
+  },
+  "planItemRemoveBody": "Future reminders will stop. Completed services will stay in Service History.",
+  "planItemRemoveError": "Could not remove this plan item. Please try again.",
   "planItemFormRecurring": "Recurring",
   "planItemFormRecurringHelper": "When on, repeats at the interval. When off, one-time only.",
   "planItemFormRepeatEvery": "Repeat every",

@@ -2,7 +2,10 @@ import 'package:dco_mobile/core/analytics/analytics.dart';
 import 'package:dco_mobile/core/providers.dart';
 import 'package:dco_mobile/core/theme/dco_tokens.dart';
 import 'package:dco_mobile/core/units/mileage_format.dart';
+import 'package:dco_mobile/core/widgets/dco_button.dart';
 import 'package:dco_mobile/core/widgets/dco_text_field.dart';
+import 'package:dco_mobile/features/garage/access_provider.dart';
+import 'package:dco_mobile/features/garage/domain/entities/vehicle.dart';
 import 'package:dco_mobile/features/garage/providers.dart';
 import 'package:dco_mobile/features/maintenance/domain/entities/plan_item.dart';
 import 'package:dco_mobile/features/maintenance/domain/maintenance_failure.dart';
@@ -107,6 +110,10 @@ class _PlanItemFormScreenState extends ConsumerState<PlanItemFormScreen> {
   String? _formError;
   bool _loading = true;
   bool _saving = false;
+  bool _removing = false;
+  PlanItem? _item;
+
+  bool get _busy => _saving || _removing;
 
   @override
   void initState() {
@@ -125,6 +132,7 @@ class _PlanItemFormScreenState extends ConsumerState<PlanItemFormScreen> {
         .getPlanItem(widget.planItemId!);
     if (!mounted) return;
     final length = ref.read(lengthUnitProvider);
+    _item = item;
     if (item != null) {
       _name.text = item.name;
       _enabled = item.enabled;
@@ -244,7 +252,7 @@ class _PlanItemFormScreenState extends ConsumerState<PlanItemFormScreen> {
   }
 
   Future<void> _save() async {
-    if (_saving) return;
+    if (_busy) return;
     final draft = _draftOrNull();
     if (draft == null) return;
     final vehicle = ref.read(activeVehicleProvider).valueOrNull;
@@ -277,6 +285,57 @@ class _PlanItemFormScreenState extends ConsumerState<PlanItemFormScreen> {
     }
   }
 
+  Future<void> _remove(PlanItem item, Vehicle vehicle) async {
+    if (_busy) return;
+    final s = AppLocalizations.of(context)!;
+    final userId = ref.read(currentUserIdProvider);
+    if (userId == null) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(s.planItemRemoveTitle(item.name)),
+        content: Text(s.planItemRemoveBody),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(s.cancel),
+          ),
+          DcoButton(
+            label: s.planItemRemoveAction,
+            variant: DcoButtonVariant.destructive,
+            expanded: false,
+            onPressed: () => Navigator.pop(context, true),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || confirmed != true || _busy) return;
+    if (ref.read(currentUserIdProvider) != userId ||
+        ref.read(driverOrganizationIdProvider) != null ||
+        ref.read(activeVehicleProvider).valueOrNull?.id != vehicle.id ||
+        !ref.read(vehicleAccessProvider(vehicle)).canManagePlan) {
+      return;
+    }
+    setState(() {
+      _removing = true;
+      _formError = null;
+    });
+    try {
+      await ref
+          .read(maintenanceRepositoryProvider)
+          .removePlanItem(
+            userId: userId,
+            vehicleId: vehicle.id,
+            planItemId: item.id,
+          );
+      if (mounted) Navigator.of(context).pop();
+    } catch (_) {
+      if (mounted) setState(() => _formError = s.planItemRemoveError);
+    } finally {
+      if (mounted) setState(() => _removing = false);
+    }
+  }
+
   Future<void> _pickDate() async {
     final now = DateTime.now();
     final picked = await showDatePicker(
@@ -300,10 +359,18 @@ class _PlanItemFormScreenState extends ConsumerState<PlanItemFormScreen> {
     final s = AppLocalizations.of(context)!;
     final tokens = context.tokens;
     final vehicle = ref.watch(activeVehicleProvider).valueOrNull;
+    final item = _item;
+    final canRemove =
+        vehicle != null &&
+        item != null &&
+        item.vehicleId == vehicle.id &&
+        ref.watch(currentUserIdProvider) == vehicle.userId &&
+        ref.watch(driverOrganizationIdProvider) == null &&
+        ref.watch(vehicleAccessProvider(vehicle)).canManagePlan;
     final lengthUnit = ref.watch(lengthUnitProvider);
     final unit = ref.watch(lengthUnitProvider).label;
     return PopScope(
-      canPop: !_saving,
+      canPop: !_busy,
       child: Column(
         children: [
           Padding(
@@ -323,7 +390,7 @@ class _PlanItemFormScreenState extends ConsumerState<PlanItemFormScreen> {
                 ),
                 IconButton(
                   tooltip: s.close,
-                  onPressed: _saving ? null : () => Navigator.of(context).pop(),
+                  onPressed: _busy ? null : () => Navigator.of(context).pop(),
                   icon: const Icon(Icons.close),
                 ),
               ],
@@ -531,6 +598,18 @@ class _PlanItemFormScreenState extends ConsumerState<PlanItemFormScreen> {
                         subtitle: Text(s.planItemFormActiveHelper),
                         contentPadding: EdgeInsets.zero,
                       ),
+                      if (canRemove) ...[
+                        SizedBox(height: tokens.space.s3),
+                        DcoButton(
+                          key: const Key('plan-item-remove'),
+                          label: s.planItemRemoveAction,
+                          variant: DcoButtonVariant.destructive,
+                          loading: _removing,
+                          onPressed: _busy
+                              ? null
+                              : () => _remove(item, vehicle),
+                        ),
+                      ],
                       if (_formError != null) ...[
                         SizedBox(height: tokens.space.s4),
                         Text(
@@ -545,7 +624,7 @@ class _PlanItemFormScreenState extends ConsumerState<PlanItemFormScreen> {
             top: false,
             child: DcoStickyActions(
               primaryLabel: s.save,
-              onPrimary: _loading || _saving ? null : _save,
+              onPrimary: _loading || _busy ? null : _save,
               primaryLoading: _saving,
               primaryKey: const Key('plan-item-save'),
             ),

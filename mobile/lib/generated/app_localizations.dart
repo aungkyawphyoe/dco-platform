@@ -1394,6 +1394,30 @@ abstract class AppLocalizations {
   /// **'When off, this item is hidden from tracking and reminders.'**
   String get planItemFormActiveHelper;
 
+  /// No description provided for @planItemRemoveAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from plan'**
+  String get planItemRemoveAction;
+
+  /// No description provided for @planItemRemoveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {itemName} from this plan?'**
+  String planItemRemoveTitle(String itemName);
+
+  /// No description provided for @planItemRemoveBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Future reminders will stop. Completed services will stay in Service History.'**
+  String get planItemRemoveBody;
+
+  /// No description provided for @planItemRemoveError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not remove this plan item. Please try again.'**
+  String get planItemRemoveError;
+
   /// No description provided for @planItemFormRecurring.
   ///
   /// In en, this message translates to:

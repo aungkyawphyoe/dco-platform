@@ -58,5 +58,45 @@ it("logs catalog services, applies calendar repeats, preserves manual targets an
       id: uuid(), serviced_on: "2026-02-01", total_cost: 0, items: [{ name: "Tires", plan_item_id: distanceId }],
     } })).statusCode).toBe(422);
     expect((await app.inject({ method: "GET", url: `/v1/organizations/${uuid()}/maintenance-templates`, headers })).statusCode).toBe(404);
+
+    const syncPlan = async (op: "delete" | "upsert", payload: Record<string, unknown>) => {
+      const response = await app.inject({ method: "POST", url: "/v1/sync/push", headers, payload: {
+        operations: [{ entity_type: "plan_item", entity_id: monthlyId, op, client_ts: new Date().toISOString(), payload: { vehicle_id: vehicleId, ...payload } }],
+      } });
+      expect(response.statusCode).toBe(200);
+      return response.json().results[0];
+    };
+    expect(await syncPlan("delete", {})).toMatchObject({ status: "applied" });
+    expect(await syncPlan("delete", {})).toMatchObject({ status: "applied" });
+    const planDraft = { name: "Oil Change", catalog_key: "oil_change", next_due_on: "2027-01-01" };
+    expect(await syncPlan("upsert", planDraft)).toMatchObject({ status: "idempotent" });
+    const recreateSameId = await app.inject({ method: "POST", url: planUrl, headers, payload: { id: monthlyId, ...planDraft } });
+    expect(recreateSameId.statusCode).toBe(409);
+    expect(recreateSameId.json().error.code).toBe("plan_item_removed");
+    expect(await getPlan()).not.toContainEqual(expect.objectContaining({ id: monthlyId }));
+
+    const olderService = `/v1/service-records/${older.json().id}`;
+    const editedHistory = await app.inject({ method: "PATCH", url: olderService, headers,
+      payload: { notes: "Updated after removal", items: [{ name: "Oil Change", plan_item_id: monthlyId }] },
+    });
+    expect(editedHistory.statusCode, editedHistory.body).toBe(200);
+    expect(editedHistory.json().items[0]).toMatchObject({ name: "Oil Change", plan_item_id: monthlyId });
+    expect((await app.inject({ method: "PATCH", url: olderService, headers,
+      payload: { items: [{ name: "Oil Change", plan_item_id: uuid() }] },
+    })).statusCode).toBe(422);
+
+    const offlineServiceId = uuid();
+    const offlineService = {
+      vehicle_id: vehicleId, serviced_on: "2026-02-01", total_cost: 20,
+      items: [{ name: "Oil Change", plan_item_id: monthlyId }],
+    };
+    const serviceSync = await app.inject({ method: "POST", url: "/v1/sync/push", headers, payload: {
+      operations: [{ entity_type: "service_record", entity_id: offlineServiceId, op: "upsert", client_ts: new Date().toISOString(), payload: offlineService }],
+    } });
+    expect(serviceSync.json().results[0]).toMatchObject({ status: "idempotent" });
+    const syncedService = await app.inject({ method: "GET", url: `/v1/service-records/${offlineServiceId}`, headers });
+    expect(syncedService.json().items[0]).toMatchObject({ plan_item_id: monthlyId });
+
+    expect((await app.inject({ method: "POST", url: planUrl, headers, payload: { id: uuid(), ...planDraft } })).statusCode).toBe(201);
   } finally { await app.close(); }
 });

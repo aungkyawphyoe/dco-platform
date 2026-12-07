@@ -162,7 +162,12 @@ async function applyOp(app: FastifyInstance, auth: string, op: Op): Promise<"app
     return finish(await call("POST", `/vehicles/${op.entity_id}/archive`));
   }
   if (op.entity_type === "plan_item" && op.op === "upsert") {
-    return upsert(`/plan-items/${op.entity_id}`, `/vehicles/${vehicleId}/plan-items`);
+    try {
+      return await upsert(`/plan-items/${op.entity_id}`, `/vehicles/${vehicleId}/plan-items`);
+    } catch (error) {
+      if (error instanceof AppError && error.code === "plan_item_removed") return "idempotent";
+      throw error;
+    }
   }
   if (op.entity_type === "plan_item" && op.op === "delete") {
     return finish(await call("DELETE", `/plan-items/${op.entity_id}`));

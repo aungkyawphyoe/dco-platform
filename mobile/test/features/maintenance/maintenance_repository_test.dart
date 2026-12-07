@@ -1,5 +1,9 @@
+import 'dart:convert';
+
 import 'package:dco_mobile/core/database/app_database.dart';
+import 'package:dco_mobile/core/sync/change_applier.dart';
 import 'package:dco_mobile/core/sync/outbox_writer.dart';
+import 'package:dco_mobile/core/sync/sync_api.dart';
 import 'package:dco_mobile/features/expenses/data/repositories/expense_repository_impl.dart';
 import 'package:dco_mobile/features/garage/data/repositories/vehicle_repository_impl.dart';
 import 'package:dco_mobile/features/garage/domain/entities/vehicle.dart';
@@ -92,6 +96,79 @@ void main() {
   test('new vehicles start without automatic reminders', () async {
     final vehicle = await addVehicle();
     expect(await maintenance.watchPlan(vehicle.id).first, isEmpty);
+  });
+
+  test('removal queues one delete and keeps history editable', () async {
+    const userId = 'user-1';
+    final vehicle = await addVehicle();
+    final draft = PlanItemDraft(
+      name: 'Oil Change',
+      recurring: false,
+      date: DateTime(2027),
+      catalogKey: 'oil_change',
+    );
+    final item = await maintenance.addPlanItem(
+      userId: userId,
+      vehicle: vehicle,
+      draft: draft,
+    );
+    final serviceDraft = ServiceRecordDraft(
+      title: 'Oil Change',
+      servicedOn: DateTime(2026, 12, 1),
+      odometer: null,
+      totalCost: 85,
+      items: [ServiceLineDraft(name: 'Oil Change', planItemId: item.id)],
+    );
+    final record = await maintenance.registerService(
+      userId: userId,
+      vehicle: vehicle,
+      draft: serviceDraft,
+    );
+    for (var attempt = 0; attempt < 2; attempt++) {
+      await maintenance.removePlanItem(
+        userId: userId,
+        vehicleId: vehicle.id,
+        planItemId: item.id,
+      );
+    }
+    await ChangeApplier(db).apply(
+      SyncChange(
+        entityType: 'plan_item',
+        entityId: item.id,
+        op: SyncChangeOp.upsert,
+        payload: item.toWriteJson(),
+        serverTs: DateTime(2027),
+      ),
+      userId: userId,
+    );
+    expect(await maintenance.watchPlan(vehicle.id).first, isEmpty);
+    final deletes = (await db.select(db.outboxEntries).get()).where(
+      (row) => row.op == 'delete' && row.entityType == 'plan_item',
+    );
+    expect(deletes.single.entityId, item.id);
+    expect(jsonDecode(deletes.single.payload)['vehicle_id'], vehicle.id);
+    expect(
+      (await maintenance.watchHistory(vehicle.id).first).single.id,
+      record.id,
+    );
+
+    final edited = await maintenance.updateService(
+      userId: userId,
+      vehicle: vehicle,
+      serviceRecordId: record.id,
+      draft: serviceDraft,
+    );
+    expect(edited.items.single.planItemId, item.id);
+    final addedAgain = await maintenance.addPlanItem(
+      userId: userId,
+      vehicle: vehicle,
+      draft: draft,
+    );
+    expect(addedAgain.id, isNot(item.id));
+    expect(
+      (await maintenance.watchPlan(vehicle.id).first).single.catalogKey,
+      'oil_change',
+    );
   });
 
   test(

@@ -28,6 +28,12 @@ abstract class MaintenanceRepository {
     required PlanItemDraft draft,
   });
 
+  Future<void> removePlanItem({
+    required String userId,
+    required String vehicleId,
+    required String planItemId,
+  });
+
   Future<ServiceRecord> registerService({
     required String userId,
     required Vehicle vehicle,

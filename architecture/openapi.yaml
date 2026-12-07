@@ -2124,6 +2124,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PlanItem'
+        '409':
+          $ref: '#/components/responses/Error'
         '422':
           $ref: '#/components/responses/Error'
   /vehicles/{vehicleId}/suggested-plan-items:

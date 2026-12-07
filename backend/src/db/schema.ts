@@ -551,7 +551,10 @@ export const changeLog = pgTable("change_log", {
   op: changeOpEnum("op").notNull(),
   payload: jsonb("payload").notNull(),
   serverTs: timestamp("server_ts", { withTimezone: true }).notNull().defaultNow(),
-});
+}, (table) => ({
+  planItemDeleteIndex: index("change_log_plan_item_delete_idx").on(table.userId, table.entityId)
+    .where(sql`${table.entityType} = 'plan_item' AND ${table.op} = 'delete'`),
+}));
 
 export const partners = pgTable("partners", {
   id: uuid("id").primaryKey(),

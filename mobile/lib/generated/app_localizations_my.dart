@@ -710,6 +710,21 @@ class AppLocalizationsMy extends AppLocalizations {
       'ပိတ်ထားရင် ဒီ item ကို စာရင်းမှတ်ခြင်းနှင့် အသိပေးချက်များ မလုပ်တော့ပါ';
 
   @override
+  String get planItemRemoveAction => 'အစီအစဉ်မှ ဖယ်ရှားမည်';
+
+  @override
+  String planItemRemoveTitle(String itemName) {
+    return '$itemName ကို ဤအစီအစဉ်မှ ဖယ်ရှားမလား။';
+  }
+
+  @override
+  String get planItemRemoveBody =>
+      'နောက်ထပ် သတိပေးချက်များ ရပ်သွားပါမည်။ ပြီးစီးထားသော ဝန်ဆောင်မှုများကို ဝန်ဆောင်မှုမှတ်တမ်းတွင် ဆက်လက်ကြည့်ရှုနိုင်ပါသည်။';
+
+  @override
+  String get planItemRemoveError => 'အစီအစဉ်မှ ဖယ်ရှား၍ မရပါ။ ထပ်မံကြိုးစားပါ။';
+
+  @override
   String get planItemFormRecurring => 'ပုံမှန် ပြန်လုပ်ရမည်';
 
   @override

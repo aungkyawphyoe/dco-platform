@@ -1,5 +1,6 @@
 import 'package:dco_mobile/core/providers.dart';
 import 'package:dco_mobile/core/theme/dco_theme.dart';
+import 'package:dco_mobile/features/garage/access_provider.dart';
 import 'package:dco_mobile/features/garage/domain/entities/vehicle.dart';
 import 'package:dco_mobile/features/garage/providers.dart';
 import 'package:dco_mobile/features/maintenance/domain/entities/plan_item.dart';
@@ -14,11 +15,14 @@ import 'package:google_fonts/google_fonts.dart';
 import 'suggested_items_scope_test.dart' as fixtures;
 
 class Repository implements MaintenanceRepository {
-  final item = PlanItem(
+  Repository({bool enabled = true}) : item = _fixture(enabled);
+
+  final PlanItem item;
+  static PlanItem _fixture(bool enabled) => PlanItem(
     id: 'plan',
     vehicleId: 'car',
     name: 'Oil change',
-    enabled: true,
+    enabled: enabled,
     nextDueMileage: 15000,
     nextDueOn: DateTime(2026, 12, 1),
     intervalDays: 7,
@@ -29,8 +33,18 @@ class Repository implements MaintenanceRepository {
     updatedAt: DateTime(2026),
   );
   PlanItemDraft? saved;
+  String? removed;
   @override
   Future<PlanItem?> getPlanItem(String id) async => item;
+  @override
+  Future<void> removePlanItem({
+    required String userId,
+    required String vehicleId,
+    required String planItemId,
+  }) async {
+    removed = planItemId;
+  }
+
   @override
   Future<PlanItem> updatePlanItem({
     required String userId,
@@ -48,6 +62,84 @@ class Repository implements MaintenanceRepository {
 
 void main() {
   GoogleFonts.config.allowRuntimeFetching = false;
+  for (final (locale, brightness, enabled, driver) in [
+    (const Locale('en'), Brightness.light, true, false),
+    (const Locale('my'), Brightness.dark, false, false),
+    (const Locale('en'), Brightness.light, true, true),
+  ]) {
+    testWidgets('plan removal ($locale, enabled=$enabled, driver=$driver)', (
+      tester,
+    ) async {
+      await tester.binding.setSurfaceSize(const Size(375, 812));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final repo = Repository(enabled: enabled);
+      final vehicle = fixtures.vehicle('car', 'user');
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            maintenanceRepositoryProvider.overrideWithValue(repo),
+            lengthUnitProvider.overrideWithValue(MileageUnit.km),
+            currentUserIdProvider.overrideWithValue(vehicle.userId),
+            driverOrganizationIdProvider.overrideWithValue(
+              driver ? 'org' : null,
+            ),
+            vehicleAccessProvider(
+              vehicle,
+            ).overrideWithValue(VehicleAccess.of(vehicle, vehicle.userId)),
+            activeVehicleProvider.overrideWith((ref) => Stream.value(vehicle)),
+          ],
+          child: MaterialApp(
+            theme: buildDcoTheme(brightness),
+            locale: locale,
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: Scaffold(
+              body: Builder(
+                builder: (context) => TextButton(
+                  onPressed: () =>
+                      showPlanItemForm(context, planItemId: 'plan'),
+                  child: const Text('Edit'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Edit'));
+      await tester.pumpAndSettle();
+      final remove = find.byKey(const Key('plan-item-remove'));
+      if (driver) {
+        expect(remove, findsNothing);
+        return;
+      }
+      await tester.scrollUntilVisible(
+        remove.hitTestable(),
+        150,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(remove);
+      await tester.pumpAndSettle();
+      final dialog = find.byType(AlertDialog);
+      final s = AppLocalizations.of(tester.element(dialog))!;
+      expect(find.text(s.planItemRemoveBody), findsOneWidget);
+      await tester.tap(find.text(s.cancel));
+      await tester.pumpAndSettle();
+      expect(repo.removed, isNull);
+
+      await tester.tap(remove);
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.descendant(
+          of: dialog,
+          matching: find.text(s.planItemRemoveAction),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(repo.removed, 'plan');
+      expect(find.byType(PlanItemFormScreen), findsNothing);
+    });
+  }
   for (final clearDate in [false, true]) {
     testWidgets(
       'routed edit uses a sheet and saves applicable repeats clearDate=$clearDate',

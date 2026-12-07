@@ -4453,6 +4453,7 @@ export interface paths {
                         "application/json": components["schemas"]["PlanItem"];
                     };
                 };
+                409: components["responses"]["Error"];
                 422: components["responses"]["Error"];
             };
         };

@@ -11,6 +11,7 @@ import type { Db } from "../db/client.js";
 import {
   documents,
   documentLinks,
+  changeLog,
   auditEvents,
   driverAssignments,
   organizationVehicles,
@@ -276,6 +277,15 @@ async function recordVehicleScopedChange(
 
   const db = () => transaction.getStore() ?? app.db;
   const uid = (request: { authUser?: { sub: string } }) => request.authUser!.sub;
+  async function wasPlanRemoved(userId: string, vehicleId: string, planItemId: string) {
+    const [removed] = await db().select({ id: changeLog.entityId }).from(changeLog).where(and(
+      eq(changeLog.userId, userId),
+      eq(changeLog.entityId, planItemId),
+      sql`${changeLog.entityType} = 'plan_item' AND ${changeLog.op} = 'delete'`,
+      sql`${changeLog.payload}->>'vehicle_id' = ${vehicleId}`,
+    )).limit(1);
+    return Boolean(removed);
+  }
   async function lockRecordVehicle(request: FastifyRequest) {
     if (!["POST", "PATCH", "DELETE"].includes(request.method)) return;
     const params = request.params as Record<string, string>;
@@ -414,7 +424,8 @@ async function recordVehicleScopedChange(
     if (!vehicleId) return;
     await getAccessibleVehicle(db(), uid(request), vehicleId, "full", true);
     if (typeof body.receipt_media_id === "string") await assertDocumentMedia(db(), uuid.parse(body.receipt_media_id), vehicleId);
-    if (Array.isArray(body.items)) for (const item of body.items as { plan_item_id?: string }[]) {
+    // Service handlers check both active plan links and retained historical links.
+    if (resource !== "service-records" && Array.isArray(body.items)) for (const item of body.items as { plan_item_id?: string }[]) {
       if (!item?.plan_item_id) continue;
       const [plan] = await db().select().from(planItems).where(and(eq(planItems.id, uuid.parse(item.plan_item_id)), eq(planItems.vehicleId, vehicleId), currentRecord(planItems))).for("update");
       if (!plan) throw new AppError(422, "invalid_plan_item", "Plan item must belong to this vehicle");
@@ -612,9 +623,12 @@ async function recordVehicleScopedChange(
     if (!initialServiceRequired && body.next_due_on == null && body.next_due_mileage == null) {
       throw new AppError(422, "invalid_interval", "Provide a time interval, a distance interval, or both");
     }
+    await db().select().from(vehicles).where(eq(vehicles.id, vehicleId)).for("update");
     const [existing] = await db().select().from(planItems).where(and(eq(planItems.id, body.id), currentRecord(planItems))).limit(1);
     if (existing) { reply.code(201); return publicPlan(existing); }
-    await db().select().from(vehicles).where(eq(vehicles.id, vehicleId)).for("update");
+    if (!organizationScoped && await wasPlanRemoved(uid(request), vehicleId, body.id)) {
+      throw new AppError(409, "plan_item_removed", "This item was removed from the plan");
+    }
     if (body.catalog_key) {
       const [catalog] = await db().select().from(maintenanceCatalog).where(and(eq(maintenanceCatalog.catalogKey, body.catalog_key), eq(maintenanceCatalog.enabled, true), isNull(maintenanceCatalog.orgId)));
       if (!catalog) throw new AppError(422, "invalid_catalog_item", "Select an available service item");
@@ -741,8 +755,10 @@ async function recordVehicleScopedChange(
     const [row] = await db().select().from(planItems).where(and(eq(planItems.id, planItemId), currentRecord(planItems))).limit(1);
     if (!row) { reply.code(204); return null; }
     await loadPlanItemFor(db(), uid(request), planItemId, "write");
-    await db().delete(planItems).where(and(eq(planItems.id, planItemId), currentRecord(planItems)));
-    await recordVehicleScopedChange(db(), { actorUserId: uid(request), vehicleId: row.vehicleId, entityType: "plan_item", entityId: planItemId, op: "delete", payload: { id: planItemId } });
+    const [removed] = await db().delete(planItems).where(and(eq(planItems.id, planItemId), currentRecord(planItems))).returning({ id: planItems.id });
+    if (removed) {
+      await recordVehicleScopedChange(db(), { actorUserId: uid(request), vehicleId: row.vehicleId, entityType: "plan_item", entityId: planItemId, op: "delete", payload: { id: planItemId, vehicle_id: row.vehicleId } });
+    }
     reply.code(204); return null;
   });
 
@@ -851,6 +867,7 @@ async function recordVehicleScopedChange(
     }
     for (const item of body.items) if (item.plan_item_id) {
       const [plan] = await db().select().from(planItems).where(and(eq(planItems.id, item.plan_item_id), eq(planItems.vehicleId, vehicleId), currentRecord(planItems)));
+      if (!plan && !organizationScoped && await wasPlanRemoved(uid(request), vehicleId, item.plan_item_id)) continue;
       if (!plan) throw new AppError(422, "invalid_plan_item", "Reminder must belong to this vehicle");
       if (plan.intervalDistance && body.odometer == null) throw new AppError(422, "odometer_required", "Distance repetition requires the service odometer reading");
     }
@@ -927,8 +944,10 @@ async function recordVehicleScopedChange(
     if (!existing) throw new AppError(404, "not_found", "Service record not found");
     await loadServiceRecordFor(db(), uid(request), serviceRecordId, "write");
     const body = serviceBody.partial().parse(request.body ?? {});
+    const historicalPlanIds = new Set(existing.items.map((item) => item.plan_item_id));
     for (const item of body.items ?? existing.items) if (item.plan_item_id) {
       const [plan] = await db().select().from(planItems).where(and(eq(planItems.id, item.plan_item_id), eq(planItems.vehicleId, existing.vehicle_id), currentRecord(planItems)));
+      if (!plan && historicalPlanIds.has(item.plan_item_id)) continue;
       if (!plan) throw new AppError(422, "invalid_plan_item", "Reminder must belong to this vehicle");
       const mileage = body.odometer !== undefined ? body.odometer : existing.odometer;
       if (plan.intervalDistance && mileage == null) throw new AppError(422, "odometer_required", "Distance repetition requires the service odometer reading");

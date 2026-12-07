@@ -229,6 +229,7 @@ Behavior
 - Refresh suggestions after a successful sync so a newly created local vehicle can load its catalog after upload. Failed requests preserve that scope’s offline cache.
 - Distinguish an unavailable catalog, a successfully loaded empty catalog, and a non-empty catalog whose items are all added. Each empty/error state supports retry; loading must not show “All suggested items added.”
 - Disable hides the item from Upcoming/Scheduled without deleting history
+- Personal vehicle owners can remove an active or disabled item from the plan after confirmation. Removal stops future reminders and preserves completed service history. An applicable catalog item remains available in Suggested Items for a new setup. To add a removed custom item again, use Add Plan Item.
 - Completing a reminder offers to open Register Service with the item pre-selected
 
 ## Register service

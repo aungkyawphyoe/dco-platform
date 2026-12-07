@@ -694,6 +694,22 @@ class AppLocalizationsEn extends AppLocalizations {
       'When off, this item is hidden from tracking and reminders.';
 
   @override
+  String get planItemRemoveAction => 'Remove from plan';
+
+  @override
+  String planItemRemoveTitle(String itemName) {
+    return 'Remove $itemName from this plan?';
+  }
+
+  @override
+  String get planItemRemoveBody =>
+      'Future reminders will stop. Completed services will stay in Service History.';
+
+  @override
+  String get planItemRemoveError =>
+      'Could not remove this plan item. Please try again.';
+
+  @override
   String get planItemFormRecurring => 'Recurring';
 
   @override

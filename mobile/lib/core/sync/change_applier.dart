@@ -57,7 +57,7 @@ class ChangeApplier {
       case OutboxEntityType.vehicle:
         await _applyVehicle(change, userId);
       case OutboxEntityType.planItem:
-        await _applyPlanItem(change);
+        await _applyPlanItem(change, userId);
       case OutboxEntityType.serviceRecord:
         await _applyServiceRecord(change);
       case OutboxEntityType.part:
@@ -276,7 +276,7 @@ class ChangeApplier {
     );
   }
 
-  Future<void> _applyPlanItem(SyncChange change) async {
+  Future<void> _applyPlanItem(SyncChange change, String userId) async {
     final payload = change.payload;
     final id = _idOf(payload, change);
     if (change.op == SyncChangeOp.delete) {
@@ -285,6 +285,16 @@ class ChangeApplier {
       )..where((row) => row.id.equals(id))).go();
       return;
     }
+    final pendingRemoval = await (_db.select(_db.outboxEntries)
+          ..where((row) =>
+              row.userId.equals(userId) &
+              row.entityType.equals(OutboxEntityType.planItem) &
+              row.entityId.equals(id) &
+              row.op.equals(OutboxOp.delete.storage) &
+              row.parked.equals(false))
+          ..limit(1))
+        .getSingleOrNull();
+    if (pendingRemoval != null) return;
     final existing = await (_db.select(
       _db.planItemRecords,
     )..where((row) => row.id.equals(id))).getSingleOrNull();
