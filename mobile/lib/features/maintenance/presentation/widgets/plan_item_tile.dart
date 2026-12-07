@@ -108,7 +108,8 @@ class PlanItemTile extends StatelessWidget {
                               style: Theme.of(context).textTheme.titleMedium,
                             ),
                             SizedBox(height: tokens.space.s1),
-                            if (!item.initialServiceRequired) ...[
+                            if (item.enabled &&
+                                !item.initialServiceRequired) ...[
                               ClipRRect(
                                 borderRadius: BorderRadius.circular(
                                   tokens.radius.sm,
@@ -227,9 +228,8 @@ List<String> _dueLine(
 }
 
 /// Returns the higher of the mileage fraction and the time fraction as the
-/// progress bar value (clamped to [0, 1]). Falls back to null when neither
-/// dimension has a usable interval, in which case Flutter renders the bar as
-/// indeterminate-free empty track.
+/// progress bar value (clamped to [0, 1]). Returns null when neither dimension
+/// has a usable interval.
 double? _progress(PlanItem item, Vehicle vehicle, DateTime now) {
   double? milesFrac;
   if (item.nextDueMileage != null &&
