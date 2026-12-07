@@ -40,7 +40,7 @@ Status is approved for implementation. This section supersedes conflicting catal
 
 ### Odometer readings
 
-- The **Reading** action on the Dashboard vehicle card is available in Personal and Driver mode when the user can add records to the vehicle.
+- Open **Dashboard → Quick Actions → Reading** in Personal or Driver mode. Saving requires permission to add records to the active vehicle.
 - Reuse Register Service for the date, required odometer, notes, and attachments. Save an odometer-only maintenance record offline, advance the vehicle mileage, and sync through the existing service-record outbox.
 - Show readings in Recent Activity and Service History with their odometer value. A reading creates no expense and completes no service reminder. It remains usable as an odometer measurement for fleet distance.
 - Retire the predefined Mileage Update suggestion and stop existing schedules for that catalog key. Preserve previously logged services.

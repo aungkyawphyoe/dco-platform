@@ -185,7 +185,7 @@
   "registerServiceJobTitle": "လုပ်ဆောင်သည့် အမျိုးအစား",
   "registerServiceDate": "ရက်စွဲ *",
   "registerServiceMileage": "အိုဒိုမီတာ *",
-  "odometerReadingAction": "Update",
+  "odometerReadingAction": "ဖတ်ချက်",
   "odometerReadingTitle": "အိုဒိုမီတာ မှတ်တမ်း",
   "registerServiceCurrentMileage": "Last: {mileage}",
   "registerServiceNotes": "မှတ်ချက်များ",

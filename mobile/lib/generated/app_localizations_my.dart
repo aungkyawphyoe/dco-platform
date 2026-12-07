@@ -635,7 +635,7 @@ class AppLocalizationsMy extends AppLocalizations {
   String get registerServiceMileage => 'အိုဒိုမီတာ *';
 
   @override
-  String get odometerReadingAction => 'Update';
+  String get odometerReadingAction => 'ဖတ်ချက်';
 
   @override
   String get odometerReadingTitle => 'အိုဒိုမီတာ မှတ်တမ်း';

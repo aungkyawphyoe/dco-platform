@@ -18,7 +18,7 @@ Enable users to:
 
 - See which vehicle they are working on
 - Read a truthful ownership cost snapshot
-- Open Services, Documents, Refuel/Charge, and Parts from Quick Actions (Insurance is now in the hamburger menu)
+- Open fuel logs, record an odometer reading, open Trip Log, or open Notes from Quick Actions.
 - Jump to the next due service
 - Scan the ten latest refuel, service, and expense records
 - Register a vehicle when the garage is empty
@@ -31,7 +31,7 @@ Enable users to:
 - Vehicle switcher → Garage Home
 - Vehicle identity block (photo, plate, year/make/model, mileage, VIN if present)
 - Ownership summary: total spent, this month spent
-- Quick Actions: Services (full history), Documents, Refuel/Charge, Parts (Insurance moved to hamburger menu)
+- Quick Actions start with **Refuel / Charge → Reading → Trip Log → Notes** in Personal and Driver modes. Driver mode adds a second row.
 - Recent activity: up to **10** combined refuel, service, and expense rows
 - Next maintenance: the most due plan item + Log Service
 - Empty garage dashboard
@@ -134,16 +134,18 @@ No fuel volume, no MPG, no insurance premium field.
 
 ## Quick Actions
 
-3-column bento under Ownership Summary. Current tiles:
+Quick Actions sit below Ownership Summary. Personal and Driver modes share the first row.
 
 | Tile | Destination |
 |------|-------------|
-| Services | Service History — full service list for the active vehicle |
-| Documents | Document vault (UI only until the documents slice) |
-| Refuel / Charge | Fuel logs for the active vehicle. Label is **Charge** when the vehicle fuel type is electric; otherwise **Refuel**. Placed before Parts. |
-| Parts | Parts catalog for the active vehicle |
+| Refuel / Charge | Fuel logs for the active vehicle. Electric vehicles show **Charge**. |
+| Reading | Odometer reading form for the active vehicle. |
+| Trip Log | Trips for the active vehicle. The shortcut appears for owned vehicles, in Driver mode, and for shared vehicles with existing trip records. |
+| Notes | The signed-in user's notes. |
 
-Tiles are shortcuts, not KPI counts. Insurance is accessed via the **hamburger menu** → Insurance.
+Driver mode adds a second row in this order — **Routes → Report Issue → Start Inspection → Reports**.
+
+Reading replaces History in Quick Actions. Open Service History from the **Maintenance** tab using its history icon, or from the **Maintenance** tab in vehicle details.
 
 ## Recent activity
 

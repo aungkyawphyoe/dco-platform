@@ -93,7 +93,7 @@ Numbering follows the tldraw frame names.
 | 12 | Vehicle Share Management | **Hamburger menu** → Sharing | Vehicle Shares tab: manage shares on your vehicles (code/QR, email invites, access levels).
 | 13 | Shared with Me | **Hamburger menu** → Shared with Me; My Garage → Shared tab | View shares and join a vehicle share. No separate Join Vehicle Share drawer entry. |
 | 14 | Insurance | **Hamburger menu** → Insurance | Moved from Garage. Vehicle insurance documents/status. |
-| 15 | Parts | **More** → Parts (also from Dashboard quick actions) | Per-vehicle parts catalog. |
+| 15 | Parts | **More** → Parts | Per-vehicle parts catalog. |
 | 16 | Sync Status | **Hamburger menu** → Sync | Moved from Settings. Sync status indicator + manual sync. |
 | 17 | Stats Report | **Hamburger menu** → Stats Report | Expense, Maintenance, and Refuel Stats tabs for the active vehicle. Contract: `product/frd/stats.md`. |
 | 20 | Fleet Mode / Org Management | **Hamburger menu** → Fleet | Only for org members. Toggle fleet mode, manage org. |
@@ -103,6 +103,8 @@ Header on Dashboard (3):
 - Leading: **hamburger icon** → opens drawer menu.
 - Title: time-of-day greeting (morning / afternoon / evening) over the user's display name (fallback: email; omitted when neither is set).
 - Trailing: **garage icon** → screen 4, and **Noti** → in-app notification feed.
+
+The first Quick Actions row is **Refuel / Charge → Reading → Trip Log → Notes** in Personal and Driver modes. **Reading** opens the odometer form for the active vehicle. Service History opens from the Maintenance tab's history icon or from the Maintenance tab in vehicle details.
 
 Empty garage: Dashboard still is the default route. Maintenance, Expenses, and Documents show their "no active vehicle" empty states until a vehicle exists.
 
@@ -134,7 +136,7 @@ Mobile has **no Fleet hub, no mode switch, and no drawer Fleet entry** (removed 
   - Garage lists all assigned vehicles and provides the shared active-vehicle selector. Vehicle master data and assignment management belong to Fleet Admin.
   - Maintenance uses the shared completed-service form and full vehicle history. Planned logs link admin-defined items; unplanned logs do not create plans.
   - Expenses uses all existing categories and full assigned-vehicle totals. Documents follow the same assigned-vehicle scope.
-  - Shared quick actions remain; Report Issue, Start Inspection and Reports are supplemental fleet actions.
+  - Driver mode adds a second Quick Actions row with **Routes → Report Issue → Start Inspection → Reports**.
   - Drivers edit their own ordinary records only. Admin corrections lock records. Sync status shows pending, accepted and declined submissions.
   - Notes remain private and local to the account. Sharing/join/create-vehicle/plan-management entry points are hidden.
 

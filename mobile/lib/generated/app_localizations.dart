@@ -1259,7 +1259,7 @@ abstract class AppLocalizations {
   /// No description provided for @odometerReadingAction.
   ///
   /// In en, this message translates to:
-  /// **'Update'**
+  /// **'Reading'**
   String get odometerReadingAction;
 
   /// No description provided for @odometerReadingTitle.

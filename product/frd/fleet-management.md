@@ -88,7 +88,7 @@ Enable organizations to:
 - **Driver differences from personal mode**:
   - Garage tab: all assigned vehicles shown with read-only master data, an active-vehicle selector, and full history/totals
   - Expenses tab: **fuel logs only** (existing org fuel endpoints) — no generic expense CRUD
-  - Dashboard Quick Actions: **Report Issue · Start Inspection · Refuel · Notes** (personal set: Log Service · History · Refuel · Notes)
+  - Dashboard Quick Actions share **Refuel / Charge → Reading → Trip Log → Notes** with Personal mode and add **Routes → Report Issue → Start Inspection → Reports** in a second row.
   - Maintenance tab: read-only admin plans, shared completed-service form, and full assigned-vehicle history.
   - Pushed **Reports** screen (Quick Action): own inspections + Report-Issue work orders
   - Personal-garage routes are **server-denied** (403) while an `org_driver` role or active driver assignment exists; Notes stay local-only personal
@@ -1115,7 +1115,7 @@ Mobile serves personal owners and the restricted **Driver** surface. Fleet manag
 43. **Work-order completion requires cost** — Admin/Manager only; completion auto-creates a service record at the **report-time odometer** and advances the linked plan item (`work_orders.plan_item_id`); the auto service record is portal-only, never shown to the driver
 44. **Work orders appear where they were created** — maintenance-Report WOs in Maintenance history; Report-Issue WOs in the pushed Reports screen; no duplicates across feeds
 45. **Vehicle mileage is log-driven only** — service records and fuel logs bump `vehicles.mileage`; odometer fields auto-fill from it; shift mileage is retired
-46. **Driver Quick Actions** — Dashboard shows Report Issue · Start Inspection · Refuel · Notes; personal mode keeps Log Service · History · Refuel · Notes
+46. **Driver Quick Actions** — the Dashboard adds a second row for fleet work. See the [Dashboard FRD](dashboard.md#quick-actions) for the current shortcut order.
 
 ---
 
@@ -1616,7 +1616,7 @@ Platform Admin (Web Admin Portal)
 
 15. **Driver creation is Members-only and email-based** — role `org_driver` + temporary password; **409 `personal_account_exists`** when the email belongs to any existing account (alert: "This email already has a personal account. Try again with a different email address."). `POST /organizations/:id/drivers` and Web Admin driver endpoints/UI are deleted (enforcing decision 13). Every driver account therefore has an email and standard email recovery applies.
 16. **Driver mode = personal parity** — same four tabs (Garage / Maintenance / Expenses / Settings) and same screens as personal mode; driver-mode repositories map to org endpoints (`/organizations/:id/*`, `/drivers/*`); account/organization-scoped Drift and outbox. The 3-tab shell (My Vehicle / My Reports) is removed; Reports becomes a pushed screen.
-17. **Driver Quick Actions** — the shared Personal actions plus Report Issue, Start Inspection and Reports.
+17. **Driver Quick Actions** — the shared Personal row plus Routes, Report Issue, Start Inspection, and Reports in a second row.
 18. **Driver maintenance logging** — shared completed-service form; planned and unplanned work, no ordinary approval. Drivers cannot create or edit plans. Report Issue remains separate.
 19. **Work-order completion requires cost** — Admin/Manager only; auto-creates a service record using the **report-time odometer**, with notes and parts (free-text parts allowed — `service_record_parts.part_id` nullable); plan-linked WOs advance the plan item (`work_orders.plan_item_id` added). The auto service record is portal-side only — the driver's history shows the **WO row** carrying the status (no duplicate rows); Reported→Completed flips on refresh.
 20. **Work orders appear where they were created** — maintenance-Report WOs in Maintenance history; Report-Issue WOs in the pushed Reports screen (which also lists the driver's inspections).

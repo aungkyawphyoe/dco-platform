@@ -279,63 +279,9 @@ class _PopulatedDashboard extends ConsumerWidget {
                               ),
                             ],
                             SizedBox(height: tokens.space.s2),
-                            LayoutBuilder(
-                              builder: (context, constraints) {
-                                final style = Theme.of(
-                                  context,
-                                ).textTheme.bodyMedium;
-                                return Row(
-                                  children: [
-                                    Expanded(
-                                      child: FittedBox(
-                                        alignment:
-                                            AlignmentDirectional.centerStart,
-                                        fit: BoxFit.scaleDown,
-                                        child: Text(
-                                          mileage,
-                                          maxLines: 1,
-                                          softWrap: false,
-                                          style: style,
-                                        ),
-                                      ),
-                                    ),
-                                    if (access.canCreate)
-                                      ConstrainedBox(
-                                        constraints: BoxConstraints(
-                                          maxWidth: constraints.maxWidth * .55,
-                                        ),
-                                        child: TextButton.icon(
-                                          onPressed: () => context.push(
-                                            AppRoutes.registerReading(
-                                              vehicle.id,
-                                            ),
-                                          ),
-                                          icon: const Icon(
-                                            Icons.speed_outlined,
-                                          ),
-                                          label: FittedBox(
-                                            fit: BoxFit.scaleDown,
-                                            child: Text(
-                                              s.odometerReadingAction,
-                                              maxLines: 1,
-                                              softWrap: false,
-                                            ),
-                                          ),
-                                          style: TextButton.styleFrom(
-                                            textStyle: style,
-                                            iconSize: 16,
-                                            minimumSize: Size.zero,
-                                            padding: EdgeInsetsDirectional.only(
-                                              start: tokens.space.s2,
-                                            ),
-                                            tapTargetSize: MaterialTapTargetSize
-                                                .shrinkWrap,
-                                          ),
-                                        ),
-                                      ),
-                                  ],
-                                );
-                              },
+                            Text(
+                              mileage,
+                              style: Theme.of(context).textTheme.bodyMedium,
                             ),
                           ],
                         ),
@@ -372,21 +318,6 @@ class _PopulatedDashboard extends ConsumerWidget {
         SizedBox(height: tokens.space.s3),
         QuickActionsGrid(
           items: [
-            if (vehicle.source == VehicleSource.owned ||
-                ref.watch(driverOrganizationIdProvider) != null ||
-                (ref.watch(tripLogProvider).valueOrNull?.isNotEmpty ?? false))
-              QuickActionItem(
-                label: s.tripLogTitle,
-                icon: Icons.signpost_outlined,
-                color: tokens.chart.other,
-                onTap: () => context.push(AppRoutes.tripLog),
-              ),
-            QuickActionItem(
-              label: s.dashboardHistory,
-              icon: Icons.work_history_outlined,
-              color: tokens.chart.maintenance,
-              onTap: () => context.push(AppRoutes.serviceHistory),
-            ),
             QuickActionItem(
               label: vehicle.fuelType == FuelType.electric
                   ? s.dashboardCharge
@@ -397,6 +328,23 @@ class _PopulatedDashboard extends ConsumerWidget {
               color: tokens.chart.fuel,
               onTap: () => context.push(AppRoutes.fuelLogs),
             ),
+            if (access.canCreate)
+              QuickActionItem(
+                label: s.odometerReadingAction,
+                icon: Icons.speed_outlined,
+                color: tokens.chart.maintenance,
+                onTap: () =>
+                    context.push(AppRoutes.registerReading(vehicle.id)),
+              ),
+            if (vehicle.source == VehicleSource.owned ||
+                ref.watch(driverOrganizationIdProvider) != null ||
+                (ref.watch(tripLogProvider).valueOrNull?.isNotEmpty ?? false))
+              QuickActionItem(
+                label: s.tripLogTitle,
+                icon: Icons.signpost_outlined,
+                color: tokens.chart.other,
+                onTap: () => context.push(AppRoutes.tripLog),
+              ),
             QuickActionItem(
               label: s.dashboardNotes,
               icon: Icons.notes_outlined,
