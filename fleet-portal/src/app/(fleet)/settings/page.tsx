@@ -2,6 +2,7 @@
 import { useFleetCurrency } from "@/lib/api/currency";
 import { CurrencySettings } from "@/components/currency/currency-settings";
 
+import Link from "next/link";
 import { useState } from "react";
 import { FleetGuideHeader } from "@/components/guides/fleet-guide-header";
 import { Card } from "@dco/ui/components/card";
@@ -50,6 +51,10 @@ export default function SettingsPage() {
         description="Fleet currency and cost thresholds"
       />
 
+      {(isAdmin || role === "org_manager") && <Card className="p-5">
+        <Link href="/settings/integrations" className="rounded-sm font-semibold text-link underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-focus">ERP integrations</Link>
+        <p className="mt-1 text-sm text-ink-muted">API reference for recorded fleet expenses</p>
+      </Card>}
       <div className="grid gap-6 lg:grid-cols-2">
         <Card className="flex flex-col">
           <SectionHeading title="Lemon threshold" />

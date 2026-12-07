@@ -6322,13 +6322,186 @@ paths:
         '403': {description: Administrator role required}
         '409': {description: Currency is already locked to a different value}
         '422': {description: Unsupported currency or timezone}
+
+  /external/expenses:
+    get:
+      summary: Import an organization expense snapshot
+      security: [{erpApiKey: []}]
+      parameters:
+        - {name: incurred_from, in: query, schema: {type: string, format: date}, description: Inclusive lower bound for the first snapshot request.}
+        - {name: cursor, in: query, schema: {type: string}, description: Continue the snapshot using next_cursor.}
+        - {$ref: '#/components/parameters/ErpLimit'}
+      responses:
+        '200':
+          description: Snapshot page. The last page contains change_cursor.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, next_cursor, change_cursor]
+                properties:
+                  items: {type: array, items: {$ref: '#/components/schemas/ErpExpense'}}
+                  next_cursor: {type: string, nullable: true}
+                  change_cursor: {type: string, nullable: true}
+        '400': {description: Invalid cursor}
+        '401': {description: Invalid or inactive API key}
+        '410': {description: Cursor expired. Start a fresh import.}
+        '422': {description: Invalid query parameters}
+        '429': {description: Request limit exceeded, headers: {Retry-After: {schema: {type: integer}}}}
+        '503': {description: Rate limiter unavailable}
+  /external/expenses/changes:
+    get:
+      summary: Read changes since the supplied checkpoint
+      security: [{erpApiKey: []}]
+      parameters:
+        - {name: cursor, in: query, required: true, schema: {type: string}}
+        - {$ref: '#/components/parameters/ErpLimit'}
+      responses:
+        '200':
+          description: Ordered changes. Save next_cursor after applying the page.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, next_cursor, has_more]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      oneOf:
+                        - type: object
+                          required: [operation, expense]
+                          properties:
+                            operation: {type: string, enum: [upsert]}
+                            expense: {$ref: '#/components/schemas/ErpExpense'}
+                        - type: object
+                          required: [operation, id]
+                          properties:
+                            operation: {type: string, enum: [delete]}
+                            id: {type: string, format: uuid}
+                  next_cursor: {type: string}
+                  has_more: {type: boolean}
+        '400': {description: Invalid cursor}
+        '401': {description: Invalid or inactive API key}
+        '410': {description: Cursor expired. Start a fresh import.}
+        '422': {description: Invalid query parameters}
+        '429': {description: Request limit exceeded, headers: {Retry-After: {schema: {type: integer}}}}
+        '503': {description: Rate limiter unavailable}
+  /organizations/{id}/erp/reference:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      summary: Read ERP API settings
+      responses:
+        '200':
+          description: Read ERP API settings
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErpReference'}
+        '401': {description: Fleet session required}
+        '403': {description: Fleet role required}
+        '404': {description: Connection not found}
+        '409': {description: Connection state changed}
+        '422': {description: Invalid input}
+  /organizations/{id}/erp/connections:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      summary: List ERP connections
+      responses:
+        '200':
+          description: List ERP connections
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErpConnectionList'}
+        '401': {description: Fleet session required}
+        '403': {description: Fleet role required}
+        '404': {description: Connection not found}
+        '409': {description: Connection state changed}
+        '422': {description: Invalid input}
+    post:
+      summary: Create an ERP connection
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [name], properties: {name: {type: string, maxLength: 100}}}
+      responses:
+        '201':
+          description: Create an ERP connection
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErpIssuedKey'}
+        '401': {description: Fleet session required}
+        '403': {description: Fleet role required}
+        '404': {description: Connection not found}
+        '409': {description: Connection state changed}
+        '422': {description: Invalid input}
+  /organizations/{id}/erp/connections/{connectionId}/rotate:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      - {name: connectionId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      summary: Replace an ERP key
+      responses:
+        '200':
+          description: Replace an ERP key
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErpIssuedKey'}
+        '401': {description: Fleet session required}
+        '403': {description: Fleet role required}
+        '404': {description: Connection not found}
+        '409': {description: Connection state changed}
+        '422': {description: Invalid input}
+  /organizations/{id}/erp/connections/{connectionId}/revoke:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      - {name: connectionId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      summary: Revoke an ERP connection
+      responses:
+        '200':
+          description: Revoke an ERP connection
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErpConnectionResult'}
+        '401': {description: Fleet session required}
+        '403': {description: Fleet role required}
+        '404': {description: Connection not found}
+        '409': {description: Connection state changed}
+        '422': {description: Invalid input}
+  /organizations/{id}/erp/connections/{connectionId}/keys/{keyId}/retire:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      - {name: connectionId, in: path, required: true, schema: {type: string, format: uuid}}
+      - {name: keyId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      summary: Retire the previous ERP key
+      responses:
+        '200':
+          description: Retire the previous ERP key
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErpConnectionResult'}
+        '401': {description: Fleet session required}
+        '403': {description: Fleet role required}
+        '404': {description: Connection not found}
+        '409': {description: Connection state changed}
+        '422': {description: Invalid input}
+
 components:
   securitySchemes:
+    erpApiKey: {type: apiKey, in: header, name: X-API-Key}
     bearerAuth:
       type: http
       scheme: bearer
       bearerFormat: JWT
   parameters:
+    ErpLimit:
+      name: limit
+      in: query
+      schema: {type: integer, minimum: 1, maximum: 200, default: 100}
     AuthProvider:
       in: path
       name: provider
@@ -6470,6 +6643,74 @@ components:
           schema:
             $ref: '#/components/schemas/ErrorBody'
   schemas:
+    ErpReference:
+      type: object
+      required: [organization_name, base_url, max_page_size, requests_per_minute, key_days, overlap_hours, cursor_days]
+      properties:
+        organization_name: {type: string}
+        base_url: {type: string, format: uri}
+        max_page_size: {type: integer}
+        requests_per_minute: {type: integer}
+        key_days: {type: integer}
+        overlap_hours: {type: integer}
+        cursor_days: {type: integer}
+    ErpIssuedKey:
+      type: object
+      required: [connectionId, secret]
+      properties:
+        connectionId: {type: string, format: uuid}
+        secret: {type: string, description: Returned only on issuance.}
+    ErpConnectionResult:
+      type: object
+      required: [connectionId]
+      properties:
+        connectionId: {type: string, format: uuid}
+    ErpConnectionList:
+      type: object
+      required: [items]
+      properties:
+        items: {type: array, items: {$ref: '#/components/schemas/ErpConnection'}}
+    ErpConnection:
+      type: object
+      required: [id, orgId, name, createdAt, revokedAt, keys]
+      properties:
+        id: {type: string, format: uuid}
+        orgId: {type: string, format: uuid}
+        name: {type: string}
+        createdAt: {type: string, format: date-time}
+        revokedAt: {type: string, format: date-time, nullable: true}
+        keys: {type: array, items: {$ref: '#/components/schemas/ErpKeyMetadata'}}
+    ErpKeyMetadata:
+      type: object
+      required: [id, createdAt, expiresAt, lastUsedAt, revokedAt]
+      properties:
+        id: {type: string, format: uuid}
+        createdAt: {type: string, format: date-time}
+        expiresAt: {type: string, format: date-time}
+        lastUsedAt: {type: string, format: date-time, nullable: true}
+        revokedAt: {type: string, format: date-time, nullable: true}
+    ErpExpense:
+      type: object
+      required: [id, incurred_on, category, amount, currency, vehicle, source]
+      properties:
+        id: {type: string, format: uuid}
+        incurred_on: {type: string, format: date}
+        category: {type: string}
+        amount: {type: string, example: "185000.00"}
+        currency: {type: string, nullable: true}
+        vehicle:
+          type: object
+          required: [id, label]
+          properties:
+            id: {type: string, format: uuid}
+            label: {type: string}
+        source:
+          type: object
+          nullable: true
+          required: [type, id]
+          properties:
+            type: {type: string}
+            id: {type: string, format: uuid}
     TripCompletion:
       type: object
       required: [id, destination, purpose, started_at, ended_at, start_odometer, end_odometer, odometer_unit]

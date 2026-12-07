@@ -1,3 +1,4 @@
+import { erpPlugin } from "./modules/erp.js";
 import { tripTracksPlugin } from "./modules/trip-tracks.js";
 import { fleetRoutesPlugin } from "./modules/fleet-routes.js";
 import { fleetTripsPlugin } from "./modules/fleet-trips.js";
@@ -46,7 +47,7 @@ import "./types.js";
 
 export async function buildApp(deps: { env: Env; db: Db; mailer: Mailer; media: MediaStore }) {
   const app = Fastify({ trustProxy: deps.env.AUTH_TRUST_PROXY_HOPS > 0 ? (_address: string, hop: number) => hop < deps.env.AUTH_TRUST_PROXY_HOPS : false, logger: deps.env.APP_ENV === "local" ? false : {
-    redact: ["req.headers.authorization", "req.headers.cookie"],
+    redact: ["req.headers.authorization", "req.headers.cookie", "req.headers['x-api-key']"],
     serializers: { req: (req) => ({ method: req.method, url: req.url?.split("?")[0], remoteAddress: req.ip }) },
   } });
   app.addHook("onRequest", (request, _reply, done) => {
@@ -143,6 +144,7 @@ export async function buildApp(deps: { env: Env; db: Db; mailer: Mailer; media: 
       await v1.register(handoverPlugin);
       await v1.register(lateWriteReviewPlugin);
       await v1.register(fleetAnalyticsPlugin);
+      await v1.register(erpPlugin);
       await v1.register(fleetAgreementsPlugin);
       await v1.register(fleetIncidentsPlugin);
       await v1.register(fleetVehicleHistoryPlugin);

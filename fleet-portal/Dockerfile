@@ -9,6 +9,7 @@ COPY fleet-portal/package.json fleet-portal/package-lock.json fleet-portal/
 RUN npm --prefix fleet-portal ci
 COPY packages/ui packages/ui
 COPY fleet-portal fleet-portal
+RUN node fleet-portal/repair-font-loader.cjs
 RUN npm --prefix fleet-portal run build
 
 FROM node:22-alpine

@@ -229,6 +229,13 @@ const guides = {
     ] }],
     note: "Contact AutoX administration to update your organization profile.",
   },
+  erp: {
+    overview: "Give an ERP read-only access to recorded fleet expenses.",
+    tasks: [
+      { title: "Connect your ERP", steps: ["Review the available fields in API reference.", "Create one connection for each system.", "Save the key in the ERP server's secret store and follow the initial import example."] },
+      { title: "Replace or revoke a key", steps: ["Open the connection and choose Replace key.", "After the ERP uses the replacement, retire the previous key.", "If a key may be compromised, revoke the connection immediately."] },
+    ],
+  },
   settings: {
     overview: "Fleet Admins can configure fleet currency and the cost threshold used to flag vehicles.",
     tasks: [

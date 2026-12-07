@@ -1120,3 +1120,36 @@ export const subscriptionNotices = pgTable("subscription_notices", {
   milestone: text("milestone").notNull(), sentAt: timestamp("sent_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+export const erpConnections = pgTable("erp_connections", {
+  id: uuid("id").primaryKey(),
+  orgId: uuid("org_id").notNull().references(() => organizations.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  revokedAt: timestamp("revoked_at", { withTimezone: true }),
+}, table => [index("erp_connections_org").on(table.orgId)]);
+
+export const erpKeys = pgTable("erp_keys", {
+  id: uuid("id").primaryKey(),
+  connectionId: uuid("connection_id").notNull().references(() => erpConnections.id, { onDelete: "cascade" }),
+  verifier: text("verifier").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  lastUsedAt: timestamp("last_used_at", { withTimezone: true }),
+  revokedAt: timestamp("revoked_at", { withTimezone: true }),
+}, table => [index("erp_keys_connection").on(table.connectionId)]);
+
+export const erpExpenseHeads = pgTable("erp_expense_heads", {
+  orgId: uuid("org_id").primaryKey().references(() => organizations.id, { onDelete: "cascade" }),
+  position: bigint("position", { mode: "bigint" }).notNull(),
+});
+
+export const erpExpenseVersions = pgTable("erp_expense_versions", {
+  orgId: uuid("org_id").notNull().references(() => organizations.id, { onDelete: "cascade" }),
+  expenseId: uuid("expense_id").notNull(),
+  position: bigint("position", { mode: "bigint" }).notNull(),
+  expense: jsonb("expense"),
+}, table => [
+  primaryKey({ columns: [table.orgId, table.expenseId, table.position] }),
+  uniqueIndex("erp_expense_change_position").on(table.orgId, table.position).where(sql`position > 0`),
+]);

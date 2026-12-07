@@ -61,6 +61,10 @@ Dashboard consumes Garage, Maintenance, Expenses, and Documents. Navigation: `do
 
 ## Next implementation
 
+### External ERP expense API
+
+See the [functional requirements](external-erp-api.md), [implementation plan](external-erp-api-plan.md), and [fleet portal UX plan](external-erp-api-ux.md) for the read-only expense feed for central finance.
+
 ### Trips and Fleet Routes
 
 [Trips](trips.md) defines the shared Personal and Fleet Trip Log and the optional GPS pilot. [Fleet Routes](fleet-routes.md) defines fleet templates, dispatch, offline stops, and route costs. Trip logging, corrections, expense links, and Fleet Routes are implemented locally. The GPS pilot has separate rollout controls. See the [technical design](../../architecture/trips-and-routes.md) for record ownership and delivery stages.

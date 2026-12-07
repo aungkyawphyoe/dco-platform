@@ -64,8 +64,8 @@ function getNavForRole(role: string | null): NavGroup[] {
           { href: "/workshops", label: "Workshops", icon: "workshops" } as const,
           { href: "/warranty-templates", label: "Warranty Templates", icon: "warranty" } as const,
           { href: "/organization", label: "Org", icon: "org" } as const,
-          { href: "/settings", label: "Settings", icon: "configuration" } as const,
         ] : []),
+        ...(canManage ? [{ href: "/settings", label: "Settings", icon: "configuration" } as const] : []),
       ],
     },
   ] satisfies NavGroup[];
