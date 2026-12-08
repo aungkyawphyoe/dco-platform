@@ -26,7 +26,6 @@ class RecentActivityCard extends ConsumerWidget {
     final services = ref.watch(maintenanceHistoryProvider);
     final fuel = ref.watch(vehicleFuelLogsProvider);
     final expenses = ref.watch(vehicleExpensesProvider);
-    final currency = ref.watch(currencyProvider).code;
     final lengthUnit = ref.watch(lengthUnitProvider);
     if (services.hasError || fuel.hasError || expenses.hasError) {
       return DcoCard(
@@ -64,7 +63,7 @@ class RecentActivityCard extends ConsumerWidget {
                   ? record.odometer == null
                         ? '—'
                         : MileageFormat.labeled(record.odometer!, lengthUnit)
-                  : MoneyFormat.labeled(record.totalCost, currency),
+                  : MoneyFormat.labeled(record.totalCost, record.currency),
               route: AppRoutes.serviceDetail(record.id),
               icon: record.isReading
                   ? Icons.speed_outlined
@@ -78,7 +77,7 @@ class RecentActivityCard extends ConsumerWidget {
               title: record.fillStatus == 'full'
                   ? '${s.fuelFillFull} - ${record.fuelTypeName}'
                   : record.fuelTypeName,
-              value: MoneyFormat.labeled(record.cost, currency),
+              value: MoneyFormat.labeled(record.cost, record.currency),
               route: AppRoutes.fuelLogDetail(record.id),
               icon: record.kind == FuelLogKind.charge
                   ? Icons.bolt_outlined
@@ -102,7 +101,7 @@ class RecentActivityCard extends ConsumerWidget {
                     ExpenseCategory.parts => s.expenseCategoryParts,
                     ExpenseCategory.other => s.expenseCategoryOther,
                   },
-              value: MoneyFormat.labeled(record.amount, currency),
+              value: MoneyFormat.labeled(record.amount, record.currency),
               route: AppRoutes.expenseDetail(record.id),
               icon: Icons.receipt_long_outlined,
               color: tokens.chart.other,

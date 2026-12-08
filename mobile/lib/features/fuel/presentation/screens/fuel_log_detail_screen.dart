@@ -26,7 +26,6 @@ class FuelLogDetailScreen extends ConsumerWidget {
     final s = AppLocalizations.of(context)!;
     final tokens = context.tokens;
     final lengthUnit = ref.watch(lengthUnitProvider);
-    final currency = ref.watch(currencyProvider).code;
     final vehicle = ref.watch(activeVehicleProvider).valueOrNull;
     final currentUserId = ref.watch(currentUserIdProvider);
     final logAsync = ref.watch(fuelLogDetailProvider(logId));
@@ -125,10 +124,8 @@ class FuelLogDetailScreen extends ConsumerWidget {
               _kv(
                 context,
                 s.fuelLogDetailCost,
-                MoneyFormat.labeled(log.cost, currency),
+                MoneyFormat.labeled(log.cost, log.currency),
               ),
-              if (log.currency != currency)
-                _kv(context, 'Recorded currency', log.currency),
               _kv(context, s.loggedBy, nameAsync.valueOrNull ?? '—'),
             ],
           );

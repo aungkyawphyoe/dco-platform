@@ -9,7 +9,6 @@ import 'package:dco_mobile/features/fuel/domain/entities/fuel_log.dart';
 import 'package:dco_mobile/features/fuel/providers.dart';
 import 'package:dco_mobile/features/garage/access_provider.dart';
 import 'package:dco_mobile/features/garage/providers.dart';
-import 'package:dco_mobile/features/settings/providers.dart';
 import 'package:dco_mobile/generated/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -36,7 +35,6 @@ class _FuelLogsScreenState extends ConsumerState<FuelLogsScreen> {
     final kind = ref.watch(vehicleFuelLogKindProvider);
     final logs = ref.watch(vehicleFuelLogsProvider);
     final types = ref.watch(matchingFuelTypesProvider);
-    final currency = ref.watch(currencyProvider).code;
     final title = kind?.label ?? s.fuelLogsTitle;
     ref.watch(seedFuelTypesProvider);
     final access = ref.watch(vehicleAccessProvider(vehicle));
@@ -143,7 +141,6 @@ class _FuelLogsScreenState extends ConsumerState<FuelLogsScreen> {
                                             final log = filtered[index];
                                             return _FuelLogTile(
                                               log: log,
-                                              currency: currency,
                                               onTap: () => context.push(
                                                 AppRoutes.fuelLogDetail(log.id),
                                               ),
@@ -280,10 +277,9 @@ class _FilterBar extends StatelessWidget {
 }
 
 class _FuelLogTile extends StatelessWidget {
-  const _FuelLogTile({required this.log, required this.currency, this.onTap});
+  const _FuelLogTile({required this.log, this.onTap});
 
   final FuelLog log;
-  final String currency;
   final VoidCallback? onTap;
 
   @override
@@ -343,7 +339,7 @@ class _FuelLogTile extends StatelessWidget {
                 ),
                 SizedBox(height: tokens.space.s1),
                 Text(
-                  MoneyFormat.labeled(log.cost, currency),
+                  MoneyFormat.labeled(log.cost, log.currency),
                   textAlign: TextAlign.end,
                   style: GoogleFonts.ibmPlexMono(
                     fontSize: 13,

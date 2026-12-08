@@ -23,7 +23,6 @@ class ServiceHistoryList extends ConsumerWidget {
     final tokens = context.tokens;
     final history = ref.watch(maintenanceHistoryForVehicleProvider(vehicleId));
     final lengthUnit = ref.watch(lengthUnitProvider);
-    final currency = ref.watch(currencyProvider).code;
 
     return history.when(
       loading: () =>
@@ -65,7 +64,6 @@ class ServiceHistoryList extends ConsumerWidget {
                     return HistoryTile(
                       record: record,
                       lengthUnit: lengthUnit,
-                      currency: currency,
                       onTap: () =>
                           context.push(AppRoutes.serviceDetail(record.id)),
                     );

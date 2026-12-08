@@ -105,7 +105,7 @@ class UnitsFormatsScreen extends ConsumerWidget {
           else
             DropdownButtonFormField<String>(
               decoration: const InputDecoration(labelText: 'Account currency'),
-              value: account?['currency'] as String?,
+              initialValue: account?['currency'] as String? ?? AppCurrency.mmk.code,
               items: choices,
               onChanged: (code) async {
                 if (code == null || user == null) return;

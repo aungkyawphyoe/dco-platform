@@ -67,7 +67,7 @@ class NotesScreen extends ConsumerWidget {
               height: 56,
               child: FloatingActionButton.extended(
                 backgroundColor: tokens.button.primary.background,
-                foregroundColor: tokens.text.primary,
+                foregroundColor: tokens.text.onAccent,
                 heroTag: 'btn-add-note',
                 onPressed: () => context.push(AppRoutes.noteNew),
                 label: Text(s.notesNewNote),
@@ -135,10 +135,8 @@ class _NoteCard extends StatelessWidget {
                       note.body,
                       maxLines: 6,
                       overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: tokens.text.secondary,
-                        height: 1.4,
-                      ),
+                      style: Theme.of(context).textTheme.bodySmall
+                          ?.copyWith(color: tokens.text.secondary, height: 1.4),
                     ),
                   ),
                 ],

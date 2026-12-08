@@ -27,7 +27,6 @@ class ServiceDetailScreen extends ConsumerWidget {
     final s = AppLocalizations.of(context)!;
     final tokens = context.tokens;
     final lengthUnit = ref.watch(lengthUnitProvider);
-    final currency = ref.watch(currencyProvider).code;
     final vehicle = ref.watch(activeVehicleProvider).valueOrNull;
     final currentUserId = ref.watch(currentUserIdProvider);
     final recordAsync = ref.watch(serviceDetailProvider(serviceId));
@@ -106,7 +105,7 @@ class ServiceDetailScreen extends ConsumerWidget {
           final nameAsync = record.createdBy == null
               ? null
               : ref.watch(userNameProvider(record.createdBy!));
-          final money = MoneyFormat.labeled(record.totalCost, currency);
+          final money = MoneyFormat.labeled(record.totalCost, record.currency);
           final odometer = record.odometer == null
               ? '—'
               : MileageFormat.labeled(record.odometer!, lengthUnit);
@@ -126,8 +125,6 @@ class ServiceDetailScreen extends ConsumerWidget {
               ),
               SizedBox(height: tokens.space.s5),
               _kv(context, s.serviceDetailMileage, odometer),
-              if (!record.isReading && record.currency != currency)
-                _kv(context, 'Recorded currency', record.currency),
               if (!record.isReading) _kv(context, s.serviceDetailTotal, money),
               if (record.workshopName != null)
                 _kv(context, s.serviceDetailWorkshop, record.workshopName!),
@@ -144,7 +141,7 @@ class ServiceDetailScreen extends ConsumerWidget {
                 ...record.items.map((item) {
                   final cost = item.lineCost == null
                       ? '—'
-                      : MoneyFormat.labeled(item.lineCost!, currency);
+                      : MoneyFormat.labeled(item.lineCost!, record.currency);
                   return Padding(
                     padding: EdgeInsets.only(bottom: tokens.space.s3),
                     child: Row(

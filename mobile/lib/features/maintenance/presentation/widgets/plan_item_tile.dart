@@ -299,20 +299,18 @@ class HistoryTile extends StatelessWidget {
     super.key,
     required this.record,
     required this.lengthUnit,
-    required this.currency,
     this.onTap,
   });
 
   final ServiceRecord record;
   final MileageUnit lengthUnit;
-  final String currency;
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final tokens = context.tokens;
     final s = AppLocalizations.of(context)!;
-    final money = MoneyFormat.labeled(record.totalCost, currency);
+    final money = MoneyFormat.labeled(record.totalCost, record.currency);
     final reading = record.isReading;
     final odometer = record.odometer == null
         ? '—'

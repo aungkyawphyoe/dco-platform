@@ -1,4 +1,5 @@
 import 'package:dco_mobile/core/theme/dco_theme.dart';
+import 'package:dco_mobile/core/units/money_format.dart';
 import 'package:dco_mobile/core/widgets/dco_card.dart';
 import 'package:dco_mobile/features/dashboard/presentation/widgets/recent_activity_card.dart';
 import 'package:dco_mobile/features/expenses/domain/entities/expense.dart';
@@ -41,6 +42,7 @@ void main() {
     loggedOn: date.add(const Duration(hours: 1)),
     amount: 30,
     cost: 60,
+    currency: 'USD',
     updatedAt: date,
     createdAt: date,
     fillStatus: 'full',
@@ -142,7 +144,7 @@ void main() {
                     ],
             ),
           ),
-          currencyProvider.overrideWith((ref) => const AppCurrency('USD')),
+          currencyProvider.overrideWith((ref) => const AppCurrency('MYR')),
         ],
         child: MaterialApp.router(
           routerConfig: router,
@@ -182,7 +184,7 @@ void main() {
         findsOneWidget,
       );
       expect(
-        find.descendant(of: row, matching: find.text(r'$7,000.00')),
+        find.descendant(of: row, matching: find.text('7K MMK')),
         findsOneWidget,
       );
       expect(find.text('Mileage Update'), findsNothing);
@@ -208,7 +210,9 @@ void main() {
         tester.getTopLeft(find.byKey(const ValueKey('/expenses/expense0'))).dy,
       ),
     );
-    expect(find.text(r'$45.00'), findsOneWidget);
+    expect(find.text('45 MMK'), findsOneWidget);
+    expect(find.text(MoneyFormat.labeled(60, 'USD')), findsOneWidget);
+    expect(find.text('5 MMK'), findsNWidgets(8));
     expect(tester.takeException(), isNull);
   });
   for (final route in [

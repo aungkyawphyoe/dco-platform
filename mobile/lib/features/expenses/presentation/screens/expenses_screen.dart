@@ -134,7 +134,6 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
                                               ),
                                               child: _ExpenseTile(
                                                 expense: expense,
-                                                currency: currency,
                                                 onTap: () => context.push(
                                                   AppRoutes.expenseDetail(
                                                     expense.id,
@@ -413,14 +412,9 @@ class _CategoryFilterBarDelegate extends SliverPersistentHeaderDelegate {
 }
 
 class _ExpenseTile extends StatelessWidget {
-  const _ExpenseTile({
-    required this.expense,
-    required this.currency,
-    this.onTap,
-  });
+  const _ExpenseTile({required this.expense, this.onTap});
 
   final Expense expense;
-  final String currency;
   final VoidCallback? onTap;
 
   @override
@@ -493,7 +487,7 @@ class _ExpenseTile extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
                     Text(
-                      MoneyFormat.labeled(expense.amount, currency),
+                      MoneyFormat.labeled(expense.amount, expense.currency),
                       style: GoogleFonts.ibmPlexMono(
                         color: tokens.text.secondary,
                         fontSize: 13,

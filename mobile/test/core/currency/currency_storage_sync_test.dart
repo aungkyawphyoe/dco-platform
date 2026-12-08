@@ -66,22 +66,23 @@ void main() {
         op: OutboxOp.upsert,
         payload: {...expense('legacy')}..remove('currency'),
       );
-      for (final entry in {
-        'vehicles': 'purchase_currency',
-        'service_records': 'currency',
-        'fuel_logs': 'currency',
-        'expenses': 'currency',
-      }.entries) {
-        await disk.customStatement(
-          'ALTER TABLE ${entry.key} DROP COLUMN ${entry.value}',
-        );
+      // The fixture starts at the current schema. Remove the columns and
+      // tables that the v24 upgrade path expects to create.
+      for (final (table, column) in [
+        ('vehicles', 'purchase_currency'),
+        ('service_records', 'currency'),
+        ('fuel_logs', 'currency'),
+        ('fuel_logs', 'battery_level'),
+        ('fuel_logs', 'battery_level_before'),
+        ('expenses', 'currency'),
+        ('outbox_entries', 'error_code'),
+        ('outbox_entries', 'error_details'),
+      ]) {
+        await disk.customStatement('ALTER TABLE $table DROP COLUMN $column');
       }
-      await disk.customStatement(
-        'ALTER TABLE outbox_entries DROP COLUMN error_code',
-      );
-      await disk.customStatement(
-        'ALTER TABLE outbox_entries DROP COLUMN error_details',
-      );
+      for (final table in ['trip_gps_points', 'trip_gps_jobs', 'trip_records']) {
+        await disk.customStatement('DROP TABLE $table');
+      }
       await disk.customStatement('PRAGMA user_version = 24');
       await disk.close();
       disk = AppDatabase(NativeDatabase(file));
@@ -92,13 +93,27 @@ void main() {
         final queued = await disk.select(disk.outboxEntries).getSingle();
         expect(jsonDecode(queued.payload)['currency'], 'MMK');
         expect(jsonDecode(queued.payload)['amount'], 12.5);
-        expect(disk.schemaVersion, 29);
+        final version = await disk
+            .customSelect('PRAGMA user_version')
+            .getSingle();
+        expect(version.read<int>('user_version'), disk.schemaVersion);
       } finally {
         await disk.close();
         await dir.delete(recursive: true);
       }
     },
   );
+
+  test('defaults a missing personal currency to MMK', () async {
+    final store = CurrencyStore(db);
+    await store.save('u1', state(null));
+    await store.save('u1', state(null), vehicleId: 'v1');
+    expect(await store.validateCreation('u1', 'MMK'), 'MMK');
+    expect(await store.validateCreation('u1', 'MMK', vehicleId: 'v1'), 'MMK');
+    await expectLater(store.validateCreation('u1', 'MYR'), throwsStateError);
+    await store.save('u1', {...state(null), 'organization_id': 'org'});
+    await expectLater(store.validateCreation('u1', 'MMK'), throwsStateError);
+  });
 
   test(
     'scope cache isolates users and shared vehicle currency; historical edits preserve unspecified currency',

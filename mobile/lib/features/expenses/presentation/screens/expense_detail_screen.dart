@@ -7,7 +7,6 @@ import 'package:dco_mobile/features/expenses/domain/entities/expense.dart';
 import 'package:dco_mobile/features/expenses/providers.dart';
 import 'package:dco_mobile/features/garage/access_provider.dart';
 import 'package:dco_mobile/features/garage/providers.dart';
-import 'package:dco_mobile/features/settings/providers.dart';
 import 'package:dco_mobile/features/vehicle_sharing/providers.dart';
 import 'package:dco_mobile/generated/app_localizations.dart';
 import 'package:flutter/material.dart';
@@ -24,9 +23,7 @@ class ExpenseDetailScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final s = AppLocalizations.of(context)!;
     final tokens = context.tokens;
-    final currency = ref.watch(currencyProvider).code;
     final vehicle = ref.watch(activeVehicleProvider).valueOrNull;
-    final currentUserId = ref.watch(currentUserIdProvider);
     final expenseAsync = ref.watch(expenseDetailProvider(expenseId));
     final expense = expenseAsync.valueOrNull;
 
@@ -106,10 +103,8 @@ class ExpenseDetailScreen extends ConsumerWidget {
               _kv(
                 context,
                 s.expenseDetailAmount,
-                MoneyFormat.labeled(expense.amount, currency),
+                MoneyFormat.labeled(expense.amount, expense.currency),
               ),
-              if (expense.currency != currency)
-                _kv(context, 'Recorded currency', expense.currency),
               if (expense.notes != null && expense.notes!.trim().isNotEmpty)
                 _kv(context, s.expenseDetailNotes, expense.notes!),
               if (expense.parts.isNotEmpty)

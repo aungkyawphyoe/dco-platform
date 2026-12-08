@@ -60,7 +60,7 @@ final vehicleCurrencyStateProvider = StreamProvider<Map<String, dynamic>?>((
 final currencyProvider = Provider<AppCurrency>((ref) {
   final state = ref.watch(selectedCurrencyStateProvider).valueOrNull;
   final vehicle = ref.watch(vehicleCurrencyStateProvider).valueOrNull;
-  final code = vehicle?['currency'] ?? state?['currency'];
+  final code = (vehicle ?? state)?['currency'];
   return AppCurrency.parse(code as String? ?? 'MMK');
 });
 

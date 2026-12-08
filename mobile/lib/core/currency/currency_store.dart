@@ -244,13 +244,15 @@ class CurrencyStore {
       throw StateError('Sync this vehicle currency before recording costs.');
     }
     final active = state?['enabled'] == true;
-    if (active && state?['currency'] == null) {
+    if (active &&
+        state?['organization_id'] != null &&
+        state?['currency'] == null) {
       throw StateError('Select a currency before recording costs.');
     }
     if (active && state?['review_required'] == true) {
       throw StateError('Currency history requires review.');
     }
-    final expected = active ? state!['currency'] : 'MMK';
+    final expected = active ? (state!['currency'] ?? 'MMK') : 'MMK';
     if (intended != expected) {
       throw StateError('Currency changed. Re-enter the amount in $expected.');
     }
