@@ -1,12 +1,16 @@
 "use client";
 
+import type { Dictionary } from "@/i18n/types";
+import { useFleetMessageState, type Message } from "@/i18n/message-state";
+import { useFleetCopy } from "@/i18n/context";
+import { formatMessage } from "@/i18n/format";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useQueryClient } from "@tanstack/react-query";
 import { Badge } from "@dco/ui/components/badge";
 import { Button } from "@dco/ui/components/button";
 import { Input } from "@dco/ui/components/input";
-import { Modal } from "@dco/ui/components/modal";
+import { FleetModal } from "@/components/layout/fleet-modal";
 import { Select } from "@dco/ui/components/select";
 import { Skeleton } from "@dco/ui/components/skeleton";
 import { ApiError } from "@/lib/api/client";
@@ -66,42 +70,42 @@ function seedPlan(items: VehiclePlanItem[]): HandoverPlanItem[] {
   }));
 }
 
-function handoverError(cause: unknown): string {
+function handoverError(cause: unknown): string | Message<keyof Dictionary["handoverPanel"]> {
   if (cause instanceof ApiError) {
     switch (cause.code) {
       case "handover_changed":
-        return "This handover changed since it was loaded. Refresh the checks and review the latest revision again.";
+        return { key: "thisHandoverChangedSinceItWasLoadedRefresh" };
       case "review_required":
-        return "Review the current revision before completing the handover.";
+        return { key: "reviewTheCurrentRevisionBeforeCompletingTheHandover" };
       case "transfer_permission_required":
-        return "An organization admin must grant you handover completion permission.";
+        return { key: "anOrganizationAdminMustGrantYouHandoverCompletion" };
       case "handover_not_ready":
-        return "Resolve the blocking issues before continuing.";
+        return { key: "resolveTheBlockingIssuesBeforeContinuing" };
       case "handover_pending":
-        return "This vehicle already has a pending handover draft. Refresh to continue it.";
+        return { key: "thisVehicleAlreadyHasAPendingHandoverDraft" };
       case "handover_not_draft":
-        return "This handover can no longer be changed.";
+        return { key: "thisHandoverCanNoLongerBeChanged" };
       case "buyer_not_eligible":
-        return "The buyer must be an existing active personal account.";
+        return { key: "theBuyerMustBeAnExistingActivePersonal" };
       case "buyer_is_owner":
-        return "This account already owns the vehicle.";
+        return { key: "thisAccountAlreadyOwnsTheVehicle" };
       case "buyer_not_found":
-        return "No account matches that exact email or account ID.";
+        return { key: "noAccountMatchesThatExactEmailOrAccount" };
       case "vehicle_not_ready_for_handover":
-        return "The vehicle must be reserved in the showroom lifecycle.";
+        return { key: "theVehicleMustBeReservedInTheShowroom" };
       case "warranty_template_required":
-        return "Select a warranty template or choose No warranty.";
+        return { key: "selectAWarrantyTemplateOrChooseNoWarranty" };
       case "warranty_terms_missing":
-        return "The reviewed warranty terms are missing. Choose the template again and save.";
+        return { key: "theReviewedWarrantyTermsAreMissingChooseThe" };
       case "cancellation_reason_required":
-        return "Record why this handover was cancelled.";
+        return { key: "recordWhyThisHandoverWasCancelled" };
       default:
         return cause.message;
     }
   }
   return cause instanceof Error
     ? cause.message
-    : "The handover request failed. Please retry.";
+    : { key: "theHandoverRequestFailedPleaseRetry" };
 }
 
 type DraftSignature = {
@@ -171,35 +175,36 @@ function draftPayload(
   };
 }
 
-function buyerLabel(buyer: HandoverBuyer | null | undefined): string {
-  return buyer?.display_name?.trim() || "Matched account";
+function buyerLabel(buyer: HandoverBuyer | null | undefined, fallback: string): string {
+  return buyer?.display_name?.trim() || fallback;
 }
 
 function PlanSummary({ plan }: { plan: HandoverPlanItem[] }) {
+  const copy = useFleetCopy("handoverPanel");
   if (plan.length === 0) {
-    return <p className="text-sm text-ink-caption">No plan items.</p>;
+    return <p className="text-sm text-ink-caption">{copy.noPlanItems}</p>;
   }
   return (
     <ul className="divide-y divide-line-subtle rounded-md border border-line-subtle">
       {plan.map((item, index) => {
         const due = [
-          item.next_due_on ? `due ${formatDate(item.next_due_on)}` : null,
+          item.next_due_on ? formatMessage(copy.due, { date: String(formatDate(item.next_due_on)) }) : null,
           item.next_due_mileage != null
-            ? `at ${item.next_due_mileage.toLocaleString(undefined, { maximumFractionDigits: 0 })} km`
+            ? formatMessage(copy.atKm, { value: String(item.next_due_mileage.toLocaleString(undefined, { maximumFractionDigits: 0 })) })
             : null,
         ]
           .filter(Boolean)
           .join(" ");
         const repeat = [
           item.time_count
-            ? `every ${item.time_count} ${item.time_unit ?? "days"}`
+            ? formatMessage(copy.every, { time_count: String(item.time_count), value2: copy[item.time_unit ?? "days"] })
             : null,
           item.interval_distance
-            ? `every ${item.interval_distance.toLocaleString()} km`
+            ? formatMessage(copy.everyKm, { value: String(item.interval_distance.toLocaleString()) })
             : null,
         ]
           .filter(Boolean)
-          .join(" and ");
+          .join(copy.intervalJoin);
         return (
           <li
             key={`${item.name}-${index}`}
@@ -209,8 +214,8 @@ function PlanSummary({ plan }: { plan: HandoverPlanItem[] }) {
               <p className="font-medium text-ink">{item.name}</p>
               <p className="text-xs text-ink-caption">
                 {item.initial_service_required
-                  ? "Initial service required \u2014 baseline unknown"
-                  : due || "No due target"}
+                  ? copy.initialServiceRequiredBaselineUnknown
+                  : due || copy.noDueTarget}
                 {repeat ? ` \u00b7 ${repeat}` : ""}
               </p>
             </div>
@@ -222,22 +227,23 @@ function PlanSummary({ plan }: { plan: HandoverPlanItem[] }) {
 }
 
 function BuyerIdentity({ buyer }: { buyer: HandoverBuyer }) {
+  const copy = useFleetCopy("handoverPanel");
   return (
     <div className="rounded-md border border-line-subtle bg-card p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="font-medium text-ink">{buyerLabel(buyer)}</p>
+        <p className="font-medium text-ink">{buyerLabel(buyer, copy.matchedAccount)}</p>
         <Badge tone={buyer.eligible ? "success" : "danger"}>
-          {buyer.eligible ? "Eligible buyer" : "Not eligible"}
+          {buyer.eligible ? copy.eligibleBuyer : copy.notEligible}
         </Badge>
       </div>
       <p className="mt-1 text-sm text-ink-caption">
-        {buyer.email_masked ?? "Email unavailable"}
+        {buyer.email_masked ?? copy.emailUnavailable}
         {buyer.phone_masked ? ` \u00b7 ${buyer.phone_masked}` : ""}
       </p>
       <p className="mt-1 font-mono text-xs text-ink-faint">{buyer.user_id}</p>
       {!buyer.eligible ? (
         <p role="alert" className="mt-2 text-sm text-danger">
-          {buyer.reason ?? "This account cannot receive a personal handover."}
+          {buyer.reason ?? copy.thisAccountCannotReceiveAPersonalHandover}
         </p>
       ) : null}
     </div>
@@ -251,6 +257,7 @@ function HandoverHeader({
   status: VehicleHandover["status"] | null;
   revision?: number;
 }) {
+  const copy = useFleetCopy("handoverPanel");
   const tone =
     status === "completed"
       ? "success"
@@ -259,12 +266,12 @@ function HandoverHeader({
         : "neutral";
   const label =
     status === "completed"
-      ? "Completed"
+      ? copy.completed
       : status === "draft"
-        ? `Draft${revision ? ` \u00b7 revision ${revision}` : ""}`
+        ? (revision ? formatMessage(copy.draftRevision, { revision }) : copy.draft)
         : status === "cancelled"
-          ? "Cancelled"
-          : "Not started";
+          ? copy.cancelled
+          : copy.notStarted;
   return <Badge tone={tone}>{label}</Badge>;
 }
 
@@ -279,10 +286,11 @@ function StartHandover({
   vehicle: FleetVehicle;
   planItems: VehiclePlanItem[];
 }) {
+  const copy = useFleetCopy("handoverPanel");
   const [mode, setMode] = useState<"email" | "account" | "qr">("email");
   const [value, setValue] = useState("");
   const [buyer, setBuyer] = useState<HandoverBuyer | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useFleetMessageState("handoverPanel", null);
   const [qrOpen, setQrOpen] = useState(false);
   const lookup = useLookupHandoverBuyer(orgId);
   const create = useCreateHandover(orgId);
@@ -297,8 +305,8 @@ function StartHandover({
     if (!trimmed) {
       setError(
         mode === "email"
-          ? "Enter the buyer's exact email."
-          : "Enter the account ID.",
+          ? { key: "enterTheBuyerSExactEmail" }
+          : { key: "enterTheAccountId" },
       );
       return;
     }
@@ -350,8 +358,7 @@ function StartHandover({
     return (
       <div className="flex flex-col gap-4">
         <p className="max-w-2xl text-sm text-ink-caption">
-          Point the camera at the buyer&apos;s account code QR. The buyer finds this
-          in their AutoX app under Profile \u2192 Account code.
+          {copy.pointTheCameraAtTheBuyerSAccount}
         </p>
         <QrScanner onScan={handleQrScan} onCancel={closeQr} />
         <Button
@@ -360,7 +367,7 @@ function StartHandover({
           onClick={closeQr}
           disabled={busy}
         >
-          Enter account ID manually instead
+          {copy.enterAccountIdManuallyInstead}
         </Button>
       </div>
     );
@@ -369,18 +376,17 @@ function StartHandover({
   return (
     <div className="flex flex-col gap-4">
       <p className="max-w-2xl text-sm text-ink-caption">
-        Identify an existing active personal account by exact email, account ID,
-        or by scanning the buyer&apos;s account code QR.
+        {copy.identifyAnExistingActivePersonalAccountByExact}
       </p>
 
       <div className="grid gap-3 sm:grid-cols-[9rem_1fr_auto_auto] sm:items-end">
         <Select
-          label="Lookup by"
+          label={copy.lookupBy}
           value={mode}
           options={[
-            { value: "email", label: "Exact email" },
-            { value: "account", label: "Account ID" },
-            { value: "qr", label: "Scan QR" },
+            { value: "email", label: copy.exactEmail },
+            { value: "account", label: copy.accountId },
+            { value: "qr", label: copy.scanQr },
           ]}
           onChange={(next) => {
             const m = next as "email" | "account" | "qr";
@@ -395,7 +401,7 @@ function StartHandover({
           disabled={busy}
         />
         <Input
-          label={mode === "email" ? "Buyer email" : "Account ID"}
+          label={mode === "email" ? copy.buyerEmail : copy.accountId}
           type={mode === "email" ? "email" : "text"}
           value={value}
           autoComplete="off"
@@ -403,7 +409,7 @@ function StartHandover({
           placeholder={
             mode === "email"
               ? "buyer@example.com"
-              : "Account UUID from the buyer's QR / account code"
+              : copy.accountUuidFromTheBuyerSQrAccount
           }
           onChange={(event) => {
             setValue(event.target.value);
@@ -424,7 +430,7 @@ function StartHandover({
           onClick={() => void findBuyer()}
           disabled={busy || mode === "qr"}
         >
-          {lookup.isPending ? "Looking up..." : "Find buyer"}
+          {lookup.isPending ? copy.lookingUp : copy.findBuyer}
         </Button>
       </div>
 
@@ -442,10 +448,10 @@ function StartHandover({
           onClick={() => void start()}
           disabled={!buyer?.eligible || busy}
         >
-          {create.isPending ? "Starting draft..." : "Start handover draft"}
+          {create.isPending ? copy.startingDraft : copy.startHandoverDraft}
         </Button>
         <p className="text-xs text-ink-caption">
-          The vehicle stays reserved and owned by the showroom until completion.
+          {copy.theVehicleStaysReservedAndOwnedByThe}
         </p>
       </div>
     </div>
@@ -467,6 +473,8 @@ function HandoverDraft({
   canComplete: boolean;
   onCompleted: (receipt: HandoverCompletion) => void;
 }) {
+  const copy = useFleetCopy("handoverPanel");
+  const planCopy = useFleetCopy("handoverPlanEditor");
   const queryClient = useQueryClient();
   const update = useUpdateHandover(orgId);
   const review = useReviewHandover(orgId);
@@ -490,11 +498,11 @@ function HandoverDraft({
     handover.warranty_template_id ?? "",
   );
   const [acknowledged, setAcknowledged] = useState(false);
-  const [notice, setNotice] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useFleetMessageState("handoverPanel", null);
+  const [error, setError] = useFleetMessageState("handoverPanel", null);
   const [cancelOpen, setCancelOpen] = useState(false);
   const [cancelReason, setCancelReason] = useState("");
-  const [cancelError, setCancelError] = useState<string | null>(null);
+  const [cancelError, setCancelError] = useFleetMessageState("handoverPanel", null);
 
   const revisionRef = useRef(`${handover.id}:${handover.revision}`);
   useEffect(() => {
@@ -520,6 +528,7 @@ function HandoverDraft({
     handover.current_mileage_km,
     handover.warranty_choice,
     handover.warranty_template_id,
+    setError,
   ]);
 
   const currentSignature = draftSignature({
@@ -543,30 +552,30 @@ function HandoverDraft({
   const reviewed = handover.reviewed_revision === handover.revision;
 
   const localIssues = useMemo(() => {
-    const issues = planIssues(rows);
+    const issues = planIssues(rows, planCopy);
     if (!saleDate) {
-      issues.push("Set the sale date.");
+      issues.push(copy.setTheSaleDate);
     } else if (saleDate > serverToday()) {
-      issues.push("Sale date cannot be in the future.");
+      issues.push(copy.saleDateCannotBeInTheFuture);
     }
     if (!mileage.trim()) {
-      issues.push("Set the handover mileage.");
+      issues.push(copy.setTheHandoverMileage);
     } else {
       const value = Number(mileage);
       if (!Number.isFinite(value) || value < 0) {
-        issues.push("Enter a valid handover mileage.");
+        issues.push(copy.enterAValidHandoverMileage);
       } else if (value < Math.floor(vehicle.mileage)) {
-        issues.push("Handover mileage cannot be below the last recorded mileage.");
+        issues.push(copy.handoverMileageCannotBeBelowTheLastRecorded);
       }
     }
     if (warrantyChoice === "undecided") {
-      issues.push("Choose reviewed warranty terms or No warranty.");
+      issues.push(copy.chooseReviewedWarrantyTermsOrNoWarranty);
     }
     if (warrantyChoice === "template" && !warrantyTemplateId) {
-      issues.push("Select a warranty template.");
+      issues.push(copy.selectAWarrantyTemplate);
     }
     return issues;
-  }, [rows, saleDate, mileage, warrantyChoice, warrantyTemplateId, vehicle.mileage]);
+  }, [copy, planCopy, rows, saleDate, mileage, warrantyChoice, warrantyTemplateId, vehicle.mileage]);
 
   const serverIssues = handover.blocking_issues;
   const canReview =
@@ -627,15 +636,15 @@ function HandoverDraft({
       mileageValue != null &&
       (!Number.isFinite(mileageValue) || mileageValue < 0)
     ) {
-      setError("Enter a valid handover mileage.");
+      setError({ key: "enterAValidHandoverMileage" });
       return;
     }
     if (saleDate && saleDate > serverToday()) {
-      setError("Sale date cannot be in the future.");
+      setError({ key: "saleDateCannotBeInTheFuture" });
       return;
     }
     if (warrantyChoice === "template" && !warrantyTemplateId) {
-      setError("Select a warranty template or choose No warranty.");
+      setError({ key: "selectAWarrantyTemplateOrChooseNoWarranty" });
       return;
     }
     try {
@@ -649,7 +658,7 @@ function HandoverDraft({
           warrantyTemplateId,
         ),
       });
-      setNotice("Draft saved. Review the latest revision before completing.");
+      setNotice({ key: "draftSavedReviewTheLatestRevisionBeforeCompleting" });
     } catch (cause) {
       setError(handoverError(cause));
       handleConflict(cause);
@@ -665,7 +674,7 @@ function HandoverDraft({
         handoverId: handover.id,
         revision: handover.revision,
       });
-      setNotice(`Revision ${handover.revision} reviewed.`);
+      setNotice({ key: "revisionReviewed2", values: { revision: String(handover.revision) } });
     } catch (cause) {
       setError(handoverError(cause));
       handleConflict(cause);
@@ -692,7 +701,7 @@ function HandoverDraft({
     if (cancel.isPending) return;
     setCancelError(null);
     if (!cancelReason.trim()) {
-      setCancelError("Record why this handover is being cancelled.");
+      setCancelError({ key: "recordWhyThisHandoverIsBeingCancelled" });
       return;
     }
     try {
@@ -712,7 +721,7 @@ function HandoverDraft({
     <div className="flex flex-col gap-6">
       <section aria-labelledby="handover-buyer-title">
         <h3 id="handover-buyer-title" className="text-sm font-semibold text-ink">
-          Buyer
+          {copy.buyer}
         </h3>
         <div className="mt-2">
           <BuyerIdentity buyer={handover.buyer} />
@@ -721,11 +730,11 @@ function HandoverDraft({
 
       <section aria-labelledby="handover-date-title">
         <h3 id="handover-date-title" className="text-sm font-semibold text-ink">
-          Sale and mileage
+          {copy.saleAndMileage}
         </h3>
         <div className="mt-2 grid gap-3 sm:grid-cols-2">
           <Input
-            label="Sale date"
+            label={copy.saleDate}
             type="date"
             value={saleDate}
             max={serverToday()}
@@ -737,14 +746,14 @@ function HandoverDraft({
             }}
           />
           <Input
-            label="Handover mileage (km)"
+            label={copy.handoverMileageKm}
             type="number"
             min={0}
             step={1}
             inputMode="numeric"
             value={mileage}
             disabled={update.isPending}
-            hint={`Last recorded: ${vehicle.mileage.toLocaleString(undefined, { maximumFractionDigits: 0 })} km`}
+            hint={formatMessage(copy.lastRecordedKm, { value: String(vehicle.mileage.toLocaleString(undefined, { maximumFractionDigits: 0 })) })}
             onChange={(event) => {
               setMileage(event.target.value);
               setNotice(null);
@@ -758,11 +767,10 @@ function HandoverDraft({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h3 id="handover-plan-title" className="text-sm font-semibold text-ink">
-              Maintenance plan for the buyer
+              {copy.maintenancePlanForTheBuyer}
             </h3>
             <p className="mt-1 text-xs text-ink-caption">
-              The buyer receives an independent, editable copy. Showroom plan
-              changes after completion do not propagate.
+              {copy.theBuyerReceivesAnIndependentEditableCopyShowroom}
             </p>
           </div>
         </div>
@@ -781,11 +789,10 @@ function HandoverDraft({
 
       <section aria-labelledby="handover-warranty-title">
         <h3 id="handover-warranty-title" className="text-sm font-semibold text-ink">
-          Warranty
+          {copy.warranty}
         </h3>
         <p className="mt-1 text-xs text-ink-caption">
-          Make an explicit choice. Completion is blocked while warranty is
-          undecided.
+          {copy.makeAnExplicitChoiceCompletionIsBlockedWhile}
         </p>
         <div className="mt-3 flex flex-col gap-2">
           <label className="flex items-start gap-2 rounded-md border border-line-subtle bg-card px-3 py-2 text-sm text-ink">
@@ -801,9 +808,9 @@ function HandoverDraft({
               }}
             />
             <span>
-              No warranty
+              {copy.noWarranty}
               <span className="mt-0.5 block text-xs text-ink-caption">
-                The buyer receives no warranty instance for this handover.
+                {copy.theBuyerReceivesNoWarrantyInstanceForThis}
               </span>
             </span>
           </label>
@@ -820,10 +827,9 @@ function HandoverDraft({
               }}
             />
             <span>
-              Reviewed warranty terms
+              {copy.reviewedWarrantyTerms}
               <span className="mt-0.5 block text-xs text-ink-caption">
-                The selected terms and approved workshops are frozen when the
-                draft is saved.
+                {copy.theSelectedTermsAndApprovedWorkshopsAreFrozen}
               </span>
             </span>
           </label>
@@ -835,31 +841,31 @@ function HandoverDraft({
               <Skeleton className="h-11 w-full" />
             ) : templates.isError ? (
               <p role="alert" className="text-sm text-danger">
-                Could not load warranty templates.{" "}
+                {copy.couldNotLoadWarrantyTemplates}{" "}
                 <button
                   type="button"
                   className="underline"
                   onClick={() => void templates.refetch()}
                 >
-                  Retry
+                  {copy.retry}
                 </button>
               </p>
             ) : (templates.data?.items.length ?? 0) === 0 ? (
               <p className="text-sm text-ink-caption">
-                No warranty templates exist yet.{" "}
+                {copy.noWarrantyTemplatesExistYet}{" "}
                 <Link href="/warranty-templates" className="underline">
-                  Create one
+                  {copy.createOne}
                 </Link>{" "}
-                or choose No warranty.
+                {copy.orChooseNoWarranty}
               </p>
             ) : (
               <Select
-                label="Warranty template"
-                placeholder="Choose reviewed terms"
+                label={copy.warrantyTemplate}
+                placeholder={copy.chooseReviewedTerms}
                 value={warrantyTemplateId}
                 options={(templates.data?.items ?? []).map((template) => ({
                   value: template.id,
-                  label: `${template.name} \u00b7 ${template.duration_years} yr / ${template.mileage_limit_km.toLocaleString()} km`,
+                  label: formatMessage(copy.yrKm, { name: String(template.name), duration_years: String(template.duration_years), value3: String(template.mileage_limit_km.toLocaleString()) }),
                 }))}
                 disabled={update.isPending}
                 onChange={(value) => {
@@ -874,35 +880,35 @@ function HandoverDraft({
         {handover.warranty ? (
           <div className="mt-3 rounded-md border border-line-subtle bg-card p-4">
             <p className="text-sm font-medium text-ink">
-              Frozen terms: {handover.warranty.name}
+              {formatMessage(copy.frozenTerms, { name: String(handover.warranty.name ?? "") })}
             </p>
             <dl className="mt-2 grid gap-x-4 gap-y-1 text-xs text-ink-caption sm:grid-cols-2">
               <div className="flex gap-2">
-                <dt>Duration</dt>
+                <dt>{copy.duration}</dt>
                 <dd className="font-mono text-ink-muted">
-                  {handover.warranty.duration_years} years
+                  {handover.warranty.duration_years}{" "}{copy.years}
                 </dd>
               </div>
               <div className="flex gap-2">
-                <dt>Mileage limit</dt>
+                <dt>{copy.mileageLimit}</dt>
                 <dd className="font-mono text-ink-muted">
-                  {handover.warranty.mileage_limit_km.toLocaleString()} km
+                  {handover.warranty.mileage_limit_km.toLocaleString()}{" "}{copy.km}
                 </dd>
               </div>
             </dl>
             {handover.warranty.coverage_categories.length ? (
               <p className="mt-2 text-xs text-ink-caption">
-                Coverage: {handover.warranty.coverage_categories.join(", ")}
+                {formatMessage(copy.coverage, { value: String(handover.warranty.coverage_categories.join(", ") ?? "") })}
               </p>
             ) : null}
             {handover.warranty.exclusions ? (
               <p className="mt-1 text-xs text-ink-caption">
-                Exclusions: {handover.warranty.exclusions}
+                {formatMessage(copy.exclusions, { exclusions: String(handover.warranty.exclusions ?? "") })}
               </p>
             ) : null}
             {handover.warranty.approved_workshops.length ? (
               <p className="mt-1 text-xs text-ink-caption">
-                Approved workshops:{" "}
+                {copy.approvedWorkshops}{" "}
                 {handover.warranty.approved_workshops
                   .map((workshop) => workshop.name)
                   .join(", ")}
@@ -918,19 +924,18 @@ function HandoverDraft({
             id="handover-readiness-title"
             className="text-sm font-semibold text-ink"
           >
-            Readiness
+            {copy.readiness}
           </h3>
           <Button type="button" variant="ghost" size="sm" onClick={refreshChecks}>
-            Refresh checks
+            {copy.refreshChecks}
           </Button>
         </div>
 
         {dirty ? (
           <div className="mt-2 rounded-md bg-warning-dim px-3 py-2 text-sm text-warning">
-            <p className="font-medium">Unsaved changes</p>
+            <p className="font-medium">{copy.unsavedChanges}</p>
             <p className="mt-0.5 text-xs">
-              Saved readiness checks below do not include these edits. Save the
-              draft and review again before completing.
+              {copy.savedReadinessChecksBelowDoNotIncludeThese}
             </p>
             {localIssues.length ? (
               <ul className="mt-2 list-disc space-y-1 pl-5 text-xs">
@@ -963,13 +968,13 @@ function HandoverDraft({
           </ul>
         ) : (
           <p className="mt-2 text-sm text-ink-caption">
-            No blocking issues. Review this revision to authorize completion.
+            {copy.noBlockingIssuesReviewThisRevisionToAuthorize}
           </p>
         )}
 
         {reviewed ? (
           <p className="mt-3 text-sm text-success">
-            Revision {handover.reviewed_revision} reviewed
+            {formatMessage(copy.revisionReviewed, { reviewed_revision: String(handover.reviewed_revision ?? "") })}
             {handover.reviewed_at
               ? ` \u00b7 ${formatDateTime(handover.reviewed_at)}`
               : ""}
@@ -984,14 +989,14 @@ function HandoverDraft({
             onClick={() => void saveDraft()}
             disabled={!dirty || update.isPending}
           >
-            {update.isPending ? "Saving..." : "Save draft"}
+            {update.isPending ? copy.saving : copy.saveDraft}
           </Button>
           <Button
             type="button"
             onClick={() => void reviewDraft()}
             disabled={!canReview}
           >
-            {review.isPending ? "Reviewing..." : "Review revision"}
+            {review.isPending ? copy.reviewing : copy.reviewRevision}
           </Button>
           <Button
             type="button"
@@ -1002,70 +1007,70 @@ function HandoverDraft({
             }}
             disabled={cancel.isPending}
           >
-            Cancel draft
+            {copy.cancelDraft}
           </Button>
         </div>
         {!dirty && !reviewed && !canReview && !review.isPending ? (
           <p className="mt-2 text-xs text-ink-caption">
-            Resolve blocking issues before reviewing.
+            {copy.resolveBlockingIssuesBeforeReviewing}
           </p>
         ) : null}
         {dirty ? (
           <p className="mt-2 text-xs text-ink-caption">
-            Save the draft to refresh readiness checks and allow review.
+            {copy.saveTheDraftToRefreshReadinessChecksAnd}
           </p>
         ) : null}
       </section>
 
       <section aria-labelledby="handover-summary-title">
         <h3 id="handover-summary-title" className="text-sm font-semibold text-ink">
-          Review summary
+          {copy.reviewSummary}
         </h3>
         <dl className="mt-2 grid gap-3 rounded-md border border-line-subtle bg-card p-4 text-sm sm:grid-cols-2">
           <div>
-            <dt className="text-xs text-ink-caption">Buyer</dt>
-            <dd className="mt-0.5 text-ink">{buyerLabel(handover.buyer)}</dd>
+            <dt className="text-xs text-ink-caption">{copy.buyer}</dt>
+            <dd className="mt-0.5 text-ink">{buyerLabel(handover.buyer, copy.matchedAccount)}</dd>
             <dd className="text-xs text-ink-caption">
-              {handover.buyer.email_masked ?? "Email unavailable"} \u00b7{" "}
+              {handover.buyer.email_masked ?? copy.emailUnavailable}{" "}{copy.u00b7}{" "}
               <span className="font-mono">{handover.buyer.user_id}</span>
             </dd>
           </div>
           <div>
-            <dt className="text-xs text-ink-caption">Vehicle</dt>
+            <dt className="text-xs text-ink-caption">{copy.vehicle}</dt>
             <dd className="mt-0.5 text-ink">
               {vehicle.year} {vehicle.make} {vehicle.model}
             </dd>
             <dd className="text-xs text-ink-caption">
-              <span className="font-mono">{vehicle.license_plate}</span> \u00b7{" "}
+              <span className="font-mono">{vehicle.license_plate}</span>{" "}{copy.u00b7}{" "}
               <span className="font-mono">{vehicle.vin}</span>
             </dd>
           </div>
           <div>
-            <dt className="text-xs text-ink-caption">Sale date</dt>
+            <dt className="text-xs text-ink-caption">{copy.saleDate}</dt>
             <dd className="mt-0.5 font-mono text-ink">
-              {saleDate ? formatDate(saleDate) : "Not set"}
+              {saleDate ? formatDate(saleDate) : copy.notSet}
             </dd>
           </div>
           <div>
-            <dt className="text-xs text-ink-caption">Handover mileage</dt>
+            <dt className="text-xs text-ink-caption">{copy.handoverMileage}</dt>
             <dd className="mt-0.5 font-mono text-ink">
               {mileage.trim()
-                ? `${Number(mileage).toLocaleString(undefined, { maximumFractionDigits: 0 })} km`
-                : "Not set"}
+                ? formatMessage(copy.km2, { value: String(Number(mileage).toLocaleString(undefined, { maximumFractionDigits: 0 })) })
+                : copy.notSet}
             </dd>
           </div>
           <div className="sm:col-span-2">
-            <dt className="text-xs text-ink-caption">Warranty</dt>
+            <dt className="text-xs text-ink-caption">{copy.warranty}</dt>
             <dd className="mt-0.5 text-ink">
               {warrantyChoice === "template"
-                ? handover.warranty?.name ?? "Reviewed terms selected"
+                ? handover.warranty?.name ?? copy.reviewedTermsSelected
                 : warrantyChoice === "none"
-                  ? "No warranty"
-                  : "Not chosen"}
+                  ? copy.noWarranty
+                  : copy.notChosen}
             </dd>
           </div>
           <div className="sm:col-span-2">
-            <dt className="text-xs text-ink-caption">Maintenance plan</dt>
+            <dt className="text-xs text-ink-caption">{copy.maintenancePlan}</dt>
             <dd className="mt-1">
               <PlanSummary plan={planItemsFromRows(rows)} />
             </dd>
@@ -1075,7 +1080,7 @@ function HandoverDraft({
 
       <section aria-labelledby="handover-finalize-title">
         <h3 id="handover-finalize-title" className="text-sm font-semibold text-ink">
-          Finalize
+          {copy.finalize}
         </h3>
         {canComplete ? (
           <>
@@ -1087,9 +1092,7 @@ function HandoverDraft({
                 onChange={(event) => setAcknowledged(event.target.checked)}
               />
               <span>
-                I checked the recipient and vehicle details with the buyer and
-                understand that a completed handover can only be corrected by
-                platform support.
+                {copy.iCheckedTheRecipientAndVehicleDetailsWith}
               </span>
             </label>
             <div className="mt-3">
@@ -1098,27 +1101,26 @@ function HandoverDraft({
                 onClick={() => void completeHandover()}
                 disabled={!canFinalize}
               >
-                {complete.isPending ? "Completing..." : "Complete handover"}
+                {complete.isPending ? copy.completing : copy.completeHandover}
               </Button>
             </div>
             {!reviewed ? (
               <p className="mt-2 text-xs text-ink-caption">
-                Review the current revision before completing.
+                {copy.reviewTheCurrentRevisionBeforeCompleting}
               </p>
             ) : dirty ? (
               <p className="mt-2 text-xs text-ink-caption">
-                Save your changes and review the new revision before completing.
+                {copy.saveYourChangesAndReviewTheNewRevision}
               </p>
             ) : !acknowledged ? (
               <p className="mt-2 text-xs text-ink-caption">
-                Confirm the final check to enable completion.
+                {copy.confirmTheFinalCheckToEnableCompletion}
               </p>
             ) : null}
           </>
         ) : (
           <p className="mt-2 text-sm text-ink-caption">
-            A manager with handover completion permission or an organization
-            admin must finalize this handover.
+            {copy.aManagerWithHandoverCompletionPermissionOrAn}
           </p>
         )}
       </section>
@@ -1134,24 +1136,23 @@ function HandoverDraft({
         </p>
       ) : null}
 
-      <Modal
+      <FleetModal
         open={cancelOpen}
         onClose={() => {
           if (!cancel.isPending) setCancelOpen(false);
         }}
-        title="Cancel handover draft"
-        confirmLabel="Cancel draft"
+        title={copy.cancelHandoverDraft}
+        confirmLabel={copy.cancelDraft}
         destructive
         loading={cancel.isPending}
         onSubmit={() => void cancelDraft()}
       >
         <div className="flex flex-col gap-3">
           <p>
-            The vehicle stays reserved in the showroom. A new draft can be
-            started later.
+            {copy.theVehicleStaysReservedInTheShowroomA}
           </p>
           <label className="flex flex-col gap-1.5 text-xs font-medium text-ink-caption">
-            Reason
+            {copy.reason}
             <textarea
               className="min-h-24 rounded-md border border-line-strong bg-field p-3 text-sm text-ink focus-visible:outline-2 focus-visible:outline-focus"
               rows={3}
@@ -1169,7 +1170,7 @@ function HandoverDraft({
             </p>
           ) : null}
         </div>
-      </Modal>
+      </FleetModal>
     </div>
   );
 }
@@ -1185,6 +1186,7 @@ function HandoverCompleted({
   receipt: HandoverCompletion | null;
   vehicle: FleetVehicle;
 }) {
+  const copy = useFleetCopy("handoverPanel");
   const result = receipt ?? (detail?.result as HandoverCompletion | null) ?? null;
   const buyer = detail?.buyer;
   const saleDate = result?.sale_date ?? detail?.sale_date ?? null;
@@ -1197,59 +1199,58 @@ function HandoverCompleted({
   return (
     <div className="flex flex-col gap-4">
       <div className="rounded-md bg-success-dim px-3 py-2 text-sm text-success">
-        <p className="font-medium">Handover complete</p>
+        <p className="font-medium">{copy.handoverComplete}</p>
         <p className="mt-0.5 text-xs">
-          Ownership moved to the buyer and the showroom kept its historical
-          records.
+          {copy.ownershipMovedToTheBuyerAndTheShowroom}
           {receipt?.idempotent
-            ? " This was a repeated request; no second transfer was created."
+            ? copy.thisWasARepeatedRequestNoSecondTransfer
             : ""}
         </p>
       </div>
 
       <dl className="grid gap-3 rounded-md border border-line-subtle bg-card p-4 text-sm sm:grid-cols-2">
         <div>
-          <dt className="text-xs text-ink-caption">Vehicle</dt>
+          <dt className="text-xs text-ink-caption">{copy.vehicle}</dt>
           <dd className="mt-0.5 text-ink">
-            {vehicle.year} {vehicle.make} {vehicle.model} \u00b7{" "}
+            {vehicle.year} {vehicle.make} {vehicle.model}{" "}{copy.u00b7}{" "}
             <span className="font-mono">{vehicle.license_plate}</span>
           </dd>
         </div>
         <div>
-          <dt className="text-xs text-ink-caption">Buyer</dt>
+          <dt className="text-xs text-ink-caption">{copy.buyer}</dt>
           <dd className="mt-0.5 text-ink">
-            {buyer ? buyerLabel(buyer) : result?.buyer_user_id ?? "\u2014"}
+            {buyer ? buyerLabel(buyer, copy.matchedAccount) : result?.buyer_user_id ?? "\u2014"}
           </dd>
           {buyer?.email_masked ? (
             <dd className="text-xs text-ink-caption">{buyer.email_masked}</dd>
           ) : null}
         </div>
         <div>
-          <dt className="text-xs text-ink-caption">Sale date</dt>
+          <dt className="text-xs text-ink-caption">{copy.saleDate}</dt>
           <dd className="mt-0.5 font-mono text-ink">
             {saleDate ? formatDate(saleDate) : "\u2014"}
           </dd>
         </div>
         <div>
-          <dt className="text-xs text-ink-caption">Handover mileage</dt>
+          <dt className="text-xs text-ink-caption">{copy.handoverMileage}</dt>
           <dd className="mt-0.5 font-mono text-ink">
             {mileage == null
               ? "\u2014"
-              : `${mileage.toLocaleString(undefined, { maximumFractionDigits: 0 })} km`}
+              : formatMessage(copy.km3, { mileage: String(mileage.toLocaleString(undefined, { maximumFractionDigits: 0 })) })}
           </dd>
         </div>
         <div>
-          <dt className="text-xs text-ink-caption">Buyer plan items</dt>
+          <dt className="text-xs text-ink-caption">{copy.buyerPlanItems}</dt>
           <dd className="mt-0.5 font-mono text-ink">{planCount}</dd>
         </div>
         <div>
-          <dt className="text-xs text-ink-caption">Warranty</dt>
+          <dt className="text-xs text-ink-caption">{copy.warranty}</dt>
           <dd className="mt-0.5 text-ink">
-            {warranty ? "Warranty instance created" : "No warranty"}
+            {warranty ? copy.warrantyInstanceCreated : copy.noWarranty}
           </dd>
         </div>
         <div className="sm:col-span-2">
-          <dt className="text-xs text-ink-caption">Completed</dt>
+          <dt className="text-xs text-ink-caption">{copy.completed}</dt>
           <dd className="mt-0.5 font-mono text-ink">
             {completedAt ? formatDateTime(completedAt) : "\u2014"}
           </dd>
@@ -1258,8 +1259,8 @@ function HandoverCompleted({
 
       {receipt?.delivery ? (
         <p className="text-xs text-ink-caption">
-          Buyer delivery events: {receipt.delivery.delivered} delivered
-          {receipt.delivery.queued ? `, ${receipt.delivery.queued} queued` : ""}.
+          {formatMessage(copy.buyerDeliveryEventsDelivered, { delivered: String(receipt.delivery.delivered ?? "") })}
+          {receipt.delivery.queued ? formatMessage(copy.queued, { queued: String(receipt.delivery.queued) }) : ""}.
         </p>
       ) : null}
 
@@ -1268,13 +1269,13 @@ function HandoverCompleted({
           href="/transferred"
           className="inline-flex h-11 items-center rounded-md border border-line-strong bg-card px-5 font-display text-sm font-semibold text-ink transition-colors hover:bg-skeleton"
         >
-          View transfer audit
+          {copy.viewTransferAudit}
         </Link>
         <Link
           href="/vehicles"
           className="inline-flex h-11 items-center rounded-md border border-line-strong bg-card px-5 font-display text-sm font-semibold text-ink transition-colors hover:bg-skeleton"
         >
-          Back to inventory
+          {copy.backToInventory}
         </Link>
       </div>
     </div>
@@ -1294,6 +1295,7 @@ export function HandoverPanel({
   planItems: VehiclePlanItem[];
   canManage: boolean;
 }) {
+  const copy = useFleetCopy("handoverPanel");
   const { user } = useSession();
   const role = useOrgRole();
   const queryClient = useQueryClient();
@@ -1355,9 +1357,9 @@ export function HandoverPanel({
       <div className="flex flex-col gap-4">
         {activeDetail?.status === "cancelled" ? (
           <div className="rounded-md bg-panel px-3 py-2 text-sm text-ink-caption">
-            <p className="font-medium text-ink">Previous handover cancelled</p>
+            <p className="font-medium text-ink">{copy.previousHandoverCancelled}</p>
             <p className="mt-0.5 text-xs">
-              {activeDetail.cancellation_reason ?? "No reason recorded."}
+              {activeDetail.cancellation_reason ?? copy.noReasonRecorded}
               {activeDetail.cancelled_at
                 ? ` \u00b7 ${formatDateTime(activeDetail.cancelled_at)}`
                 : ""}
@@ -1380,12 +1382,10 @@ export function HandoverPanel({
             id="handover-title"
             className="font-display text-base font-semibold text-ink"
           >
-            Buyer handover
+            {copy.buyerHandover}
           </h2>
           <p className="mt-1 max-w-2xl text-sm text-ink-caption">
-            Prepare the buyer, reviewed maintenance plan, and warranty for this
-            reserved showroom vehicle. Completing the handover moves ownership
-            to the buyer\u2019s personal account.
+            {copy.prepareTheBuyerReviewedMaintenancePlanAndWarranty}
           </p>
         </div>
         <HandoverHeader status={status} revision={activeDetail?.revision} />
@@ -1395,13 +1395,12 @@ export function HandoverPanel({
           role="alert"
           className="mt-4 rounded-md bg-warning-dim px-3 py-2 text-sm text-warning"
         >
-          This vehicle is no longer Reserved, so the draft cannot be reviewed or
-          completed. Return it to Reserved and review again, or cancel the draft.
+          {copy.thisVehicleIsNoLongerReservedSoThe}
         </p>
       ) : null}
       {detail.isError ? (
         <p role="alert" className="mt-4 text-sm text-danger">
-          Could not load the handover.{" "}
+          {copy.couldNotLoadTheHandover}{" "}
           <button
             type="button"
             className="underline"
@@ -1416,7 +1415,7 @@ export function HandoverPanel({
               }
             }}
           >
-            Retry
+            {copy.retry}
           </button>
         </p>
       ) : (

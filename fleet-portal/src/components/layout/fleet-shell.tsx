@@ -1,5 +1,6 @@
 "use client";
 
+import { useFleetCopy } from "@/i18n/context";
 import { useEffect, useRef, useState } from "react";
 import { FleetNavIcon } from "./fleet-nav-icon";
 import { FleetTopBar } from "./fleet-top-bar";
@@ -8,6 +9,7 @@ import { Sidebar } from "./sidebar";
 const STORAGE_KEY = "dco.fleet.sidebar.collapsed";
 
 export function FleetShell({ children }: { children: React.ReactNode }) {
+  const copy = useFleetCopy("fleetShell");
   const [collapsed, setCollapsed] = useState(false);
   const mobileNavigation = useRef<HTMLDialogElement>(null);
 
@@ -51,11 +53,11 @@ export function FleetShell({ children }: { children: React.ReactNode }) {
           {children}
         </main>
       </div>
-      <dialog id="fleet-mobile-navigation" aria-label="Fleet menu" ref={mobileNavigation}
+      <dialog id="fleet-mobile-navigation" aria-label={copy.fleetMenu} ref={mobileNavigation}
         className="fixed inset-y-0 start-0 m-0 h-dvh max-h-none w-[min(18rem,90vw)] max-w-none border-0 bg-panel p-0 text-ink backdrop:bg-overlay"
         onClick={(event) => { if (event.target === event.currentTarget) closeNavigation(); }}>
         <div className="relative flex h-full flex-col border-e border-line-subtle">
-          <button type="button" onClick={closeNavigation} aria-label="Close navigation" autoFocus
+          <button type="button" onClick={closeNavigation} aria-label={copy.closeNavigation} autoFocus
             className="absolute end-2 top-2.5 flex size-9 items-center justify-center rounded-md text-ink-muted hover:bg-card focus-visible:outline-2 focus-visible:outline-focus">
             <FleetNavIcon name="close" />
           </button>

@@ -35,13 +35,16 @@ const options: { value: ThemeMode; label: string; icon: React.ReactNode }[] = [
   { value: "system", label: "System", icon: <SystemIcon /> },
 ];
 
-export function ThemeToggle({ className = "" }: { className?: string }) {
+export function ThemeToggle({ className = "", labels }: {
+  className?: string;
+  labels?: { group: string; options: Record<ThemeMode, { label: string; title: string }> };
+}) {
   const { mode, setMode } = useTheme();
 
   return (
     <div
       role="group"
-      aria-label="Theme"
+      aria-label={labels?.group ?? "Theme"}
       className={`inline-flex items-center gap-0.5 rounded-md border border-line-subtle bg-card p-0.5 ${className}`}
     >
       {options.map((option) => {
@@ -51,14 +54,14 @@ export function ThemeToggle({ className = "" }: { className?: string }) {
             key={option.value}
             type="button"
             aria-pressed={active}
-            title={`${option.label} theme`}
+            title={labels?.options[option.value].title ?? `${option.label} theme`}
             onClick={() => setMode(option.value)}
             className={`rounded-sm p-1.5 transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus ${
               active ? "bg-skeleton text-ink" : "text-ink-faint hover:text-ink"
             }`}
           >
             {option.icon}
-            <span className="sr-only">{option.label}</span>
+            <span className="sr-only">{labels?.options[option.value].label ?? option.label}</span>
           </button>
         );
       })}

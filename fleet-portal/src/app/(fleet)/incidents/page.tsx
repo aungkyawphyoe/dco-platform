@@ -1,5 +1,7 @@
 "use client";
 
+import { useFleetCopy } from "@/i18n/context";
+import { formatMessage, lookupLabel } from "@/i18n/format";
 import { Suspense, useState, type FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
@@ -23,24 +25,25 @@ import { useOrgId, useOrgRole } from "@/lib/auth/session-context";
 import { workOrderHref } from "@/lib/fleet-record-links";
 
 const categories = ["accident", "breakdown", "damage", "other"];
-const readable = (value: string) => value.replaceAll("_", " ");
-const message = (error: unknown) => error instanceof Error ? error.message : "Request failed.";
+const message = (error: unknown, fallback: string) => error instanceof Error ? error.message : fallback;
 type Incident = components["schemas"]["FleetIncident"];
 type Detail = paths["/organizations/{id}/incidents/{incidentId}"]["get"]["responses"][200]["content"]["application/json"];
 type Repair = Detail["repairs"][number];
-const options = (values: string[]) => values.map(value => ({ value, label: readable(value) }));
 const localInput = (date: Date) => new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
 
 export default function IncidentsPage() {
+  const copy = useFleetCopy("incidents");
   const org = useOrgId();
   const role = useOrgRole();
   if (!org || !role || !["org_admin", "org_manager", "org_mechanic"].includes(role)) {
-    return <FleetGuideHeader guide="incidents" title="Incidents" description="Fleet staff access is required." />;
+    return <FleetGuideHeader guide="incidents" title={copy.incidents} description={copy.fleetStaffAccessIsRequired} />;
   }
   return <Suspense fallback={<SkeletonTable rows={3} cols={5} />}><Incidents key={org} org={org} manage={role !== "org_mechanic"} /></Suspense>;
 }
 
 function Incidents({ org, manage }: { org: string; manage: boolean }) {
+  const copy = useFleetCopy("incidents");
+  const readable = (value: string) => lookupLabel(copy.eventLabels, value) ?? value.replaceAll("_", " ");
   const base = `/organizations/${org}/incidents`;
   const [page, setPage] = useState(1);
   const router = useRouter();
@@ -66,36 +69,36 @@ function Incidents({ org, manage }: { org: string; manage: boolean }) {
   const vehicleName = (id: string) => vehicles.data?.items.find(v => v.id === id)?.name ?? id;
   const person = (id: string | null) => {
     const member = members.data?.items.find(m => m.user_id === id);
-    return member?.display_name || member?.email || id || "Unconfirmed";
+    return member?.display_name || member?.email || id || copy.unconfirmed;
   };
   const incident = detail.data;
 
   return <div className="flex flex-col gap-6">
-    <FleetGuideHeader guide="incidents" title="Incidents" description="Review vehicle incidents and the work orders they generate."
-      actions={manage ? <Button onClick={() => setEditing("new")}>Report incident</Button> : undefined} />
+    <FleetGuideHeader guide="incidents" title={copy.incidents} description={copy.reviewVehicleIncidentsAndTheWorkOrdersThey}
+      actions={manage ? <Button onClick={() => setEditing("new")}>{copy.reportIncident}</Button> : undefined} />
     <Card>
-      <SectionHeading title="Incident reports" count={page === 1 && list.data && !list.data.hasMore ? list.data.items.length : undefined} />
+      <SectionHeading title={copy.incidentReports} count={page === 1 && list.data && !list.data.hasMore ? list.data.items.length : undefined} />
       {list.isPending ? (
-        <div className="p-5" role="status" aria-label="Loading incidents"><SkeletonTable rows={3} cols={5} /></div>
+        <div className="p-5" role="status" aria-label={copy.loadingIncidents}><SkeletonTable rows={3} cols={5} /></div>
       ) : list.isError ? (
         <div className="flex items-center gap-3 p-5" role="alert">
-          <p className="text-sm text-danger">{message(list.error)}</p>
-          <Button size="sm" variant="secondary" onClick={() => void list.refetch()}>Retry</Button>
+          <p className="text-sm text-danger">{message(list.error, copy.requestFailed)}</p>
+          <Button size="sm" variant="secondary" onClick={() => void list.refetch()}>{copy.retry}</Button>
         </div>
       ) : list.data.items.length === 0 ? (
         <EmptyState
-          title={page === 1 ? "No incidents reported" : "No incidents on this page"}
-          description={page > 1 ? "Go to the previous page to see earlier results." : manage
-            ? "Report a vehicle accident, breakdown, or damage."
-            : "Reported incidents and their linked work orders will appear here."}
+          title={page === 1 ? copy.noIncidentsReported : copy.noIncidentsOnThisPage}
+          description={page > 1 ? copy.goToThePreviousPageToSeeEarlier : manage
+            ? copy.reportAVehicleAccidentBreakdownOrDamage
+            : copy.reportedIncidentsAndTheirLinkedWorkOrdersWill}
         />
-      ) : <Table aria-label="Incidents">
+      ) : <Table aria-label={copy.incidents}>
         <TableHead><TableRow>
-          <TableHeadCell>Vehicle</TableHeadCell>
-          <TableHeadCell>Incident</TableHeadCell>
-          <TableHeadCell>Event time</TableHeadCell>
-          <TableHeadCell>Status</TableHeadCell>
-          <TableHeadCell className="text-right">Action</TableHeadCell>
+          <TableHeadCell>{copy.vehicle}</TableHeadCell>
+          <TableHeadCell>{copy.incident}</TableHeadCell>
+          <TableHeadCell>{copy.eventTime}</TableHeadCell>
+          <TableHeadCell>{copy.status}</TableHeadCell>
+          <TableHeadCell className="text-right">{copy.action}</TableHeadCell>
         </TableRow></TableHead>
         <TableBody>{list.data.items.map(item => <TableRow key={item.id}>
           <TableCell className="font-medium">{vehicleName(item.vehicleId)}</TableCell>
@@ -104,36 +107,36 @@ function Incidents({ org, manage }: { org: string; manage: boolean }) {
             <p className="line-clamp-2 max-w-md break-words text-xs text-ink-caption">{item.description}</p>
           </TableCell>
           <TableCell className="whitespace-nowrap"><time dateTime={item.eventAt}>{new Date(item.eventAt).toLocaleString()}</time></TableCell>
-          <TableCell><Badge tone={item.closedAt ? "neutral" : "warning"}>{item.closedAt ? "Closed" : "Open"}</Badge></TableCell>
+          <TableCell><Badge tone={item.closedAt ? "neutral" : "warning"}>{item.closedAt ? copy.closed : copy.open}</Badge></TableCell>
           <TableCell className="text-right"><Button size="sm" variant="secondary" onClick={() => setSelected(item.id)}
-            aria-label={`View ${readable(item.category)} for ${vehicleName(item.vehicleId)} on ${new Date(item.eventAt).toLocaleString()}`}>View</Button></TableCell>
+            aria-label={formatMessage(copy.viewForOn, { readable: String(readable(item.category)), vehicleName: String(vehicleName(item.vehicleId)), value3: String(new Date(item.eventAt).toLocaleString()) })}>{copy.view}</Button></TableCell>
         </TableRow>)}</TableBody>
       </Table>}
     </Card>
     {(page > 1 || list.data?.hasMore) && <div className="flex gap-2">
-      <Button variant="secondary" disabled={page === 1} onClick={() => setPage(page - 1)}>Previous</Button>
-      <Button variant="secondary" disabled={!list.data?.hasMore} onClick={() => setPage(page + 1)}>Next</Button>
+      <Button variant="secondary" disabled={page === 1} onClick={() => setPage(page - 1)}>{copy.previous}</Button>
+      <Button variant="secondary" disabled={!list.data?.hasMore} onClick={() => setPage(page + 1)}>{copy.next}</Button>
     </div>}
     {editing && <IncidentForm key={editing === "new" ? "new" : selected} base={base} org={org}
       incident={editing === "edit" ? incident : undefined}
       onCancel={() => setEditing(null)} onSave={async id => {
         setSelected(id); setPage(1); setEditing(null); await refresh();
       }} />}
-    {selected && !editing && <ServiceDialog title={incident ? vehicleName(incident.vehicleId) : "Incident details"} onClose={() => setSelected("")}>
-      {detail.isPending && <p role="status">Loading incident…</p>}
-      {detail.isError && <p role="alert">{message(detail.error)} <Button onClick={() => void detail.refetch()}>Retry</Button></p>}
+    {selected && !editing && <ServiceDialog title={incident ? vehicleName(incident.vehicleId) : copy.incidentDetails} onClose={() => setSelected("")}>
+      {detail.isPending && <p role="status">{copy.loadingIncident}</p>}
+      {detail.isError && <p role="alert">{message(detail.error, copy.requestFailed)} <Button onClick={() => void detail.refetch()}>{copy.retry}</Button></p>}
       {incident && <div className="flex flex-col gap-4">
         <p className="flex flex-wrap items-center gap-2">
           <span className="capitalize">{readable(incident.category)}</span>
           <time dateTime={incident.eventAt}>{new Date(incident.eventAt).toLocaleString()}</time>
-          <Badge tone={incident.closedAt ? "neutral" : "warning"}>{incident.closedAt ? "Closed" : "Open"}</Badge>
+          <Badge tone={incident.closedAt ? "neutral" : "warning"}>{incident.closedAt ? copy.closed : copy.open}</Badge>
         </p>
         <p className="whitespace-pre-wrap">{incident.description}</p>
-        {manage && <p>Driver at event: {person(incident.driverAtEventId)}</p>}
-        {incident.closedAt && <p>Reviewed {new Date(incident.closedAt).toLocaleString()}{manage && incident.closedBy ? ` by ${person(incident.closedBy)}` : ""}{incident.reviewNote ? ` · ${incident.reviewNote}` : ""}</p>}
+        {manage && <p>{formatMessage(copy.driverAtEvent, { person: String(person(incident.driverAtEventId) ?? "") })}</p>}
+        {incident.closedAt && <p>{formatMessage(copy.reviewed, { value: String(new Date(incident.closedAt).toLocaleString() ?? "") })}{manage && incident.closedBy ? formatMessage(copy.by, { person: String(person(incident.closedBy)) }) : ""}{incident.reviewNote ? ` · ${incident.reviewNote}` : ""}</p>}
         <div className="flex flex-wrap gap-2">{incident.photoIds.map((id, index) => <IncidentPhoto key={id} path={`${base}/${incident.id}/photos/${id}`} number={index + 1} />)}</div>
-        <h3 className="font-semibold">Linked work orders</h3>
-        {incident.repairs.length === 0 ? <p>No linked work orders.</p> : <ul className="list-disc pl-5">
+        <h3 className="font-semibold">{copy.linkedWorkOrders}</h3>
+        {incident.repairs.length === 0 ? <p>{copy.noLinkedWorkOrders}</p> : <ul className="list-disc pl-5">
           {incident.repairs.map(repair => <li key={repair.id}><Link className="underline" href={workOrderHref(incident.vehicleId, repair.id)}>{repair.description}</Link> · {readable(repair.status)}</li>)}
         </ul>}
         {manage && <IncidentActions key={incident.id} org={org} path={`${base}/${incident.id}`} incident={incident}
@@ -144,6 +147,7 @@ function Incidents({ org, manage }: { org: string; manage: boolean }) {
 }
 
 function IncidentPhoto({ path, number }: { path: string; number: number }) {
+  const copy = useFleetCopy("incidents");
   const download = useMutation({ mutationFn: async () => {
     const blob = await apiDownload(path);
     const url = URL.createObjectURL(blob);
@@ -153,13 +157,17 @@ function IncidentPhoto({ path, number }: { path: string; number: number }) {
     anchor.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   } });
-  return <div><Button variant="secondary" disabled={download.isPending} onClick={() => download.mutate()}>Download photo {number}</Button>
-    {download.isError && <p role="alert">{message(download.error)}</p>}</div>;
+  return <div><Button variant="secondary" disabled={download.isPending} onClick={() => download.mutate()}>{formatMessage(copy.downloadPhoto, { number: String(number ?? "") })}</Button>
+    {download.isError && <p role="alert">{message(download.error, copy.requestFailed)}</p>}</div>;
 }
 
 function IncidentForm({ base, org, incident, onSave, onCancel }: {
   base: string; org: string; incident?: Incident; onSave: (id: string) => Promise<void>; onCancel: () => void;
 }) {
+  const copy = useFleetCopy("incidents");
+  const readable = (value: string) => lookupLabel(copy.eventLabels, value) ?? value.replaceAll("_", " ");
+  const options = (values: string[]) => values.map(value => ({ value, label: readable(value) }));
+  const common = useFleetCopy("common");
   const vehicles = useVehicles(org);
   const members = useMembers(org);
   const [vehicle, setVehicle] = useState(incident?.vehicleId ?? "");
@@ -199,30 +207,33 @@ function IncidentForm({ base, org, incident, onSave, onCancel }: {
     .map(value => {
       const suggestion = suggested.find(item => item.id === value);
       const member = knownDrivers.find(item => item.user_id === value);
-      return { value, label: `${suggestion?.name || member?.display_name || member?.email || value}${suggestion ? " (assigned at event)" : ""}` };
+      return { value, label: `${suggestion?.name || member?.display_name || member?.email || value}${suggestion ? copy.assignedAtEvent : ""}` };
     });
-  return <ServiceDialog title={incident ? "Edit incident" : "Report incident"} onClose={onCancel} busy={save.isPending}><form onSubmit={submit} className="flex flex-col gap-3">
-    {!incident && <Select label="Vehicle" value={vehicle} onChange={value => { setVehicle(value); setDriver(""); setPhotos([]); }}
-      placeholder="Choose a vehicle" options={vehicles.data?.items.map(v => ({ value: v.id, label: `${v.name} · ${v.license_plate}` })) ?? []} />}
-    {!incident && vehicles.isError && <p role="alert">{message(vehicles.error)}</p>}
-    <Select label="Category" value={category} onChange={setCategory} options={options(categories)} />
-    <Input label="Event time (local)" type="datetime-local" required value={time} onChange={e => setTime(e.target.value)} />
-    <label className="flex flex-col gap-1">Description<textarea className="rounded border border-line-strong bg-field p-2" required maxLength={2000} value={description} onChange={e => setDescription(e.target.value)} /></label>
-    <Select label="Driver at event" value={driver} onChange={setDriver} placeholder="Unconfirmed" options={driverOptions} />
-    {suggestions.isError && <p role="alert">{message(suggestions.error)}</p>}
-    {!incident && <Input key={vehicle} type="file" label="Photos (up to five)" accept="image/jpeg,image/png,image/heic" multiple
+  return <ServiceDialog title={incident ? copy.editIncident : copy.reportIncident} onClose={onCancel} busy={save.isPending}><form onSubmit={submit} className="flex flex-col gap-3">
+    {!incident && <Select label={copy.vehicle} value={vehicle} onChange={value => { setVehicle(value); setDriver(""); setPhotos([]); }}
+      placeholder={copy.chooseAVehicle} options={vehicles.data?.items.map(v => ({ value: v.id, label: `${v.name} · ${v.license_plate}` })) ?? []} />}
+    {!incident && vehicles.isError && <p role="alert">{message(vehicles.error, copy.requestFailed)}</p>}
+    <Select label={copy.category} value={category} onChange={setCategory} options={options(categories)} />
+    <Input label={copy.eventTimeLocal} type="datetime-local" required value={time} onChange={e => setTime(e.target.value)} />
+    <label className="flex flex-col gap-1">{copy.description}<textarea className="rounded border border-line-strong bg-field p-2" required maxLength={2000} value={description} onChange={e => setDescription(e.target.value)} /></label>
+    <Select label={copy.driverAtEvent2} value={driver} onChange={setDriver} placeholder={copy.unconfirmed} options={driverOptions} />
+    {suggestions.isError && <p role="alert">{message(suggestions.error, copy.requestFailed)}</p>}
+    {!incident && <Input key={vehicle} type="file" label={copy.photosUpToFive} accept="image/jpeg,image/png,image/heic" multiple
       onChange={e => setPhotos(Array.from(e.target.files ?? []).map(file => ({ file, id: crypto.randomUUID() })))} />}
-    {photos.length > 5 && <p role="alert">Choose at most five photos.</p>}
-    {save.isError && <p role="alert">{message(save.error)}</p>}
+    {photos.length > 5 && <p role="alert">{copy.chooseAtMostFivePhotos}</p>}
+    {save.isError && <p role="alert">{message(save.error, copy.requestFailed)}</p>}
     <div className="flex gap-2"><Button type="submit" disabled={save.isPending || !vehicle || !validTime || !description.trim() || photos.length > 5}>
-      {save.isPending ? "Saving…" : "Save incident"}
-    </Button><Button type="button" variant="secondary" disabled={save.isPending} onClick={onCancel}>Cancel</Button></div>
+      {save.isPending ? copy.saving : copy.saveIncident}
+    </Button><Button type="button" variant="secondary" disabled={save.isPending} onClick={onCancel}>{common.cancel}</Button></div>
   </form></ServiceDialog>;
 }
 
 function IncidentActions({ org, path, incident, refresh, edit }: {
   org: string; path: string; incident: Detail; refresh: () => Promise<void>; edit: () => void;
 }) {
+  const copy = useFleetCopy("incidents");
+  const readable = (value: string) => lookupLabel(copy.eventLabels, value) ?? value.replaceAll("_", " ");
+  const options = (values: string[]) => values.map(value => ({ value, label: readable(value) }));
   const [note, setNote] = useState("");
   const [repairId, setRepairId] = useState("");
   const [createRepair, setCreateRepair] = useState(false);
@@ -249,26 +260,26 @@ function IncidentActions({ org, path, incident, refresh, edit }: {
     },
   });
   return <div className="flex flex-col gap-3">
-    {action.isError && <p role="alert">{message(action.error)}</p>}
-    {incident.closedAt ? <Button disabled={action.isPending} onClick={() => action.mutate("reopen")}>Reopen incident</Button> : <>
-      <Button variant="secondary" onClick={edit}>Edit incident</Button>
+    {action.isError && <p role="alert">{message(action.error, copy.requestFailed)}</p>}
+    {incident.closedAt ? <Button disabled={action.isPending} onClick={() => action.mutate("reopen")}>{copy.reopenIncident}</Button> : <>
+      <Button variant="secondary" onClick={edit}>{copy.editIncident}</Button>
       <div className="flex flex-wrap items-end gap-2">
-        <Select label="Existing work order" placeholder="Choose a work order" value={repairId} onChange={setRepairId}
+        <Select label={copy.existingWorkOrder} placeholder={copy.chooseAWorkOrder} value={repairId} onChange={setRepairId}
           options={orders.data?.items.filter(order => order.vehicle_id === incident.vehicleId && !incident.repairs.some(linked => linked.id === order.id))
             .map(order => ({ value: order.id, label: order.description })) ?? []} />
-        <Button variant="secondary" disabled={action.isPending || !repairId} onClick={() => action.mutate("link")}>Link work order</Button>
-        <Button variant="secondary" onClick={() => setCreateRepair(value => !value)}>{createRepair ? "Cancel new work order" : "Create work order"}</Button>
+        <Button variant="secondary" disabled={action.isPending || !repairId} onClick={() => action.mutate("link")}>{copy.linkWorkOrder}</Button>
+        <Button variant="secondary" onClick={() => setCreateRepair(value => !value)}>{createRepair ? copy.cancelNewWorkOrder : copy.createWorkOrder}</Button>
       </div>
-      {orders.isError && <p role="alert">{message(orders.error)}</p>}
+      {orders.isError && <p role="alert">{message(orders.error, copy.requestFailed)}</p>}
       {createRepair && <form className="flex flex-col gap-2" onSubmit={e => { e.preventDefault(); action.mutate("create"); }}>
-        <Input label="Repair description" value={description} onChange={e => setDescription(e.target.value)} required minLength={10} maxLength={2000} />
-        <Input label="Odometer (km)" type="number" required min={0} step={1} value={odometer} onChange={e => setOdometer(e.target.value)} />
-        <Select label="Issue type" options={options(["breakdown", "accident", "wear_tear", "scheduled_service", "other"])} value={issue} onChange={setIssue} />
-        <Select label="Urgency" options={options(["low", "medium", "high", "critical"])} value={urgency} onChange={setUrgency} />
-        <Button type="submit" disabled={action.isPending}>Save work order</Button>
+        <Input label={copy.repairDescription} value={description} onChange={e => setDescription(e.target.value)} required minLength={10} maxLength={2000} />
+        <Input label={copy.odometerKm} type="number" required min={0} step={1} value={odometer} onChange={e => setOdometer(e.target.value)} />
+        <Select label={copy.issueType} options={options(["breakdown", "accident", "wear_tear", "scheduled_service", "other"])} value={issue} onChange={setIssue} />
+        <Select label={copy.urgency} options={options(["low", "medium", "high", "critical"])} value={urgency} onChange={setUrgency} />
+        <Button type="submit" disabled={action.isPending}>{copy.saveWorkOrder}</Button>
       </form>}
-      <Input label="Review note (optional)" value={note} onChange={e => setNote(e.target.value)} maxLength={2000} />
-      <Button disabled={action.isPending} onClick={() => action.mutate("close")}>Close incident</Button>
+      <Input label={copy.reviewNoteOptional} value={note} onChange={e => setNote(e.target.value)} maxLength={2000} />
+      <Button disabled={action.isPending} onClick={() => action.mutate("close")}>{copy.closeIncident}</Button>
     </>}
   </div>;
 }

@@ -1,4 +1,5 @@
 "use client";
+import { useFleetCopy } from "@/i18n/context";
 import { CurrencySettings } from "@/components/currency/currency-settings";
 
 import { useRouter, useSelectedLayoutSegment } from "next/navigation";
@@ -8,6 +9,7 @@ import { useSession, useOrgRole } from "@/lib/auth/session-context";
 import { Card } from "@dco/ui/components/card";
 
 export default function FleetLayout({ children }: { children: React.ReactNode }) {
+  const copy = useFleetCopy("fleetLayout");
   const { ready, user, org, passwordChangeRequired } = useSession();
   const role = useOrgRole();
   const router = useRouter();
@@ -25,7 +27,7 @@ export default function FleetLayout({ children }: { children: React.ReactNode })
   if (!ready || !user) {
     return (
       <div className="flex min-h-screen items-center justify-center">
-        <p className="text-sm text-ink-caption">Restoring session…</p>
+        <p className="text-sm text-ink-caption">{copy.restoringSession}</p>
       </div>
     );
   }
@@ -33,7 +35,7 @@ export default function FleetLayout({ children }: { children: React.ReactNode })
   if (passwordChangeRequired) {
     return (
       <div className="flex min-h-screen items-center justify-center">
-        <p className="text-sm text-ink-caption">Redirecting to password change…</p>
+        <p className="text-sm text-ink-caption">{copy.redirectingToPasswordChange}</p>
       </div>
     );
   }
@@ -43,11 +45,10 @@ export default function FleetLayout({ children }: { children: React.ReactNode })
       <div className="flex min-h-screen items-center justify-center p-6">
         <div className="max-w-md rounded-lg border border-line-subtle bg-card p-6 text-center">
           <p className="font-display text-lg font-semibold text-ink">
-            Fleet access required
+            {copy.fleetAccessRequired}
           </p>
           <p className="mt-2 text-sm text-ink-caption">
-            Your account is not a member of an active Enterprise organization.
-            Contact your organization administrator or AutoX support.
+            {copy.yourAccountIsNotAMemberOfAn}
           </p>
         </div>
       </div>
@@ -59,10 +60,10 @@ export default function FleetLayout({ children }: { children: React.ReactNode })
       <div className="flex min-h-screen items-center justify-center p-6">
         <Card className="max-w-md p-6 text-center">
           <p className="font-display text-lg font-semibold text-ink">
-            Drivers do not use the Fleet Portal
+            {copy.driversDoNotUseTheFleetPortal}
           </p>
           <p className="mt-2 text-sm text-ink-caption">
-            Please use the AutoX mobile app for your driver workflow.
+            {copy.pleaseUseTheAutoxMobileAppForYour}
           </p>
         </Card>
       </div>

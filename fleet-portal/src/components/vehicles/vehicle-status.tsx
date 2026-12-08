@@ -1,5 +1,9 @@
 "use client";
 
+import { lookupLabel } from "@/i18n/format";
+
+import { useFleetMessageState } from "@/i18n/message-state";
+import { useFleetCopy } from "@/i18n/context";
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@dco/ui/components/button";
@@ -7,28 +11,16 @@ import { Select } from "@dco/ui/components/select";
 import { useUpdateVehicleStatus } from "@/lib/api/hooks";
 import { lifecycleTransitions, type FleetVehicle } from "@/lib/api/types";
 
-const descriptions: Record<string, string> = {
-  inventory: "In showroom stock and not yet marked as listed for sale.",
-  listed: "Offered for sale. Marking a vehicle as listed does not publish an advertisement.",
-  reserved: "Held for a prospective buyer. Ownership stays with the showroom until handover is complete.",
-  sold: "Handover is complete and ownership has moved to the buyer. The showroom retains its historical records. Contact platform support to correct a mistaken handover.",
-  available: "Available for the next assignment or rental. Check the vehicle’s condition and maintenance before use.",
-  leased: "Leased out and not available for another lease.",
-  maintenance: "Undergoing maintenance. Review outstanding repairs before returning the vehicle to service.",
-  rented: "Rented to a customer and not yet marked as returned.",
-  return: "Returned and awaiting the inspection stage.",
-  inspection: "In the inspection stage before being marked available again.",
-  in_service: "Active in normal operations.",
-  retired: "Removed from active operations. This is a final status with no further lifecycle transitions.",
-};
-const label = (status: string) => status.replaceAll("_", " ").replace(/^./, (s) => s.toUpperCase());
 
 export function VehicleStatus({ vehicle, orgId, canManage }: {
   vehicle: FleetVehicle; orgId: string | null; canManage: boolean;
 }) {
+  const copy = useFleetCopy("vehicleStatus");
+  const { statuses } = useFleetCopy("vehicleOptions");
+  const label = (status: string) => lookupLabel(statuses, status) ?? status.replaceAll("_", " ").replace(/^./, (s) => s.toUpperCase());
   const [selected, setSelected] = useState("");
   const [reviewedStatus, setReviewedStatus] = useState(vehicle.status);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useFleetMessageState("vehicleStatus", null);
   const [saved, setSaved] = useState(false);
   const mutation = useUpdateVehicleStatus(orgId);
   const queries = useQueryClient();
@@ -45,43 +37,43 @@ export function VehicleStatus({ vehicle, orgId, canManage }: {
       setSaved(true);
     } catch (cause) {
       setSelected("");
-      setError(cause instanceof Error ? cause.message : "Could not save status. Refresh and choose a status again.");
+      setError(cause instanceof Error ? cause.message : { key: "couldNotSaveStatusRefreshAndChooseA" });
       await queries.invalidateQueries({ queryKey: ["fleet", "vehicles", orgId] });
     }
   }
 
   return (
     <section aria-labelledby="vehicle-status-title" className="rounded-lg border border-line-subtle bg-panel p-5">
-      <h2 id="vehicle-status-title" className="font-display text-base font-semibold text-ink">Vehicle status</h2>
+      <h2 id="vehicle-status-title" className="font-display text-base font-semibold text-ink">{copy.vehicleStatus}</h2>
       <p className="mt-3 text-sm font-medium text-ink">{label(vehicle.status)}</p>
-      <p className="mt-1 max-w-2xl text-sm text-ink-caption">{descriptions[vehicle.status] ?? "Review this vehicle’s lifecycle before making changes."}</p>
+      <p className="mt-1 max-w-2xl text-sm text-ink-caption">{lookupLabel(copy.descriptions, vehicle.status) ?? copy.reviewThisVehicleSLifecycleBeforeMakingChanges}</p>
       {canManage && next.length > 0 && (
         <div className="mt-4 max-w-xl">
           <div className="flex flex-wrap items-end gap-3">
-            <Select label="Change status" placeholder="Choose next status" value={selected}
+            <Select label={copy.changeStatus} placeholder={copy.chooseNextStatus} value={selected}
               options={next.map((status) => ({ value: status, label: label(status) }))}
               onChange={(value) => { setSelected(value); setReviewedStatus(vehicle.status); setError(null); setSaved(false); }}
               disabled={mutation.isPending} className="w-full" />
             <Button onClick={() => void save()} disabled={!selected || mutation.isPending || reviewedStatus !== vehicle.status}>
-              {mutation.isPending ? "Saving…" : "Save status"}
+              {mutation.isPending ? copy.saving : copy.saveStatus}
             </Button>
           </div>
-          {selected && <p className="mt-2 text-sm text-ink-caption">{descriptions[selected]}</p>}
+          {selected && <p className="mt-2 text-sm text-ink-caption">{lookupLabel(copy.descriptions, selected)}</p>}
         </div>
       )}
       {vehicle.lifecycle_template === "showroom" && vehicle.status === "reserved" && (
-        <p className="mt-3 text-sm text-ink-caption">Sold is set only when the buyer handover below is completed. Preparing or cancelling a draft does not change ownership.</p>
+        <p className="mt-3 text-sm text-ink-caption">{copy.soldIsSetOnlyWhenTheBuyerHandover}</p>
       )}
-      {selected && reviewedStatus !== vehicle.status && <p role="alert" className="mt-3 text-sm text-ink-caption">Vehicle status changed. Choose the next status again before saving.</p>}
+      {selected && reviewedStatus !== vehicle.status && <p role="alert" className="mt-3 text-sm text-ink-caption">{copy.vehicleStatusChangedChooseTheNextStatusAgain}</p>}
       {error && <p role="alert" className="mt-3 text-sm text-danger">{error}</p>}
-      {saved && <p role="status" className="mt-3 text-sm text-ink-caption">Status saved.</p>}
+      {saved && <p role="status" className="mt-3 text-sm text-ink-caption">{copy.statusSaved}</p>}
       <details className="mt-4 border-t border-line-subtle pt-3">
-        <summary className="cursor-pointer text-sm font-medium text-ink">What each status means</summary>
+        <summary className="cursor-pointer text-sm font-medium text-ink">{copy.whatEachStatusMeans}</summary>
         <dl className="mt-3 grid gap-3">
           {Object.keys(states).map((status) => (
             <div key={status} className="space-y-1">
               <dt className="text-sm font-medium text-ink">{label(status)}</dt>
-              <dd className="max-w-2xl text-sm text-ink-caption">{descriptions[status]}</dd>
+              <dd className="max-w-2xl text-sm text-ink-caption">{lookupLabel(copy.descriptions, status)}</dd>
             </div>
           ))}
         </dl>

@@ -1,10 +1,13 @@
 "use client";
+import { useFleetCopy } from "@/i18n/context";
+import { formatMessage, lookupLabel } from "@/i18n/format";
 import { useQuery } from "@tanstack/react-query";
 import { apiGet } from "@/lib/api/client";
 import { Card } from "@dco/ui/components/card";
 import { Button } from "@dco/ui/components/button";
 
 export function SubscriptionNotice({ id }: { id: string }) {
+  const copy = useFleetCopy("subscriptionNotice");
   const query = useQuery({
     queryKey: ["organization-subscription", id],
     queryFn: () =>
@@ -26,9 +29,9 @@ export function SubscriptionNotice({ id }: { id: string }) {
         className="mb-5 flex flex-wrap items-center justify-between gap-3 p-4"
         role="alert"
       >
-        <p>Subscription status unavailable.</p>
+        <p>{copy.subscriptionStatusUnavailable}</p>
         <Button variant="secondary" size="sm" onClick={() => query.refetch()}>
-          Try again
+          {copy.tryAgain}
         </Button>
       </Card>
     );
@@ -54,37 +57,35 @@ export function SubscriptionNotice({ id }: { id: string }) {
           }`}
           aria-hidden="true"
         />
-        <span className="font-medium text-ink">Fleet subscription</span>
+        <span className="font-medium text-ink">{copy.fleetSubscription}</span>
         <span>
           {subscription.writable
-            ? subscription.status.replaceAll("_", " ")
-            : "read-only"}
+            ? lookupLabel(copy.statuses, subscription.status) ?? subscription.status.replaceAll("_", " ")
+            : copy.readOnly}
         </span>
       </p>
       {subscription.term && (
         <p>
-          {subscription.term.source === "direct" ? "Paid" : "Complimentary"}{" "}
-          access until {date(subscription.term.endsAt)}
+          {subscription.term.source === "direct" ? copy.paid : copy.complimentary}{" "}
+          {formatMessage(copy.accessUntil, { date: String(date(subscription.term.endsAt) ?? "") })}
           {subscription.status === "grace"
-            ? `; grace ends ${date(subscription.term.accessEndsAt)}`
+            ? formatMessage(copy.graceEnds, { date: String(date(subscription.term.accessEndsAt)) })
             : ""}
         </p>
       )}
       {!subscription.writable && (
         <p className="w-full">
-          Existing records and permitted exports remain available. Contact AutoX
-          administration to renew.
+          {copy.existingRecordsAndPermittedExportsRemainAvailableContact}
         </p>
       )}
       {subscription.status === "grace" && subscription.writable && (
         <p className="w-full">
-          Renew before grace ends to continue operations.
+          {copy.renewBeforeGraceEndsToContinueOperations}
         </p>
       )}
       {subscription.status === "awaiting_review" && subscription.writable && (
         <p className="w-full">
-          Contact AutoX administration to record this organization’s
-          subscription.
+          {copy.contactAutoxAdministrationToRecordThisOrganizationS}
         </p>
       )}
     </div>

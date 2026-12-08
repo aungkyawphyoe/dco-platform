@@ -1,5 +1,7 @@
 "use client";
 
+import { formatMessage } from "@/i18n/format";
+import { useFleetCopy } from "@/i18n/context";
 import { FleetGuideHeader } from "@/components/guides/fleet-guide-header";
 import { Card } from "@dco/ui/components/card";
 import { EmptyState } from "@dco/ui/components/empty-state";
@@ -18,6 +20,7 @@ import { useOrgId } from "@/lib/auth/session-context";
 import { formatDateTime } from "@dco/ui/lib/format";
 
 export default function TransferredPage() {
+  const copy = useFleetCopy("transferred");
   const orgId = useOrgId();
   const { data, isLoading } = useTransferred(orgId);
   const items = data?.items ?? [];
@@ -25,43 +28,43 @@ export default function TransferredPage() {
   return (
     <div className="flex flex-col gap-6">
       <FleetGuideHeader guide="transfers"
-        title="Transfers"
-        meta={items.length ? `${items.length} vehicles` : undefined}
-        description="Read-only audit of vehicles transferred out of the organization"
+        title={copy.transfers}
+        meta={items.length ? formatMessage(copy.vehicles, { length: String(items.length) }) : undefined}
+        description={copy.readOnlyAuditOfVehiclesTransferredOutOf}
       />
 
       <Card>
-        <SectionHeading title="Transfer log" count={items.length} />
+        <SectionHeading title={copy.transferLog} count={items.length} />
         {isLoading ? (
           <div className="p-5">
             <SkeletonTable rows={4} cols={5} />
           </div>
         ) : items.length === 0 ? (
           <EmptyState
-            title="No transfers"
-            description="Showroom transfers to buyers appear here with warranty linkage."
+            title={copy.noTransfers}
+            description={copy.showroomTransfersToBuyersAppearHereWithWarranty}
           />
         ) : (
           <Table>
             <TableHead>
               <TableRow>
-                <TableHeadCell>Vehicle</TableHeadCell>
-                <TableHeadCell>Plate</TableHeadCell>
-                <TableHeadCell>Transferred</TableHeadCell>
-                <TableHeadCell>Warranty</TableHeadCell>
-                <TableHeadCell>Transferred by</TableHeadCell>
+                <TableHeadCell>{copy.vehicle}</TableHeadCell>
+                <TableHeadCell>{copy.plate}</TableHeadCell>
+                <TableHeadCell>{copy.transferred}</TableHeadCell>
+                <TableHeadCell>{copy.warranty}</TableHeadCell>
+                <TableHeadCell>{copy.transferredBy}</TableHeadCell>
               </TableRow>
             </TableHead>
             <TableBody>
               {items.map((item) => (
                 <TableRow key={item.id}>
                   <TableCell>
-                    <p className="text-ink">{item.vehicle.name ?? "Historical vehicle"}</p>
+                    <p className="text-ink">{item.vehicle.name ?? copy.historicalVehicle}</p>
                     <p className="text-xs text-ink-caption">
                       {item.vehicle.year} {item.vehicle.make} {item.vehicle.model}
                     </p>
                   </TableCell>
-                  <TableCell className="font-mono text-xs">{item.vehicle.plate ?? "Unavailable"}</TableCell>
+                  <TableCell className="font-mono text-xs">{item.vehicle.plate ?? copy.unavailable}</TableCell>
                   <TableCell className="font-mono text-xs text-ink-caption">
                     {item.transferred_at ? formatDateTime(item.transferred_at) : "—"}
                   </TableCell>

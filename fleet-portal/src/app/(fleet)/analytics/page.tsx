@@ -1,5 +1,7 @@
 "use client";
 
+import { useFleetCopy } from "@/i18n/context";
+import { formatMessage, lookupLabel } from "@/i18n/format";
 import { money as formatMoney } from "@dco/ui/lib/format";
 import { EmptyState } from "@dco/ui/components/empty-state";
 import { Card } from "@dco/ui/components/card";
@@ -20,11 +22,11 @@ type Filter = {
   vehicles: string[];
   active: boolean;
 };
-const label = (s: string) =>
+const readable = (s: string) =>
   s.replaceAll("_", " ").replace(/^./, c => c.toUpperCase());
-const number = (n: number | null, digits = 1) =>
+const formatNumber = (unavailable: string, n: number | null, digits = 1) =>
   n == null
-    ? "Unavailable"
+    ? unavailable
     : new Intl.NumberFormat("en", { maximumFractionDigits: digits }).format(n);
 const categoryColor = (c: string) =>
   `var(--chart-${
@@ -79,11 +81,13 @@ function queryString(f: Filter, today: string) {
   return p.toString();
 }
 function Change({ value }: { value: number | null }) {
+  const copy = useFleetCopy("analytics");
+  const number = (value: number | null, digits?: number) => formatNumber(copy.unavailable, value, digits);
   return (
     <span className={styles.change}>
       {value == null
-        ? "No comparable baseline"
-        : `${value > 0 ? "+" : ""}${number(value)}% vs previous period`}
+        ? copy.noComparableBaseline
+        : formatMessage(copy.vsPreviousPeriod, { value: String(value > 0 ? "+" : ""), number: String(number(value)) })}
     </span>
   );
 }
@@ -117,13 +121,15 @@ function Trend({
   unit: string;
   color?: string;
 }) {
+  const copy = useFleetCopy("analytics");
+  const number = (value: number | null, digits?: number) => formatNumber(copy.unavailable, value, digits);
   const valid = values.filter((v): v is number => v !== null),
     max = Math.max(...valid, 1);
   if (!valid.length)
     return (
       <EmptyState
-        title="Not enough readings for this trend"
-        description="Add dated odometer readings and complete fuel or charging records."
+        title={copy.notEnoughReadingsForThisTrend}
+        description={copy.addDatedOdometerReadingsAndCompleteFuelOr}
       />
     );
   const x = (i: number) => 38 + (i * 610) / Math.max(values.length - 1, 1),
@@ -134,7 +140,7 @@ function Trend({
         className={styles.trend}
         viewBox="0 0 680 170"
         role="img"
-        aria-label={`${unit} by month. Missing months are gaps.`}
+        aria-label={formatMessage(copy.byMonthMissingMonthsAreGaps, { unit: String(unit) })}
       >
         {[0, 0.5, 1].map(t => (
           <g key={t}>
@@ -180,7 +186,7 @@ function Trend({
         )}
       </svg>
       <details className={styles.chartData}>
-        <summary>View monthly values</summary>
+        <summary>{copy.viewMonthlyValues}</summary>
         <dl>
           {values.map((v, i) => (
             <div key={i}>
@@ -241,6 +247,8 @@ function Composition({
   empty: string;
   caption?: string;
 }) {
+  const copy = useFleetCopy("analytics");
+  const number = (value: number | null, digits?: number) => formatNumber(copy.unavailable, value, digits);
   const visible = slices.filter(slice => slice.value > 0),
     total = visible.reduce((sum, slice) => sum + slice.value, 0),
     patternId = `unallocated-${useId().replace(/:/g, "")}`;
@@ -258,7 +266,7 @@ function Composition({
           viewBox="0 0 140 140"
           role="img"
           aria-label={`${centerLabel}: ${formatValue(total)}. ${visible
-            .map(slice => `${slice.label} ${share(slice.value)} percent`)
+            .map(slice => formatMessage(copy.percent, { label: String(slice.label), share: String(share(slice.value)) }))
             .join(", ")}.`}
         >
           <defs>
@@ -420,28 +428,35 @@ function ScopedBars({
   );
 }
 
-function AnalyticsHeading({ title = "Fleet analytics" }: { title?: string }) {
+function AnalyticsHeading({ title }: { title?: string }) {
+  const copy = useFleetCopy("analytics");
+  const heading = title ?? copy.fleetAnalytics;
   return (
     <div className={styles.guideHeading}>
-      <h1>{title}</h1>
-      <FleetGuideButton guide="analytics" title={title} />
+      <h1>{heading}</h1>
+      <FleetGuideButton guide="analytics" title={heading} />
     </div>
   );
 }
 
 export default function AnalyticsPage() {
+  const copy = useFleetCopy("analytics");
   const role = useOrgRole(),
     org = useOrgId();
   if (!["org_admin", "org_manager"].includes(role ?? ""))
     return (
       <div className={styles.page}>
-        <AnalyticsHeading title="Analytics" />
-        <p>Fleet administrators and managers can access this report.</p>
+        <AnalyticsHeading title={copy.analytics} />
+        <p>{copy.fleetAdministratorsAndManagersCanAccessThisReport}</p>
       </div>
     );
   return <Analytics key={org} org={org!} admin={role === "org_admin"} />;
 }
 function Analytics({ org, admin }: { org: string; admin: boolean }) {
+  const copy = useFleetCopy("analytics");
+  const vehicleLabels = useFleetCopy("vehicleOptions");
+  const number = (value: number | null, digits?: number) => formatNumber(copy.unavailable, value, digits);
+  const label = (value: string) => lookupLabel(copy.recordLabels, value) ?? readable(value);
   const base = `/organizations/${org}/analytics`,
     client = useQueryClient();
   const settings = useQuery({
@@ -522,7 +537,7 @@ function Analytics({ org, admin }: { org: string; admin: boolean }) {
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch (e) {
       setDownloadError(
-        e instanceof Error ? e.message : "Export failed. Try again."
+        e instanceof Error ? e.message : copy.exportFailedTryAgain
       );
     } finally {
       setDownloading(false);
@@ -537,14 +552,14 @@ function Analytics({ org, admin }: { org: string; admin: boolean }) {
   if (settings.isPending)
     return (
       <div className={styles.page} role="status">
-        Loading reporting settings…
+        {copy.loadingReportingSettings}
       </div>
     );
   if (settings.error)
     return (
       <div className={styles.page} role="alert">
         {settings.error.message}
-        <button onClick={() => settings.refetch()}>Try again</button>
+        <button onClick={() => settings.refetch()}>{copy.tryAgain}</button>
       </div>
     );
   if (!settings.data?.currency)
@@ -552,10 +567,9 @@ function Analytics({ org, admin }: { org: string; admin: boolean }) {
       <div className={styles.page}>
         <AnalyticsHeading />
         <p>
-          A Fleet Admin must select the fleet currency in Settings
-          before comparing costs.
+          {copy.aFleetAdminMustSelectTheFleetCurrency}
         </p>
-        <a href="/settings">Settings</a>
+        <a href="/settings">{copy.settings}</a>
       </div>
     );
   const r = report.data,
@@ -564,7 +578,7 @@ function Analytics({ org, admin }: { org: string; admin: boolean }) {
       digits = settings.data?.currency === "MMK" ? 0 : 2
     ) =>
       v == null
-        ? "Unavailable"
+        ? copy.unavailable
         : formatMoney(v, digits, r?.currency ?? settings.data?.currency ?? "MMK");
   const sorted = [...(r?.vehicles ?? [])].sort((a, b) => {
     const av = sort.key === "efficiency" ? a.efficiency.value : a[sort.key],
@@ -607,7 +621,7 @@ function Analytics({ org, admin }: { org: string; admin: boolean }) {
         ? [
             {
               key: "other-service-types",
-              label: "Other service types",
+              label: copy.otherServiceTypes,
               value: otherServiceValue,
               color: "var(--chart-other)"
             }
@@ -617,10 +631,10 @@ function Analytics({ org, admin }: { org: string; admin: boolean }) {
         ? [
             {
               key: UNALLOCATED,
-              label: UNALLOCATED,
+              label: copy.unallocated,
               value: unallocatedValue,
               color: "var(--text-tertiary)",
-              detail: "Manual or missing line items",
+              detail: copy.manualOrMissingLineItems,
               unallocated: true
             }
           ]
@@ -659,26 +673,25 @@ function Analytics({ org, admin }: { org: string; admin: boolean }) {
         <div>
           <AnalyticsHeading />
           <p>
-            Understand operating costs, compare vehicles, and inspect the
-            records behind them.
+            {copy.understandOperatingCostsCompareVehiclesAndInspectThe}
           </p>
         </div>
         <details className={styles.exportMenu}>
-          <summary>Export CSV</summary>
+          <summary>{copy.exportCsv}</summary>
           <div className={styles.exports}>
             <button
               disabled={!r || downloading}
               onClick={() => download("vehicles")}
             >
-              Vehicle comparison
+              {copy.vehicleComparison}
             </button>
             <button
               disabled={!r || downloading}
               onClick={() => download("expenses")}
             >
-              Expense snapshot CSV
+              {copy.expenseSnapshotCsv}
             </button>
-            {downloading && <p role="status">Preparing export…</p>}
+            {downloading && <p role="status">{copy.preparingExport}</p>}
           </div>
         </details>
       </header>
@@ -695,22 +708,22 @@ function Analytics({ org, admin }: { org: string; admin: boolean }) {
         }}
       >
         <label>
-          Period
+          {copy.period}
           <select
             value={draft.preset}
             onChange={e => setDraft({ ...draft, preset: e.target.value })}
           >
-            <option value="this">This month</option>
-            <option value="last">Last month</option>
-            <option value="last3">Last 3 months</option>
-            <option value="last12">Last 12 months</option>
-            <option value="custom">Custom range</option>
+            <option value="this">{copy.thisMonth}</option>
+            <option value="last">{copy.lastMonth}</option>
+            <option value="last3">{copy.last3Months}</option>
+            <option value="last12">{copy.last12Months}</option>
+            <option value="custom">{copy.customRange}</option>
           </select>
         </label>
         {draft.preset === "custom" && (
           <>
             <label>
-              From
+              {copy.from}
               <input
                 type="date"
                 value={draft.from}
@@ -720,7 +733,7 @@ function Analytics({ org, admin }: { org: string; admin: boolean }) {
               />
             </label>
             <label>
-              To
+              {copy.to}
               <input
                 type="date"
                 value={draft.to}
@@ -735,15 +748,15 @@ function Analytics({ org, admin }: { org: string; admin: boolean }) {
         <details className={styles.vehicleFilter}>
           <summary>
             {draft.vehicles.length
-              ? `${draft.vehicles.length} vehicles selected`
-              : "All vehicles"}
+              ? formatMessage(copy.vehiclesSelected, { length: String(draft.vehicles.length) })
+              : copy.allVehicles}
           </summary>
           <div>
             <button
               type="button"
               onClick={() => setDraft({ ...draft, vehicles: [] })}
             >
-              Select all vehicles
+              {copy.selectAllVehicles}
             </button>
             {r?.catalog.map(v => (
               <label className={styles.check} key={v.id}>
@@ -759,7 +772,7 @@ function Analytics({ org, admin }: { org: string; admin: boolean }) {
                     })
                   }
                 />
-                {v.name} · {v.plate} ({v.status})
+                {v.name} · {v.plate} ({lookupLabel(vehicleLabels.statuses, v.status) ?? v.status})
               </label>
             ))}
           </div>
@@ -770,14 +783,14 @@ function Analytics({ org, admin }: { org: string; admin: boolean }) {
             checked={draft.active}
             onChange={e => setDraft({ ...draft, active: e.target.checked })}
           />
-          Active vehicles only
+          {copy.activeVehiclesOnly}
         </label>
         <button className={styles.primary} disabled={report.isFetching}>
-          {report.isFetching ? "Updating…" : "Apply filters"}
+          {report.isFetching ? copy.updating : copy.applyFilters}
         </button>
         {filtersChanged && (
           <span className={styles.pending} role="status">
-            Filters not yet applied
+            {copy.filtersNotYetApplied}
           </span>
         )}
       </form>
@@ -785,27 +798,27 @@ function Analytics({ org, admin }: { org: string; admin: boolean }) {
         <p>
           {r
             ? `${displayDate(r.period.from)} – ${displayDate(r.period.to)}`
-            : "Preparing report"}
+            : copy.preparingReport}
           <span>
-            {settings.data.currency} / Kilometres / {settings.data.timezone}
+            {settings.data.currency}{" "}{formatMessage(copy.kilometres, { timezone: String(settings.data.timezone ?? "") })}
           </span>
         </p>
         {admin && (
           <details className={styles.reportSettings}>
-            <summary>Report settings</summary>
+            <summary>{copy.reportSettings}</summary>
             <form
               onSubmit={e => {
                 e.preventDefault();
                 save.mutate();
               }}
             >
-              <h2>Reporting preferences</h2>
+              <h2>{copy.reportingPreferences}</h2>
               <p>
-                Currency: {settings.data.currency}.{" "}
-                <a href="/settings">Manage organization currency</a>
+                {formatMessage(copy.currency, { currency: String(settings.data.currency ?? "") })}{" "}
+                <a href="/settings">{copy.manageOrganizationCurrency}</a>
               </p>
               <label>
-                Reporting timezone
+                {copy.reportingTimezone}
                 <input
                   value={timezone ?? settings.data.timezone}
                   onChange={e => {
@@ -816,23 +829,23 @@ function Analytics({ org, admin }: { org: string; admin: boolean }) {
                 />
               </label>
               <button disabled={save.isPending}>
-                {save.isPending ? "Saving…" : "Save timezone"}
+                {save.isPending ? copy.saving : copy.saveTimezone}
               </button>
               {save.error && <p role="alert">{save.error.message}</p>}
-              {save.isSuccess && <p role="status">Reporting timezone saved.</p>}
+              {save.isSuccess && <p role="status">{copy.reportingTimezoneSaved}</p>}
             </form>
           </details>
         )}
       </div>
       {report.isPending && (
         <p role="status" className={styles.empty}>
-          Calculating fleet costs…
+          {copy.calculatingFleetCosts}
         </p>
       )}
       {report.error && (
         <p role="alert" className={styles.error}>
           {report.error.message}{" "}
-          <button onClick={() => report.refetch()}>Try again</button>
+          <button onClick={() => report.refetch()}>{copy.tryAgain}</button>
         </p>
       )}
       {r && (
@@ -846,52 +859,52 @@ function Analytics({ org, admin }: { org: string; admin: boolean }) {
             ))}
           {r.period.to === r.today && (
             <p className={styles.partial}>
-              Current period includes an incomplete month.
+              {copy.currentPeriodIncludesAnIncompleteMonth}
             </p>
           )}
 
           <div className={styles.metrics}>
             <div>
-              <span>Recorded operating costs</span>
+              <span>{copy.recordedOperatingCosts}</span>
               <strong>{money(r.total_cost)}</strong>
               <Change value={r.changes.total_cost} />
             </div>
             <div>
-              <span>Recorded distance</span>
+              <span>{copy.recordedDistance}</span>
               <strong>
                 {number(r.distance_km)}
-                {r.distance_km == null ? "" : " km"}
+                {r.distance_km == null ? "" : copy.km}
               </strong>
               <small>
-                {r.vehicles.filter(v => v.distance_km != null).length} of{" "}
-                {r.vehicles.length} vehicles with measured distance
+                {r.vehicles.filter(v => v.distance_km != null).length}{" "}{copy.of}{" "}
+                {r.vehicles.length}{" "}{copy.vehiclesWithMeasuredDistance}
               </small>
             </div>
             <div>
-              <span>Cost per km</span>
+              <span>{copy.costPerKm}</span>
               <strong>{money(r.cost_per_km, 2)}</strong>
-              <small>Costs within measured intervals</small>
+              <small>{copy.costsWithinMeasuredIntervals}</small>
               <Change value={r.changes.cost_per_km} />
             </div>
             <div>
-              <span>Cost per day</span>
+              <span>{copy.costPerDay}</span>
               <strong>{money(r.cost_per_day, 2)}</strong>
-              <small>Elapsed calendar days, including idle days</small>
+              <small>{copy.elapsedCalendarDaysIncludingIdleDays}</small>
               <Change value={r.changes.cost_per_day} />
             </div>
           </div>
           {!r.vehicles.length && (
             <Card>
-              <EmptyState title="No vehicles match these filters" description="Select all vehicles or include archived and transferred vehicles." />
+              <EmptyState title={copy.noVehiclesMatchTheseFilters} description={copy.selectAllVehiclesOrIncludeArchivedAndTransferred} />
             </Card>
           )}
-          <nav className={styles.reportNav} aria-label="Analytics reports">
+          <nav className={styles.reportNav} aria-label={copy.analyticsReports}>
             {[
-              { value: "costs", label: "Cost overview" },
-              { value: "efficiency", label: "Efficiency" },
-              { value: "vehicles", label: "Vehicle comparison" },
-              { value: "maintenance", label: "Maintenance" },
-              { value: "expense", label: "Expenses" }
+              { value: "costs", label: copy.costOverview },
+              { value: "efficiency", label: copy.efficiency },
+              { value: "vehicles", label: copy.vehicleComparison },
+              { value: "maintenance", label: copy.maintenance },
+              { value: "expense", label: copy.expenses }
             ].map(item => (
               <button
                 key={item.value}
@@ -906,7 +919,7 @@ function Analytics({ org, admin }: { org: string; admin: boolean }) {
             <>
               <div className={styles.chartGrid}>
                 <Section
-                  title="Monthly operating costs"
+                  title={copy.monthlyOperatingCosts}
                   note="Select a month to inspect its expenses."
                 >
                   <div className={styles.columns}>
@@ -920,9 +933,9 @@ function Analytics({ org, admin }: { org: string; admin: boolean }) {
                             to: m.to
                           })
                         }
-                        aria-label={`${monthLabel(m.month)}: ${money(
+                        aria-label={formatMessage(copy.viewExpenses, { monthLabel: String(monthLabel(m.month)), money: String(money(
                           m.total_cost
-                        )}. View expenses.`}
+                        )) })}
                       >
                         <span className={styles.barValue}>
                           {number(m.total_cost, r.currency === "MMK" ? 0 : 2)}
@@ -965,12 +978,11 @@ function Analytics({ org, admin }: { org: string; admin: boolean }) {
                     ))}
                   </div>
                   <p className={styles.caption}>
-                    Actual recorded costs in {r.currency}. Pending submissions
-                    are excluded.
+                    {formatMessage(copy.actualRecordedCostsInPendingSubmissionsAreExcluded, { currency: String(r.currency ?? "") })}
                   </p>
                 </Section>
                 <Section
-                  title="Costs by category"
+                  title={copy.costsByCategory}
                   note="Select a category to inspect its expenses."
                 >
                   <Composition
@@ -980,7 +992,7 @@ function Analytics({ org, admin }: { org: string; admin: boolean }) {
                       value: cost,
                       color: categoryColor(category)
                     }))}
-                    centerLabel={`${r.currency} · Total cost`}
+                    centerLabel={formatMessage(copy.totalCost, { currency: String(r.currency) })}
                     formatValue={value => number(value, digits)}
                     money={money}
                     onSelect={slice =>
@@ -996,7 +1008,7 @@ function Analytics({ org, admin }: { org: string; admin: boolean }) {
             <>
               <div className={styles.chartGrid}>
                 <Section
-                  title="Cost over time"
+                  title={copy.costOverTime}
                   note="Missing distance is shown as a gap, never zero."
                 >
                   <div className={styles.tabs}>
@@ -1004,13 +1016,13 @@ function Analytics({ org, admin }: { org: string; admin: boolean }) {
                       aria-pressed={trend === "cost_per_km"}
                       onClick={() => setTrend("cost_per_km")}
                     >
-                      Cost per km
+                      {copy.costPerKm}
                     </button>
                     <button
                       aria-pressed={trend === "cost_per_day"}
                       onClick={() => setTrend("cost_per_day")}
                     >
-                      Cost per day
+                      {copy.costPerDay}
                     </button>
                   </div>
                   <Trend
@@ -1027,7 +1039,7 @@ function Analytics({ org, admin }: { org: string; admin: boolean }) {
                   />
                 </Section>
                 <Section
-                  title="Fuel and charging efficiency"
+                  title={copy.fuelAndChargingEfficiency}
                   note="Weighted by measured distance. Fuel types stay separate."
                 >
                   {r.efficiency.length ? (
@@ -1042,8 +1054,8 @@ function Analytics({ org, admin }: { org: string; admin: boolean }) {
                         <p className={styles.caption}>
                           {e.label}
                           {e.fuel === "electric"
-                            ? " · Not battery consumption; charging losses and state of charge can affect this estimate."
-                            : " · Partial fills are included between full tanks."}
+                            ? copy.notBatteryConsumptionChargingLossesAndStateOf
+                            : copy.partialFillsAreIncludedBetweenFullTanks}
                         </p>
                         <Trend
                           color={
@@ -1063,13 +1075,12 @@ function Analytics({ org, admin }: { org: string; admin: boolean }) {
                     ))
                   ) : (
                     <EmptyState
-                      title="No complete efficiency intervals yet"
-                      description="Record two full tanks with odometer readings, or two dated charging readings for electric vehicles."
+                      title={copy.noCompleteEfficiencyIntervalsYet}
+                      description={copy.recordTwoFullTanksWithOdometerReadingsOr}
                     />
                   )}
                   <p className={styles.caption}>
-                    Plug-in hybrids use combined energy cost per km in vehicle
-                    details.
+                    {copy.plugInHybridsUseCombinedEnergyCostPer}
                   </p>
                 </Section>
               </div>
@@ -1078,7 +1089,7 @@ function Analytics({ org, admin }: { org: string; admin: boolean }) {
           {view === "vehicles" && (
             <>
               <Section
-                title="Vehicle comparison"
+                title={copy.vehicleComparison}
                 note="Select a vehicle for its expenses. Unavailable values do not rank as zero."
               >
                 <div className={styles.tableWrap}>
@@ -1086,12 +1097,12 @@ function Analytics({ org, admin }: { org: string; admin: boolean }) {
                     <thead>
                       <tr>
                         {[
-                          ["name", "Vehicle"],
-                          ["total_cost", "Operating costs"],
-                          ["distance_km", "Recorded km"],
-                          ["cost_per_km", "Cost / km"],
-                          ["cost_per_day", "Cost / day"],
-                          ["efficiency", "Efficiency"]
+                          ["name", copy.vehicle],
+                          ["total_cost", copy.operatingCosts],
+                          ["distance_km", copy.recordedKm],
+                          ["cost_per_km", copy.costKm],
+                          ["cost_per_day", copy.costDay],
+                          ["efficiency", copy.efficiency]
                         ].map(([key, title]) => (
                           <th
                             key={key}
@@ -1120,7 +1131,7 @@ function Analytics({ org, admin }: { org: string; admin: boolean }) {
                             </button>
                           </th>
                         ))}
-                        <th>Coverage</th>
+                        <th>{copy.coverage}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -1136,7 +1147,7 @@ function Analytics({ org, admin }: { org: string; admin: boolean }) {
                               {v.name}
                             </button>
                             <small>
-                              {v.plate} · {v.status}
+                              {v.plate} · {lookupLabel(vehicleLabels.statuses, v.status) ?? v.status}
                             </small>
                           </td>
                           <td>{money(v.total_cost)}</td>
@@ -1147,15 +1158,15 @@ function Analytics({ org, admin }: { org: string; admin: boolean }) {
                             {v.fuel === "hybrid_plugin" ? (
                               <>
                                 <span>
-                                  {money(v.energy_cost_per_km, 2)} / km
+                                  {money(v.energy_cost_per_km, 2)}{" "}{copy.km2}
                                 </span>
                                 <small>
-                                  Combined energy · Fuel {money(v.liquid_cost)}{" "}
-                                  · Charging {money(v.electric_cost)}
+                                  {formatMessage(copy.combinedEnergyFuel, { money: String(money(v.liquid_cost) ?? "") })}{" "}
+                                  {formatMessage(copy.charging, { money: String(money(v.electric_cost) ?? "") })}
                                   {v.unclassified_energy_cost > 0
-                                    ? ` · Unclassified energy ${money(
+                                    ? formatMessage(copy.unclassifiedEnergy, { money: String(money(
                                         v.unclassified_energy_cost
-                                      )}`
+                                      )) })
                                     : ""}
                                 </small>
                               </>
@@ -1173,7 +1184,7 @@ function Analytics({ org, admin }: { org: string; admin: boolean }) {
                             )}
                           </td>
                           <td>
-                            <span>{v.coverage ?? "Complete"}</span>
+                            <span>{v.coverage ?? copy.complete}</span>
                             {v.measured_from && (
                               <small>
                                 {v.measured_from} – {v.measured_to}
@@ -1191,7 +1202,7 @@ function Analytics({ org, admin }: { org: string; admin: boolean }) {
           {view === "maintenance" && (
             <div className={styles.chartGrid}>
               <Section
-                title="Monthly maintenance cost"
+                title={copy.monthlyMaintenanceCost}
                 note="Select a month to inspect its maintenance expenses."
               >
                 <ScopedBars
@@ -1202,9 +1213,9 @@ function Analytics({ org, admin }: { org: string; admin: boolean }) {
                   color="var(--chart-maintenance)"
                   formatValue={value => number(value, digits)}
                   ariaLabel={(month, value) =>
-                    `${monthLabel(
+                    formatMessage(copy.viewMaintenanceExpenses, { monthLabel: String(monthLabel(
                       month
-                    )}: ${money(value)}. View maintenance expenses.`
+                    )), money: String(money(value)) })
                   }
                   onSelect={month =>
                     openRecords(monthLabel(month.month), {
@@ -1216,16 +1227,16 @@ function Analytics({ org, admin }: { org: string; admin: boolean }) {
                   empty="No maintenance costs in this period"
                 />
                 <p className={styles.caption}>
-                  Service records and manually entered maintenance expenses.
+                  {copy.serviceRecordsAndManuallyEnteredMaintenanceExpenses}
                 </p>
               </Section>
               <Section
-                title="Cost by service type"
+                title={copy.costByServiceType}
                 note="Line items captured from service records. Unallocated covers manual costs and missing line items."
               >
                 <Composition
                   slices={serviceSlices}
-                  centerLabel={`${r.currency} · Maintenance`}
+                  centerLabel={formatMessage(copy.maintenance2, { currency: String(r.currency) })}
                   formatValue={value => number(value, digits)}
                   money={money}
                   empty="No maintenance costs in this period"
@@ -1236,7 +1247,7 @@ function Analytics({ org, admin }: { org: string; admin: boolean }) {
           {view === "expense" && (
             <div className={styles.chartGrid}>
               <Section
-                title="Monthly expense cost"
+                title={copy.monthlyExpenseCost}
                 note="Select a month to inspect these expenses."
               >
                 <ScopedBars
@@ -1245,7 +1256,7 @@ function Analytics({ org, admin }: { org: string; admin: boolean }) {
                   color="var(--chart-insurance)"
                   formatValue={value => number(value, digits)}
                   ariaLabel={(month, value) =>
-                    `${monthLabel(month)}: ${money(value)}. View expenses.`
+                    formatMessage(copy.viewExpenses, { monthLabel: String(monthLabel(month)), money: String(money(value)) })
                   }
                   onSelect={month =>
                     openRecords(monthLabel(month.month), {
@@ -1257,17 +1268,16 @@ function Analytics({ org, admin }: { org: string; admin: boolean }) {
                   empty="No other expenses in this period"
                 />
                 <p className={styles.caption}>
-                  Excludes fuel and maintenance, which are reported in Cost
-                  overview and Maintenance.
+                  {copy.excludesFuelAndMaintenanceWhichAreReportedIn}
                 </p>
               </Section>
               <Section
-                title="Cost by category"
+                title={copy.costByCategory}
                 note="Select a category to inspect its expenses."
               >
                 <Composition
                   slices={expenseSlices}
-                  centerLabel={`${r.currency} · Other expenses`}
+                  centerLabel={formatMessage(copy.otherExpenses, { currency: String(r.currency) })}
                   formatValue={value => number(value, digits)}
                   money={money}
                   onSelect={slice =>
@@ -1279,23 +1289,13 @@ function Analytics({ org, admin }: { org: string; admin: boolean }) {
             </div>
           )}
           <details className={styles.methods}>
-            <summary>Calculation notes and data coverage</summary>
+            <summary>{copy.calculationNotesAndDataCoverage}</summary>
             <p>
-              Operating costs include only expenses recorded in the fleet
-              currency, counted once through the expense ledger. Other
-              currencies remain visible in records and exports and are excluded
-              from all totals and comparisons. No conversion is applied.
-              Distance uses dated odometer readings inside the selected period.
-              Cost per km includes only costs between those readings. Fleet
-              rates are weighted by distance; vehicle cost per day uses
-              organization ownership days. Monthly distance totals can differ
-              from the whole period when readings do not land on month
-              boundaries. Fuel efficiency is grouped by compatible fuel type.
+              {copy.operatingCostsIncludeOnlyExpensesRecordedInThe}
             </p>
             <p>
-              Comparison period: {r.previous_period.from} to{" "}
-              {r.previous_period.to}. Changes are unavailable when the baseline
-              is zero or coverage is insufficient.
+              {formatMessage(copy.comparisonPeriodTo, { from: String(r.previous_period.from ?? "") })}{" "}
+              {r.previous_period.to}{copy.changesAreUnavailableWhenTheBaselineIsZero}
             </p>
             {r.warnings.map(w => (
               <p key={w}>{w}</p>
@@ -1334,6 +1334,9 @@ function Records({
   downloading: boolean;
   downloadError: string;
 }) {
+  const copy = useFleetCopy("analytics");
+  const number = (value: number | null, digits?: number) => formatNumber(copy.unavailable, value, digits);
+  const label = (value: string) => lookupLabel(copy.recordLabels, value) ?? readable(value);
   const dialog = useRef<HTMLDialogElement>(null),
     [page, setPage] = useState(1),
     [detail, setDetail] = useState<AnalyticsExpense | null>(null);
@@ -1357,33 +1360,33 @@ function Records({
       <header>
         <div>
           <h2 id="expense-records-title">{selection.title}</h2>
-          <p>Original recorded amounts. Totals include {currency} only.</p>
+          <p>{formatMessage(copy.originalRecordedAmountsTotalsIncludeOnly, { currency: String(currency ?? "") })}</p>
         </div>
-        <button onClick={onClose} aria-label="Close expense records">
-          Close
+        <button onClick={onClose} aria-label={copy.closeExpenseRecords}>
+          {copy.close}
         </button>
       </header>
       <button disabled={downloading} onClick={onExport}>
-        Export filtered expenses CSV
+        {copy.exportFilteredExpensesCsv}
       </button>
-      <p>Replace previous exports for the same filters when reconciling expenses.</p>
+      <p>{copy.replacePreviousExportsForTheSameFiltersWhen}</p>
       {downloadError && <p role="alert">{downloadError}</p>}
-      {rows.isPending && <p role="status">Loading records…</p>}
+      {rows.isPending && <p role="status">{copy.loadingRecords}</p>}
       {rows.error && <p role="alert">{rows.error.message}</p>}
       {detail ? (
         <section className={styles.detail}>
-          <button onClick={() => setDetail(null)}>Back to expenses</button>
+          <button onClick={() => setDetail(null)}>{copy.backToExpenses}</button>
           <h3>{detail.description}</h3>
           <dl>
             {Object.entries({
               Date: detail.date,
               Vehicle: detail.vehicle,
-              Category: label(detail.category),
-              Amount: `${number(detail.amount, 20)} ${detail.currency}`,
-              "Entered by": detail.entered_by,
-              "Record type": detail.source_kind
+              [copy.category]: label(detail.category),
+              [copy.amount]: `${number(detail.amount, 20)} ${detail.currency}`,
+              [copy.enteredBy]: detail.entered_by,
+              [copy.recordType]: detail.source_kind
                 ? label(detail.source_kind)
-                : "Expense",
+                : copy.expense,
               ...(detail.detail
                 ? Object.fromEntries(
                     Object.entries(detail.detail)
@@ -1401,7 +1404,7 @@ function Records({
                         ].includes(k)
                       )
                       .map(([k, v]) => [
-                        k === "amount" ? "Quantity" : label(k),
+                        k === "amount" ? copy.quantity : label(k),
                         k === "cost"
                           ? `${number(Number(v), 20)} ${detail.currency}`
                           : k === "amount"
@@ -1417,7 +1420,7 @@ function Records({
             }).map(([k, v]) => (
               <div key={k}>
                 <dt>{k}</dt>
-                <dd>{String(v ?? "Not recorded")}</dd>
+                <dd>{String(v ?? copy.notRecorded)}</dd>
               </div>
             ))}
           </dl>
@@ -1428,12 +1431,12 @@ function Records({
             <table>
               <thead>
                 <tr>
-                  <th>Date</th>
-                  <th>Vehicle</th>
-                  <th>Category / description</th>
-                  <th>Amount</th>
-                  <th>Entered by</th>
-                  <th>Details</th>
+                  <th>{copy.date}</th>
+                  <th>{copy.vehicle}</th>
+                  <th>{copy.categoryDescription}</th>
+                  <th>{copy.amount}</th>
+                  <th>{copy.enteredBy}</th>
+                  <th>{copy.details}</th>
                 </tr>
               </thead>
               <tbody>
@@ -1448,12 +1451,12 @@ function Records({
                     <td>
                       {number(r.amount, 20)} {r.currency}
                       {!r.included_in_total && (
-                        <small>Excluded from totals</small>
+                        <small>{copy.excludedFromTotals}</small>
                       )}
                     </td>
                     <td>{r.entered_by}</td>
                     <td>
-                      <button onClick={() => setDetail(r)}>View record</button>
+                      <button onClick={() => setDetail(r)}>{copy.viewRecord}</button>
                     </td>
                   </tr>
                 ))}
@@ -1461,20 +1464,20 @@ function Records({
             </table>
           </div>
           {rows.data?.total === 0 && (
-            <EmptyState title="No expenses match this selection" description="Try a different date range, vehicle, or category." />
+            <EmptyState title={copy.noExpensesMatchThisSelection} description={copy.tryADifferentDateRangeVehicleOrCategory} />
           )}
           <footer>
             <button disabled={page === 1} onClick={() => setPage(page - 1)}>
-              Previous
+              {copy.previous}
             </button>
             <span>
-              Page {page} · {rows.data?.total ?? 0} records
+              {formatMessage(copy.page, { page: String(page ?? "") })}{" "}{rows.data?.total ?? 0}{" "}{copy.records}
             </span>
             <button
               disabled={!rows.data || page * 50 >= rows.data.total}
               onClick={() => setPage(page + 1)}
             >
-              Next
+              {copy.next}
             </button>
           </footer>
         </>

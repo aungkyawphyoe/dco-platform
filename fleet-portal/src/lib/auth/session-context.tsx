@@ -103,10 +103,10 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       const data = (await res.json().catch(() => ({}))) as {
         user?: SessionUser;
         authenticated?: boolean;
-        error?: { message?: string };
+        error?: { code?: string; message?: string };
       };
       if (!res.ok || !data.user || !data.authenticated) {
-        throw new Error(data.error?.message ?? "Sign in failed");
+        throw new ApiError(res.status, data.error?.code ?? "invalid_login_response", data.error?.message ?? "Sign in failed");
       }
       setToken(String(Date.now() + 10 * 60_000));
       setUser({

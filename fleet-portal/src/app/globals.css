@@ -12,9 +12,9 @@
 
 @theme inline {
   /* fonts — variables provided by next/font in layout.tsx */
-  --font-display: var(--font-barlow);
-  --font-sans: var(--font-plex-sans);
-  --font-mono: var(--font-plex-mono);
+  --font-display: var(--font-barlow), var(--font-myanmar), system-ui, sans-serif;
+  --font-sans: var(--font-plex-sans), var(--font-myanmar), system-ui, sans-serif;
+  --font-mono: var(--font-plex-mono), var(--font-myanmar), monospace;
 
   /* surfaces */
   --color-bg: var(--bg-primary);
@@ -67,7 +67,13 @@
 body {
   background: var(--bg-primary);
   color: var(--text-primary);
-  font-family: var(--font-plex-sans), ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--font-plex-sans), var(--font-myanmar), system-ui, sans-serif;
+}
+
+html[lang="my"] :is(h1, h2, h3, h4, button, label, nav) {
+  overflow-wrap: anywhere;
+  letter-spacing: normal;
+  line-height: 1.5;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -1,5 +1,8 @@
 "use client";
 
+import { formatMessage, lookupLabel } from "@/i18n/format";
+import { useFleetMessageState } from "@/i18n/message-state";
+import { useFleetCopy } from "@/i18n/context";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMembers, useVehicles } from "@/lib/api/hooks";
@@ -26,19 +29,10 @@ interface Review {
 }
 const resources: Record<string, string> = { expense: "expenses", service_record: "service-records", fuel_log: "fuel-logs", document: "documents", part: "parts" };
 
-const labels: Record<string, string> = {
-  destination: "Destination", purpose: "Purpose", billable: "Billable", reason: "Reason", void: "Void trip",
-  started_at: "Started", ended_at: "Ended", start_odometer: "Starting odometer",
-  end_odometer: "Ending odometer", odometer_unit: "Distance unit",
-  currency: "Original currency",
-  name: "Name", category: "Category", amount: "Amount", cost: "Cost", total_cost: "Total cost",
-  incurred_on: "Date", serviced_on: "Service date", logged_on: "Fuel date", odometer: "Odometer",
-  workshop_name: "Workshop", notes: "Notes", fuel_type_name: "Fuel type", unit: "Unit",
-  items: "Services", parts: "Parts", line_cost: "Cost", brand: "Brand", part_number: "Part number", expires_on: "Expires",
-};
 function Fields({ record }: { record: Record<string, unknown> }) {
-  return <dl className="grid grid-cols-2 gap-3 text-sm">{Object.entries(record).filter(([key]) => labels[key]).map(([key, value]) =>
-    <div key={key}><dt className="text-xs text-ink-caption">{labels[key]}</dt><dd className="mt-0.5">{Array.isArray(value)
+  const labels = useFleetCopy("reviews").recordFields;
+  return <dl className="grid grid-cols-2 gap-3 text-sm">{Object.entries(record).filter(([key]) => lookupLabel(labels, key)).map(([key, value]) =>
+    <div key={key}><dt className="text-xs text-ink-caption">{lookupLabel(labels, key)}</dt><dd className="mt-0.5">{Array.isArray(value)
       ? value.map((item, index) => <div key={index}>{item && typeof item === "object" ? <Fields record={item as Record<string, unknown>} /> : String(item)}</div>)
       : value == null ? "—" : String(value)}</dd></div>)}</dl>;
 }
@@ -49,12 +43,13 @@ function titleize(value: string) {
 }
 
 export default function ReviewsPage() {
+  const copy = useFleetCopy("reviews");
   const orgId = useOrgId();
   const role = useOrgRole();
   const client = useQueryClient();
   const { data: vehicles } = useVehicles(orgId);
   const { data: members } = useMembers(orgId);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useFleetMessageState("reviews", null);
   const [busy, setBusy] = useState<string | null>(null);
   const [comparison, setComparison] = useState<{ id: string; record: Record<string, unknown> | null } | null>(null);
   const reviews = useQuery({ queryKey: ["reviews", orgId], enabled: !!orgId && role === "org_admin",
@@ -71,7 +66,7 @@ export default function ReviewsPage() {
       }
       const records = await apiGet<{ items: Record<string, unknown>[] }>(`/organizations/${orgId}/records/vehicles/${review.vehicle_id}/${resources[review.operation.entity_type]}`);
       setComparison({ id: review.id, record: records.items.find(row => row.id === review.operation.entity_id) ?? null });
-    } catch (err) { setError(err instanceof Error ? err.message : "Unable to load current record"); }
+    } catch (err) { setError(err instanceof Error ? err.message : { key: "unableToLoadCurrentRecord" }); }
     finally { setBusy(null); }
   }
 
@@ -84,15 +79,15 @@ export default function ReviewsPage() {
       await client.invalidateQueries({ queryKey: ["reviews", orgId] });
       await client.invalidateQueries({ queryKey: ["fleet", "trips", orgId] });
       await client.invalidateQueries({ queryKey: ["fleet", "currency", orgId] });
-    } catch (err) { setError(err instanceof Error ? err.message : "Unable to save decision"); }
+    } catch (err) { setError(err instanceof Error ? err.message : { key: "unableToSaveDecision" }); }
     finally { setBusy(null); }
   }
 
   if (role !== "org_admin") {
     return (
       <EmptyState
-        title="Fleet Admin access required"
-        description="Only the Fleet Admin can decide pending submissions."
+        title={copy.fleetAdminAccessRequired}
+        description={copy.onlyTheFleetAdminCanDecidePendingSubmissions}
       />
     );
   }
@@ -103,11 +98,11 @@ export default function ReviewsPage() {
   return (
     <div className="flex flex-col gap-6">
       <FleetGuideHeader guide="submissions"
-        title="Submissions review"
+        title={copy.submissionsReview}
         meta={
           items.length
-            ? `${pending} waiting for a decision`
-            : "Offline logs and conflicting corrections arrive here"
+            ? formatMessage(copy.waitingForADecision, { pending: String(pending) })
+            : copy.offlineLogsAndConflictingCorrectionsArriveHere
         }
       />
 
@@ -125,26 +120,26 @@ export default function ReviewsPage() {
       ) : items.length === 0 ? (
         <Card>
           <EmptyState
-            title="Nothing to review"
-            description="Logs recorded offline, or corrections that conflict with newer records, appear here for a decision."
+            title={copy.nothingToReview}
+            description={copy.logsRecordedOfflineOrCorrectionsThatConflictWith}
           />
         </Card>
       ) : (
         items.map((review) => {
           const vehicleName =
-            vehicles?.items.find((v) => v.id === review.vehicle_id)?.name ?? "Former fleet vehicle";
+            vehicles?.items.find((v) => v.id === review.vehicle_id)?.name ?? copy.formerFleetVehicle;
           const submitter =
             members?.items.find((m) => m.user_id === review.submitted_by)?.display_name ??
-            "Former fleet member";
+            copy.formerFleetMember;
           return (
             <Card key={review.id}>
-              <SectionHeading title={titleize(review.operation.entity_type)}>
+              <SectionHeading title={lookupLabel(copy.reviewLabels, review.operation.entity_type) ?? titleize(review.operation.entity_type)}>
                 <div className="flex items-center gap-2">
                   <span className="text-xs text-ink-caption">
-                    {titleize(review.operation.op)}
+                    {lookupLabel(copy.reviewLabels, review.operation.op) ?? titleize(review.operation.op)}
                   </span>
                   <Badge tone={review.status === "pending" ? "warning" : "neutral"}>
-                    {review.status}
+                    {lookupLabel(copy.reviewLabels, review.status) ?? review.status}
                   </Badge>
                 </div>
               </SectionHeading>
@@ -153,10 +148,10 @@ export default function ReviewsPage() {
                 <DataPlate
                   className=""
                   fields={[
-                    { label: "Vehicle", value: vehicleName },
-                    { label: "Submitted by", value: submitter },
+                    { label: copy.vehicle, value: vehicleName },
+                    { label: copy.submittedBy, value: submitter },
                     {
-                      label: "Received",
+                      label: copy.received,
                       value: formatDateTime(review.created_at),
                       mono: true,
                     },
@@ -168,7 +163,7 @@ export default function ReviewsPage() {
                 </p>
 
                 <div>
-                  <p className="text-xs font-medium text-ink">Proposed change</p>
+                  <p className="text-xs font-medium text-ink">{copy.proposedChange}</p>
                   <div className="mt-2 rounded-lg border border-line-subtle bg-panel p-4">
                     <Fields record={review.operation.payload} />
                   </div>
@@ -176,12 +171,12 @@ export default function ReviewsPage() {
 
                 {comparison?.id === review.id ? (
                   <div>
-                    <p className="text-xs font-medium text-ink">Current record</p>
+                    <p className="text-xs font-medium text-ink">{copy.currentRecord}</p>
                     <div className="mt-2 rounded-lg border border-line-subtle bg-panel p-4">
                       {comparison.record ? (
                         <Fields record={comparison.record} />
                       ) : (
-                        <p className="text-sm text-ink-caption">This is a new record.</p>
+                        <p className="text-sm text-ink-caption">{copy.thisIsANewRecord}</p>
                       )}
                     </div>
                   </div>
@@ -191,7 +186,7 @@ export default function ReviewsPage() {
                   <div className="flex flex-wrap gap-3">
                     {comparison?.id === review.id ? (
                       <Button disabled={busy !== null} onClick={() => void decide(review, "accept")}>
-                        Accept {review.operation.op === "delete" ? "deletion" : "submission"}
+                        {copy.accept}{" "}{review.operation.op === "delete" ? copy.deletion : copy.submission}
                       </Button>
                     ) : (
                       <Button
@@ -199,7 +194,7 @@ export default function ReviewsPage() {
                         disabled={busy !== null}
                         onClick={() => void inspect(review)}
                       >
-                        Compare with current record
+                        {copy.compareWithCurrentRecord}
                       </Button>
                     )}
                     <Button
@@ -207,7 +202,7 @@ export default function ReviewsPage() {
                       disabled={busy !== null}
                       onClick={() => void decide(review, "reject")}
                     >
-                      Reject
+                      {copy.reject}
                     </Button>
                   </div>
                 ) : null}

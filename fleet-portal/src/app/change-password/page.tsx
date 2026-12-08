@@ -1,5 +1,9 @@
 "use client";
 
+import { useFleetMessageState } from "@/i18n/message-state";
+import { useFleetCopy } from "@/i18n/context";
+import { LanguageToggle } from "@/components/layout/language-toggle";
+
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -8,12 +12,13 @@ import { Input } from "@dco/ui/components/input";
 import { useSession } from "@/lib/auth/session-context";
 
 export default function ChangePasswordPage() {
+  const copy = useFleetCopy("changePassword");
   const router = useRouter();
   const { ready, user, passwordChangeRequired, changePassword, signOut } = useSession();
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useFleetMessageState("changePassword", null);
   const [pending, setPending] = useState(false);
 
   useEffect(() => {
@@ -23,7 +28,7 @@ export default function ChangePasswordPage() {
   if (!ready || !user) {
     return (
       <div className="flex min-h-screen items-center justify-center">
-        <p className="text-sm text-ink-caption">Restoring session…</p>
+        <p className="text-sm text-ink-caption">{copy.restoringSession}</p>
       </div>
     );
   }
@@ -32,11 +37,11 @@ export default function ChangePasswordPage() {
     e.preventDefault();
     setError(null);
     if (newPassword !== confirmPassword) {
-      setError("New passwords do not match");
+      setError({ key: "newPasswordsDoNotMatch" });
       return;
     }
     if (newPassword.length < 8) {
-      setError("New password must be at least 8 characters");
+      setError({ key: "newPasswordMustBeAtLeast8Characters" });
       return;
     }
     setPending(true);
@@ -44,7 +49,7 @@ export default function ChangePasswordPage() {
       await changePassword({ currentPassword, newPassword });
       router.replace("/");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Password change failed");
+      setError(err instanceof Error ? err.message : { key: "passwordChangeFailed" });
       setPending(false);
     }
   }
@@ -57,6 +62,7 @@ export default function ChangePasswordPage() {
   return (
     <main className="flex min-h-screen items-center justify-center p-6">
       <div className="w-full max-w-sm">
+        <div className="mb-4 flex justify-end"><LanguageToggle /></div>
         <div className="mb-8 text-center">
           <Image
             src="/autox-logo.png"
@@ -70,7 +76,7 @@ export default function ChangePasswordPage() {
             AutoX Fleet
           </p>
           <p className="mt-2 text-sm text-ink-caption">
-            You signed in with a temporary password. Set a new password to continue.
+            {copy.youSignedInWithATemporaryPasswordSet}
           </p>
         </div>
 
@@ -79,7 +85,7 @@ export default function ChangePasswordPage() {
           className="flex flex-col gap-5 rounded-lg border border-line-subtle bg-card p-6"
         >
           <Input
-            label="Current password"
+            label={copy.currentPassword}
             type="password"
             name="current-password"
             autoComplete="current-password"
@@ -89,18 +95,18 @@ export default function ChangePasswordPage() {
             required
           />
           <Input
-            label="New password"
+            label={copy.newPassword}
             type="password"
             name="new-password"
             autoComplete="new-password"
             placeholder="••••••••"
             value={newPassword}
             onChange={(e) => setNewPassword(e.target.value)}
-            hint="At least 8 characters"
+            hint={copy.atLeast8Characters}
             required
           />
           <Input
-            label="Confirm new password"
+            label={copy.confirmNewPassword}
             type="password"
             name="confirm-new-password"
             autoComplete="new-password"
@@ -117,15 +123,15 @@ export default function ChangePasswordPage() {
           ) : null}
 
           <Button type="submit" disabled={pending}>
-            {pending ? "Updating…" : "Set new password"}
+            {pending ? copy.updating : copy.setNewPassword}
           </Button>
           {passwordChangeRequired ? (
             <p className="text-center text-xs text-ink-caption">
-              Fleet access is locked until your password is changed.
+              {copy.fleetAccessIsLockedUntilYourPasswordIs}
             </p>
           ) : null}
           <Button type="button" variant="ghost" size="sm" onClick={onSignOut}>
-            Sign out
+            {copy.signOut}
           </Button>
         </form>
       </div>

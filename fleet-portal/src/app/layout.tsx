@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import { Barlow, IBM_Plex_Mono, IBM_Plex_Sans } from "next/font/google";
+import localFont from "next/font/local";
 import { cookies, headers } from "next/headers";
 import { THEME_COOKIE, THEME_INIT_SCRIPT, themeClassFromCookie } from "@dco/ui/lib/theme";
 import { Providers } from "./providers";
+import { getFleetCopy } from "@/i18n/dictionary";
 import "./globals.css";
 
 const barlow = Barlow({
@@ -23,28 +25,37 @@ const plexMono = IBM_Plex_Mono({
   weight: ["400", "500"],
 });
 
-export const metadata: Metadata = {
-  title: "AutoX Fleet",
-  description: "AutoX platform — Fleet management portal",
-};
+const myanmar = localFont({
+  src: "./fonts/NotoSansMyanmar.woff2",
+  variable: "--font-myanmar",
+  weight: "400 700",
+  preload: false,
+  adjustFontFallback: false,
+  declarations: [{ prop: "unicode-range", value: "U+1000-109F,U+200C-200D,U+25CC,U+A9E0-A9FF,U+AA60-AA7F,U+116D0-116FF" }],
+});
+
+export async function generateMetadata(): Promise<Metadata> {
+  const { dictionary } = await getFleetCopy();
+  return dictionary.meta;
+}
 
 export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const cookieStore = await cookies();
-  const nonce = (await headers()).get("x-nonce") ?? undefined;
+  const [cookieStore, requestHeaders, copy] = await Promise.all([cookies(), headers(), getFleetCopy()]);
+  const nonce = requestHeaders.get("x-nonce") ?? undefined;
   const theme = themeClassFromCookie(cookieStore.get(THEME_COOKIE)?.value);
 
   return (
-    <html lang="en" className={theme} suppressHydrationWarning>
+    <html lang={copy.locale} className={theme} suppressHydrationWarning>
       <body
         suppressHydrationWarning
-        className={`${barlow.variable} ${plexSans.variable} ${plexMono.variable} bg-bg font-sans text-ink antialiased`}
+        className={`${barlow.variable} ${plexSans.variable} ${plexMono.variable} ${myanmar.variable} bg-bg font-sans text-ink antialiased`}
       >
         <script nonce={nonce} dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
-        <Providers>{children}</Providers>
+        <Providers copy={copy}>{children}</Providers>
       </body>
     </html>
   );

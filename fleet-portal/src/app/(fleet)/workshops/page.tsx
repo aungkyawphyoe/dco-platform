@@ -1,12 +1,15 @@
 "use client";
 
+import { formatMessage, lookupLabel } from "@/i18n/format";
+import { useFleetMessageState } from "@/i18n/message-state";
+import { useFleetCopy } from "@/i18n/context";
 import { useState } from "react";
 import { FleetGuideHeader } from "@/components/guides/fleet-guide-header";
 import { Card } from "@dco/ui/components/card";
 import { Badge } from "@dco/ui/components/badge";
 import { Button } from "@dco/ui/components/button";
 import { Input } from "@dco/ui/components/input";
-import { Modal } from "@dco/ui/components/modal";
+import { FleetModal } from "@/components/layout/fleet-modal";
 import { EmptyState } from "@dco/ui/components/empty-state";
 import { SkeletonTable } from "@dco/ui/components/skeleton";
 import { SectionHeading } from "@dco/ui/components/section-heading";
@@ -27,6 +30,7 @@ import { useOrgId, useOrgRole } from "@/lib/auth/session-context";
 import { formatDate } from "@dco/ui/lib/format";
 
 export default function WorkshopsPage() {
+  const copy = useFleetCopy("workshops");
   const orgId = useOrgId();
   const role = useOrgRole();
   const isAdmin = role === "org_admin";
@@ -37,13 +41,13 @@ export default function WorkshopsPage() {
 
   const [showAdd, setShowAdd] = useState(false);
   const [partnerId, setPartnerId] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useFleetMessageState("workshops", null);
 
   async function onApprove() {
     setError(null);
     const id = partnerId.trim();
     if (!id) {
-      setError("Partner ID is required");
+      setError({ key: "partnerIdIsRequired" });
       return;
     }
     try {
@@ -51,7 +55,7 @@ export default function WorkshopsPage() {
       setShowAdd(false);
       setPartnerId("");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Approval failed");
+      setError(err instanceof Error ? err.message : { key: "approvalFailed" });
     }
   }
 
@@ -61,33 +65,33 @@ export default function WorkshopsPage() {
   return (
     <div className="flex flex-col gap-6">
       <FleetGuideHeader guide="workshops"
-        title="Workshops"
-        meta={workshops.length ? `${workshops.length} approved, ${verified} verified` : undefined}
-        description="Approved workshop partners for warranty coverage and service"
+        title={copy.workshops}
+        meta={workshops.length ? formatMessage(copy.approvedVerified, { length: String(workshops.length), verified: String(verified) }) : undefined}
+        description={copy.approvedWorkshopPartnersForWarrantyCoverageAndService}
         actions={
-          isAdmin ? <Button onClick={() => setShowAdd(true)}>Approve workshop</Button> : null
+          isAdmin ? <Button onClick={() => setShowAdd(true)}>{copy.approveWorkshop}</Button> : null
         }
       />
 
       <Card>
-        <SectionHeading title="Approved workshops" count={workshops.length} />
+        <SectionHeading title={copy.approvedWorkshops} count={workshops.length} />
         {isLoading ? (
           <div className="p-5">
             <SkeletonTable rows={3} cols={5} />
           </div>
         ) : workshops.length === 0 ? (
           <EmptyState
-            title="No approved workshops"
-            description="Approve verified workshop partners by their partner ID."
+            title={copy.noApprovedWorkshops}
+            description={copy.approveVerifiedWorkshopPartnersByTheirPartnerId}
           />
         ) : (
           <Table>
             <TableHead>
               <TableRow>
-                <TableHeadCell>Name</TableHeadCell>
-                <TableHeadCell>Contact</TableHeadCell>
-                <TableHeadCell>Status</TableHeadCell>
-                <TableHeadCell>Added</TableHeadCell>
+                <TableHeadCell>{copy.name}</TableHeadCell>
+                <TableHeadCell>{copy.contact}</TableHeadCell>
+                <TableHeadCell>{copy.status}</TableHeadCell>
+                <TableHeadCell>{copy.added}</TableHeadCell>
                 <TableHeadCell />
               </TableRow>
             </TableHead>
@@ -101,7 +105,7 @@ export default function WorkshopsPage() {
                   </TableCell>
                   <TableCell>
                     <Badge tone={workshop.status === "verified" ? "success" : "warning"}>
-                      {workshop.status}
+                      {lookupLabel(copy.statuses, workshop.status) ?? workshop.status}
                     </Badge>
                   </TableCell>
                   <TableCell className="font-mono text-xs text-ink-caption">
@@ -115,7 +119,7 @@ export default function WorkshopsPage() {
                         onClick={() => void revoke.mutateAsync(workshop.id)}
                         disabled={revoke.isPending}
                       >
-                        Revoke
+                        {copy.revoke}
                       </Button>
                     ) : null}
                   </TableCell>
@@ -126,26 +130,26 @@ export default function WorkshopsPage() {
         )}
       </Card>
 
-      <Modal
+      <FleetModal
         open={showAdd}
         onClose={() => setShowAdd(false)}
-        title="Approve workshop"
-        confirmLabel="Approve"
+        title={copy.approveWorkshop}
+        confirmLabel={copy.approve}
         loading={approve.isPending}
         onSubmit={() => void onApprove()}
       >
         <div className="flex flex-col gap-3">
           <Input
-            label="Workshop partner ID (UUID)"
+            label={copy.workshopPartnerIdUuid}
             value={partnerId}
             onChange={(e) => setPartnerId(e.target.value)}
-            hint="Must be a verified workshop partner provisioned by AutoX Admin."
+            hint={copy.mustBeAVerifiedWorkshopPartnerProvisionedBy}
           />
           {error ? (
             <p className="rounded-md bg-danger-dim px-3 py-2 text-sm text-danger">{error}</p>
           ) : null}
         </div>
-      </Modal>
+      </FleetModal>
     </div>
   );
 }

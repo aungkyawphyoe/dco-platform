@@ -1,11 +1,15 @@
 "use client";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { useState } from "react";
+import { useState, type ComponentProps } from "react";
 import { SessionProvider } from "@/lib/auth/session-context";
 import { ThemeProvider } from "@dco/ui/lib/theme-context";
+import { FleetLocaleProvider } from "@/i18n/context";
 
-export function Providers({ children }: { children: React.ReactNode }) {
+export function Providers({ children, copy }: {
+  children: React.ReactNode;
+  copy: ComponentProps<typeof FleetLocaleProvider>["value"];
+}) {
   const [queryClient] = useState(
     () =>
       new QueryClient({
@@ -18,7 +22,9 @@ export function Providers({ children }: { children: React.ReactNode }) {
   return (
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
-        <SessionProvider>{children}</SessionProvider>
+        <SessionProvider>
+          <FleetLocaleProvider value={copy}>{children}</FleetLocaleProvider>
+        </SessionProvider>
       </ThemeProvider>
     </QueryClientProvider>
   );

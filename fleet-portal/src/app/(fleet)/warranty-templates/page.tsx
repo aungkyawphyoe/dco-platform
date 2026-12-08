@@ -1,12 +1,15 @@
 "use client";
 
+import { useFleetMessageState } from "@/i18n/message-state";
+import { useFleetCopy } from "@/i18n/context";
+import { formatMessage } from "@/i18n/format";
 import { useState } from "react";
 import { FleetGuideHeader } from "@/components/guides/fleet-guide-header";
 import { Card } from "@dco/ui/components/card";
 import { Badge } from "@dco/ui/components/badge";
 import { Button } from "@dco/ui/components/button";
 import { Input } from "@dco/ui/components/input";
-import { Modal } from "@dco/ui/components/modal";
+import { FleetModal } from "@/components/layout/fleet-modal";
 import { EmptyState } from "@dco/ui/components/empty-state";
 import { Skeleton } from "@dco/ui/components/skeleton";
 import { Stat } from "@dco/ui/components/stat";
@@ -28,6 +31,7 @@ const blankForm = {
 };
 
 export default function WarrantyTemplatesPage() {
+  const copy = useFleetCopy("warrantyTemplates");
   const orgId = useOrgId();
   const role = useOrgRole();
   const isAdmin = role === "org_admin";
@@ -38,12 +42,12 @@ export default function WarrantyTemplatesPage() {
 
   const [showCreate, setShowCreate] = useState(false);
   const [form, setForm] = useState(blankForm);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useFleetMessageState("warrantyTemplates", null);
 
   async function onCreate() {
     setError(null);
     if (!form.name) {
-      setError("Name is required");
+      setError({ key: "nameIsRequired" });
       return;
     }
     try {
@@ -64,7 +68,7 @@ export default function WarrantyTemplatesPage() {
       setShowCreate(false);
       setForm(blankForm);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to create template");
+      setError(err instanceof Error ? err.message : { key: "failedToCreateTemplate" });
     }
   }
 
@@ -73,11 +77,11 @@ export default function WarrantyTemplatesPage() {
   return (
     <div className="flex flex-col gap-6">
       <FleetGuideHeader guide="warrantyTemplates"
-        title="Warranty templates"
-        meta={templates.length ? `${templates.length} templates` : undefined}
-        description="Duration, mileage limits, coverage, and approved workshops"
+        title={copy.warrantyTemplates}
+        meta={templates.length ? formatMessage(copy.templates, { length: String(templates.length) }) : undefined}
+        description={copy.durationMileageLimitsCoverageAndApprovedWorkshops}
         actions={
-          isAdmin ? <Button onClick={() => setShowCreate(true)}>New template</Button> : null
+          isAdmin ? <Button onClick={() => setShowCreate(true)}>{copy.newTemplate}</Button> : null
         }
       />
 
@@ -89,10 +93,10 @@ export default function WarrantyTemplatesPage() {
       ) : templates.length === 0 ? (
         <Card>
           <EmptyState
-            title="No warranty templates"
-            description="Create templates to apply warranties on vehicle transfer."
+            title={copy.noWarrantyTemplates}
+            description={copy.createTemplatesToApplyWarrantiesOnVehicleTransfer}
             action={
-              isAdmin ? <Button onClick={() => setShowCreate(true)}>New template</Button> : null
+              isAdmin ? <Button onClick={() => setShowCreate(true)}>{copy.newTemplate}</Button> : null
             }
           />
         </Card>
@@ -113,20 +117,20 @@ export default function WarrantyTemplatesPage() {
                       onClick={() => void deleteTemplate.mutateAsync(template.id)}
                       disabled={deleteTemplate.isPending}
                     >
-                      Delete
+                      {copy.delete}
                     </Button>
                   ) : null}
                 </div>
 
                 <div className="mt-4 flex flex-wrap gap-x-10 gap-y-4">
-                  <Stat label="Duration" value={`${template.duration_years} yr`} />
+                  <Stat label={copy.duration} value={`${template.duration_years} yr`} />
                   <Stat
-                    label="Mileage limit"
+                    label={copy.mileageLimit}
                     value={`${template.mileage_limit_km.toLocaleString(undefined, { maximumFractionDigits: 0 })} km`}
                   />
                   <Stat
-                    label="Approved workshops"
-                    value={workshops ? workshops.toLocaleString() : "None"}
+                    label={copy.approvedWorkshops}
+                    value={workshops ? workshops.toLocaleString() : copy.none}
                   />
                 </div>
 
@@ -138,12 +142,12 @@ export default function WarrantyTemplatesPage() {
                       </Badge>
                     ))
                   ) : (
-                    <span className="text-xs text-ink-caption">No coverage categories listed</span>
+                    <span className="text-xs text-ink-caption">{copy.noCoverageCategoriesListed}</span>
                   )}
                 </div>
 
                 {template.exclusions ? (
-                  <p className="mt-4 text-xs text-danger">Excludes {template.exclusions}</p>
+                  <p className="mt-4 text-xs text-danger">{formatMessage(copy.excludes, { exclusions: String(template.exclusions ?? "") })}</p>
                 ) : null}
               </Card>
             );
@@ -151,23 +155,23 @@ export default function WarrantyTemplatesPage() {
         </div>
       )}
 
-      <Modal
+      <FleetModal
         open={showCreate}
         onClose={() => setShowCreate(false)}
-        title="New warranty template"
-        confirmLabel="Create"
+        title={copy.newWarrantyTemplate}
+        confirmLabel={copy.create}
         loading={createTemplate.isPending}
         onSubmit={() => void onCreate()}
       >
         <div className="flex flex-col gap-3">
           <Input
-            label="Name"
+            label={copy.name}
             value={form.name}
             onChange={(e) => setForm({ ...form, name: e.target.value })}
           />
           <div className="grid grid-cols-2 gap-3">
             <Input
-              label="Duration (years)"
+              label={copy.durationYears}
               type="number"
               min={1}
               max={10}
@@ -175,7 +179,7 @@ export default function WarrantyTemplatesPage() {
               onChange={(e) => setForm({ ...form, duration_years: Number(e.target.value) })}
             />
             <Input
-              label="Distance limit (km)"
+              label={copy.distanceLimitKm}
               type="number"
               min={1000}
               value={form.mileage_limit_km}
@@ -183,26 +187,26 @@ export default function WarrantyTemplatesPage() {
             />
           </div>
           <Input
-            label="Coverage categories (comma-separated)"
+            label={copy.coverageCategoriesCommaSeparated}
             value={form.coverage_categories}
             onChange={(e) => setForm({ ...form, coverage_categories: e.target.value })}
           />
           <Input
-            label="Exclusions"
+            label={copy.exclusions}
             value={form.exclusions}
             onChange={(e) => setForm({ ...form, exclusions: e.target.value })}
           />
           <Input
-            label="Approved workshop IDs (comma-separated UUIDs)"
+            label={copy.approvedWorkshopIdsCommaSeparatedUuids}
             value={form.approved_workshop_ids}
             onChange={(e) => setForm({ ...form, approved_workshop_ids: e.target.value })}
-            hint="Workshops must already be approved for this organization."
+            hint={copy.workshopsMustAlreadyBeApprovedForThisOrganization}
           />
           {error ? (
             <p className="rounded-md bg-danger-dim px-3 py-2 text-sm text-danger">{error}</p>
           ) : null}
         </div>
-      </Modal>
+      </FleetModal>
     </div>
   );
 }

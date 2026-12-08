@@ -1,5 +1,7 @@
 "use client";
 
+import { useFleetCopy } from "@/i18n/context";
+import { formatMessage } from "@/i18n/format";
 import { useState } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
@@ -16,34 +18,9 @@ import { vehicleServiceHref, workOrderHref } from "@/lib/fleet-record-links";
 type Entry = components["schemas"]["VehicleHistoryEntry"];
 type History = paths["/organizations/{id}/vehicles/{vehicleId}/history"]["get"]["responses"][200]["content"]["application/json"];
 
-const filters = [
-  { label: "All", kind: "all" },
-  { label: "Incidents", kind: "incident" },
-  { label: "Work orders", kind: "work_order" },
-  { label: "Services", kind: "service" },
-] as const;
 
-const descriptions = {
-  all: "No vehicle history yet",
-  incident: "No incidents recorded",
-  work_order: "No work orders recorded",
-  service: "No services recorded",
-};
 
-const kinds: Record<Entry["kind"], string> = {
-  incident: "Incident",
-  work_order: "Work order",
-  service: "Service",
-};
 
-const statusLabels = {
-  open: "Open",
-  closed: "Closed",
-  reported: "Reported",
-  in_progress: "In progress",
-  completed: "Completed",
-  cancelled: "Cancelled",
-};
 
 const tones = {
   open: "warning",
@@ -58,8 +35,9 @@ const recordLink = "w-fit text-sm text-gold underline underline-offset-2 focus-v
 const serviceDate = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeZone: "UTC" });
 
 function TimelineRow({ entry, vehicleId }: { entry: Entry; vehicleId: string }) {
+  const copy = useFleetCopy("vehicleHistory");
   const title = entry.kind === "service"
-    ? entry.is_reading ? "Odometer reading" : entry.title
+    ? entry.is_reading ? copy.odometerReading : entry.title
     : entry.title.replaceAll("_", " ");
   const when = entry.kind === "service" ? serviceDate.format(new Date(entry.occurred_at)) : formatDateTime(entry.occurred_at);
 
@@ -70,14 +48,14 @@ function TimelineRow({ entry, vehicleId }: { entry: Entry; vehicleId: string }) 
           <time dateTime={entry.occurred_at} className="text-xs text-ink-caption sm:pt-1">{when}</time>
           <span className="min-w-0">
             <span className="block text-xs text-ink-caption">
-              {entry.kind === "service" && entry.is_reading ? "Reading" : kinds[entry.kind]}
+              {entry.kind === "service" && entry.is_reading ? copy.reading : copy.kinds[entry.kind]}
             </span>
             <span className={`block break-words font-display font-semibold text-ink ${entry.kind === "service" ? "" : "capitalize"}`}>{title}</span>
           </span>
           <span className="flex items-center gap-3 sm:justify-end">
             {entry.kind === "service"
               ? !entry.is_reading && <span className="font-mono text-xs">{entry.total_cost.toLocaleString()} {entry.currency}</span>
-              : <Badge tone={tones[entry.status]}>{statusLabels[entry.status]}</Badge>}
+              : <Badge tone={tones[entry.status]}>{copy.statusLabels[entry.status]}</Badge>}
             <span aria-hidden="true" className="ml-auto size-2 shrink-0 rotate-45 border-r border-b border-current text-ink-caption group-open:rotate-[225deg]" />
           </span>
         </summary>
@@ -85,12 +63,12 @@ function TimelineRow({ entry, vehicleId }: { entry: Entry; vehicleId: string }) 
           {entry.description && <p className="max-w-prose whitespace-pre-wrap break-words">{entry.description}</p>}
           {entry.kind === "incident" && (
             <>
-              <Link className={recordLink} href={`/incidents?incident=${encodeURIComponent(entry.id)}`}>View incident</Link>
+              <Link className={recordLink} href={`/incidents?incident=${encodeURIComponent(entry.id)}`}>{copy.viewIncident}</Link>
               {entry.work_orders.length > 0 && (
                 <ul className="space-y-2">
                   {entry.work_orders.map((order) => (
                     <li key={order.id}>
-                      <Link className={recordLink} href={workOrderHref(vehicleId, order.id)}>Work order: {order.description}</Link>
+                      <Link className={recordLink} href={workOrderHref(vehicleId, order.id)}>{formatMessage(copy.workOrder, { description: String(order.description ?? "") })}</Link>
                     </li>
                   ))}
                 </ul>
@@ -99,20 +77,20 @@ function TimelineRow({ entry, vehicleId }: { entry: Entry; vehicleId: string }) 
           )}
           {entry.kind === "work_order" && (
             <>
-              {entry.resolved_at && <p>Completed {formatDateTime(entry.resolved_at)}</p>}
+              {entry.resolved_at && <p>{formatMessage(copy.completed, { dateTime: String(formatDateTime(entry.resolved_at) ?? "") })}</p>}
               {entry.resolution_notes && <p className="max-w-prose whitespace-pre-wrap break-words">{entry.resolution_notes}</p>}
-              {entry.cancelled_at && <p>Cancelled {formatDateTime(entry.cancelled_at)}</p>}
+              {entry.cancelled_at && <p>{formatMessage(copy.cancelled, { dateTime: String(formatDateTime(entry.cancelled_at) ?? "") })}</p>}
               {entry.cancellation_reason && <p className="max-w-prose whitespace-pre-wrap break-words">{entry.cancellation_reason}</p>}
-              <Link className={recordLink} href={workOrderHref(vehicleId, entry.id)}>View work order</Link>
-              {entry.service_record_id && <Link className={recordLink} href={vehicleServiceHref(vehicleId, entry.service_record_id)}>View linked service record</Link>}
+              <Link className={recordLink} href={workOrderHref(vehicleId, entry.id)}>{copy.viewWorkOrder}</Link>
+              {entry.service_record_id && <Link className={recordLink} href={vehicleServiceHref(vehicleId, entry.service_record_id)}>{copy.viewLinkedServiceRecord}</Link>}
             </>
           )}
           {entry.kind === "service" && (
             <>
               {entry.workshop_name && <p className="break-words">{entry.workshop_name}</p>}
-              {entry.odometer !== null && <p>{entry.odometer.toLocaleString()} km</p>}
-              <Link className={recordLink} href={vehicleServiceHref(vehicleId, entry.id)}>View service record</Link>
-              {entry.work_order_id && <Link className={recordLink} href={workOrderHref(vehicleId, entry.work_order_id)}>View linked work order</Link>}
+              {entry.odometer !== null && <p>{entry.odometer.toLocaleString()}{" "}{copy.km}</p>}
+              <Link className={recordLink} href={vehicleServiceHref(vehicleId, entry.id)}>{copy.viewServiceRecord}</Link>
+              {entry.work_order_id && <Link className={recordLink} href={workOrderHref(vehicleId, entry.work_order_id)}>{copy.viewLinkedWorkOrder}</Link>}
             </>
           )}
         </div>
@@ -122,6 +100,13 @@ function TimelineRow({ entry, vehicleId }: { entry: Entry; vehicleId: string }) 
 }
 
 export function VehicleHistory({ orgId, vehicleId }: { orgId: string; vehicleId: string }) {
+  const copy = useFleetCopy("vehicleHistory");
+  const filters = [
+    { kind: "all", label: copy.all },
+    { kind: "incident", label: copy.incidents },
+    { kind: "work_order", label: copy.workOrders },
+    { kind: "service", label: copy.services },
+  ] as const;
   const [filter, setFilter] = useState<typeof filters[number]["kind"]>("all");
   const [page, setPage] = useState(1);
   const search = new URLSearchParams({ page: String(page) });
@@ -132,8 +117,8 @@ export function VehicleHistory({ orgId, vehicleId }: { orgId: string; vehicleId:
   });
 
   return (
-    <section aria-label="Vehicle history" className="flex flex-col gap-4">
-      <div role="group" aria-label="History type" className="flex flex-wrap gap-1.5 sm:gap-2">
+    <section aria-label={copy.vehicleHistory} className="flex flex-col gap-4">
+      <div role="group" aria-label={copy.historyType} className="flex flex-wrap gap-1.5 sm:gap-2">
         {filters.map(({ kind, label }) => (
           <Button key={kind} type="button" size="sm" variant="secondary"
             aria-pressed={filter === kind}
@@ -145,14 +130,14 @@ export function VehicleHistory({ orgId, vehicleId }: { orgId: string; vehicleId:
       </div>
       <Card>
         {history.isPending ? (
-          <div role="status" aria-label="Loading history" className="space-y-3 p-5">
+          <div role="status" aria-label={copy.loadingHistory} className="space-y-3 p-5">
             {[0, 1, 2].map((index) => <Skeleton key={index} className="h-12 w-full" />)}
           </div>
         ) : history.isError ? (
-          <EmptyState title="Could not load vehicle history"
-            action={<Button variant="secondary" onClick={() => void history.refetch()}>Try again</Button>} />
+          <EmptyState title={copy.couldNotLoadVehicleHistory}
+            action={<Button variant="secondary" onClick={() => void history.refetch()}>{copy.tryAgain}</Button>} />
         ) : history.data.items.length === 0 ? (
-          <EmptyState title={page === 1 ? descriptions[filter] : "No history on this page"} />
+          <EmptyState title={page === 1 ? copy.descriptions[filter] : copy.noHistoryOnThisPage} />
         ) : (
           <ol className="divide-y divide-line-subtle">
             {history.data.items.map((entry) => <TimelineRow key={`${entry.kind}:${entry.id}`} entry={entry} vehicleId={vehicleId} />)}
@@ -161,8 +146,8 @@ export function VehicleHistory({ orgId, vehicleId }: { orgId: string; vehicleId:
       </Card>
       {(page > 1 || history.data?.hasMore) && (
         <div className="flex gap-2 self-end">
-          <Button type="button" variant="secondary" disabled={page === 1} onClick={() => setPage(page - 1)}>Previous</Button>
-          <Button type="button" variant="secondary" disabled={!history.data?.hasMore} onClick={() => setPage(page + 1)}>Next</Button>
+          <Button type="button" variant="secondary" disabled={page === 1} onClick={() => setPage(page - 1)}>{copy.previous}</Button>
+          <Button type="button" variant="secondary" disabled={!history.data?.hasMore} onClick={() => setPage(page + 1)}>{copy.next}</Button>
         </div>
       )}
     </section>

@@ -1,5 +1,7 @@
 "use client";
 
+import { useFleetMessageState } from "@/i18n/message-state";
+import { useFleetCopy } from "@/i18n/context";
 import { useEffect, useId, useRef, useState } from "react";
 import { Html5Qrcode, Html5QrcodeSupportedFormats } from "html5-qrcode";
 import { Button } from "@dco/ui/components/button";
@@ -14,12 +16,13 @@ interface QrScannerProps {
 export function QrScanner({
   onScan,
   onCancel,
-  title = "Scan QR code",
-  hint = "Point the camera at the buyer's account code QR",
+  title,
+  hint,
 }: QrScannerProps) {
+  const copy = useFleetCopy("qrScanner");
   const readerId = useId();
   const [scanner, setScanner] = useState<Html5Qrcode | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useFleetMessageState("qrScanner", null);
   const [scanning, setScanning] = useState(false);
   const scannedRef = useRef(false);
 
@@ -64,8 +67,8 @@ export function QrScanner({
         setScanning(false);
         setError(
           err?.message?.includes("permission")
-            ? "Camera permission denied. Enter the account ID manually."
-            : "Could not start camera. Enter the account ID manually.",
+            ? { key: "cameraPermissionDeniedEnterTheAccountIdManually" }
+            : { key: "couldNotStartCameraEnterTheAccountId" },
         );
       });
 
@@ -73,12 +76,12 @@ export function QrScanner({
       scannedRef.current = false;
       void scanner.stop().catch(() => {}).finally(() => setScanning(false));
     };
-  }, [scanner, scanning, onScan]);
+  }, [scanner, scanning, onScan, setError]);
 
   return (
     <div className="flex flex-col items-center gap-4 rounded-lg border border-line-subtle bg-card p-5">
-      <h3 className="text-sm font-semibold text-ink">{title}</h3>
-      <p className="text-xs text-ink-caption text-center">{hint}</p>
+      <h3 className="text-sm font-semibold text-ink">{title ?? copy.scanQrCode}</h3>
+      <p className="text-xs text-ink-caption text-center">{hint ?? copy.pointTheCameraAtTheBuyerSAccount}</p>
 
       <div
         id={readerId}
@@ -93,13 +96,13 @@ export function QrScanner({
         </div>
       ) : (
         <p className="text-xs text-ink-faint">
-          Scanning…{" "}
+          {copy.scanning}{" "}
           <span className="inline-block w-4 h-4 animate-pulse bg-current" />
         </p>
       )}
 
       <Button type="button" variant="ghost" size="sm" onClick={onCancel}>
-        Enter account ID manually
+        {copy.enterAccountIdManually}
       </Button>
     </div>
   );

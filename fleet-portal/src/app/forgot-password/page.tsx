@@ -1,5 +1,10 @@
 "use client";
 
+import { useFleetMessageState } from "@/i18n/message-state";
+import { useFleetCopy } from "@/i18n/context";
+import { formatMessage } from "@/i18n/format";
+import { LanguageToggle } from "@/components/layout/language-toggle";
+
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
@@ -7,7 +12,7 @@ import { z } from "zod";
 import { Button } from "@dco/ui/components/button";
 import { Card } from "@dco/ui/components/card";
 import { Input } from "@dco/ui/components/input";
-import { parseApiError } from "@/lib/api/errors";
+import { ApiError, parseApiError } from "@/lib/api/errors";
 
 const challengeSchema = z.object({
   challenge_id: z.uuid(),
@@ -16,7 +21,21 @@ const challengeSchema = z.object({
 
 type Step = { kind: "email" } | { kind: "code"; challengeId: string; resendAt: number } | { kind: "done" };
 
+const recoveryErrors = {
+  validation: "validation",
+  recovery_unavailable: "recoveryUnavailable",
+  invalid_code: "invalidCode",
+  invalid_origin: "invalidOrigin",
+  rate_limited: "rateLimited",
+  service_unavailable: "authUnavailable",
+} as const;
+
+function isRecoveryError(code: string): code is keyof typeof recoveryErrors {
+  return Object.hasOwn(recoveryErrors, code);
+}
+
 export default function ForgotPasswordPage() {
+  const copy = useFleetCopy("forgotPassword");
   const [step, setStep] = useState<Step>({ kind: "email" });
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
@@ -24,7 +43,7 @@ export default function ForgotPasswordPage() {
   const [confirmation, setConfirmation] = useState("");
   const [remaining, setRemaining] = useState(0);
   const [pending, setPending] = useState<"sending" | "resetting" | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useFleetMessageState("forgotPassword", null);
   const completed = useRef<HTMLAnchorElement>(null);
   const resendAt = step.kind === "code" ? step.resendAt : 0;
 
@@ -54,13 +73,14 @@ export default function ForgotPasswordPage() {
       });
       if (!response.ok) throw await parseApiError(response);
       const result = challengeSchema.safeParse(await response.json());
-      if (!result.success) throw new Error("Could not request a code. Try again shortly.");
+      if (!result.success) { setError({ key: "invalidChallenge" }); return; }
       const { challenge_id, resend_after } = result.data;
       setCode("");
       setRemaining(resend_after);
       setStep({ kind: "code", challengeId: challenge_id, resendAt: Date.now() + resend_after * 1000 });
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : "Could not request a code.");
+      const key = failure instanceof ApiError && isRecoveryError(failure.code) ? recoveryErrors[failure.code] : undefined;
+      setError(key ? { key } : failure instanceof Error ? failure.message : { key: "couldNotRequestACode" });
     } finally {
       setPending(null);
     }
@@ -70,7 +90,7 @@ export default function ForgotPasswordPage() {
     event.preventDefault();
     if (step.kind !== "code") return;
     if (password !== confirmation) {
-      setError("The new passwords do not match.");
+      setError({ key: "theNewPasswordsDoNotMatch" });
       return;
     }
     setError(null);
@@ -87,7 +107,8 @@ export default function ForgotPasswordPage() {
       setCode("");
       setStep({ kind: "done" });
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : "Could not reset the password.");
+      const key = failure instanceof ApiError && isRecoveryError(failure.code) ? recoveryErrors[failure.code] : undefined;
+      setError(key ? { key } : failure instanceof Error ? failure.message : { key: "couldNotResetThePassword" });
     } finally {
       setPending(null);
     }
@@ -100,40 +121,41 @@ export default function ForgotPasswordPage() {
   return (
     <main className="flex min-h-screen items-center justify-center p-6">
       <div className="w-full max-w-sm">
+        <div className="mb-4 flex justify-end"><LanguageToggle /></div>
         <header className="mb-8 text-center">
           <Image src="/autox-logo.png" alt="AutoX Fleet" width={96} height={96} priority className="mx-auto mb-4 size-24 rounded-lg bg-white" />
           <h1 className="font-display text-3xl font-semibold tracking-tight text-gold">
-            {step.kind === "done" ? "Password reset" : "Reset your password"}
+            {step.kind === "done" ? copy.passwordReset : copy.resetYourPassword}
           </h1>
           <p className="mt-2 text-sm text-ink-caption" role="status">
-            {step.kind === "email" && "Enter your Fleet Portal email to request a recovery code."}
-            {step.kind === "code" && <>If an account can be recovered, a six-digit code will arrive at <span className="break-all font-medium text-ink">{email.trim()}</span>.</>}
-            {step.kind === "done" && "You can now sign in with your new password."}
+            {step.kind === "email" && copy.enterYourFleetPortalEmailToRequestA}
+            {step.kind === "code" && <>{copy.ifAnAccountCanBeRecoveredASix}{" "}<span className="break-all font-medium text-ink">{email.trim()}</span>.</>}
+            {step.kind === "done" && copy.youCanNowSignInWithYourNew}
           </p>
         </header>
 
         <Card className="flex flex-col gap-4 p-6">
           {step.kind === "email" && (
             <form onSubmit={sendCode} className="flex flex-col gap-4">
-              <Input label="Email" type="email" name="email" autoComplete="email" maxLength={254} value={email}
+              <Input label={copy.email} type="email" name="email" autoComplete="email" maxLength={254} value={email}
                 onChange={event => setEmail(event.target.value)} required />
               {errorMessage}
-              <Button type="submit" disabled={!!pending}>{pending ? "Requesting code…" : "Send recovery code"}</Button>
+              <Button type="submit" disabled={!!pending}>{pending ? copy.requestingCode : copy.sendRecoveryCode}</Button>
             </form>
           )}
           {step.kind === "code" && (
             <form onSubmit={resetPassword} className="flex flex-col gap-4">
-              <Input key={step.challengeId} autoFocus label="Recovery code" name="code" autoComplete="one-time-code" inputMode="numeric"
+              <Input key={step.challengeId} autoFocus label={copy.recoveryCode} name="code" autoComplete="one-time-code" inputMode="numeric"
                 pattern="[0-9]{6}" maxLength={6} value={code} onChange={event => setCode(event.target.value.replace(/\D/g, ""))} required />
-              <Input label="New password" type="password" name="new-password" autoComplete="new-password" value={password}
-                onChange={event => setPassword(event.target.value)} minLength={8} maxLength={128} hint="At least 8 characters" required />
-              <Input label="Confirm new password" type="password" name="confirm-password" autoComplete="new-password" value={confirmation}
+              <Input label={copy.newPassword} type="password" name="new-password" autoComplete="new-password" value={password}
+                onChange={event => setPassword(event.target.value)} minLength={8} maxLength={128} hint={copy.atLeast8Characters} required />
+              <Input label={copy.confirmNewPassword} type="password" name="confirm-password" autoComplete="new-password" value={confirmation}
                 onChange={event => setConfirmation(event.target.value)} minLength={8} maxLength={128} required />
               {errorMessage}
-              <Button type="submit" disabled={!!pending}>{pending === "resetting" ? "Resetting password…" : "Reset password"}</Button>
+              <Button type="submit" disabled={!!pending}>{pending === "resetting" ? copy.resettingPassword : copy.resetPassword}</Button>
               <div className="flex flex-wrap justify-between gap-2">
                 <Button type="button" variant="ghost" size="sm" disabled={!!pending || remaining > 0} onClick={() => void sendCode()}>
-                  {pending === "sending" ? "Requesting code…" : remaining ? `Resend code (${remaining}s)` : "Resend code"}
+                  {pending === "sending" ? copy.requestingCode : remaining ? formatMessage(copy.resendCodeS, { remaining: String(remaining) }) : copy.resendCode}
                 </Button>
                 <Button type="button" variant="ghost" size="sm" disabled={!!pending} onClick={() => {
                   setError(null);
@@ -141,13 +163,13 @@ export default function ForgotPasswordPage() {
                   setConfirmation("");
                   setStep({ kind: "email" });
                 }}>
-                  Change email
+                  {copy.changeEmail}
                 </Button>
               </div>
             </form>
           )}
           <Link href="/login" ref={completed} className="self-center rounded-sm py-2 text-center text-sm font-medium text-link hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus">
-            {step.kind === "done" ? "Sign in" : "Back to sign in"}
+            {step.kind === "done" ? copy.signIn : copy.backToSignIn}
           </Link>
         </Card>
       </div>

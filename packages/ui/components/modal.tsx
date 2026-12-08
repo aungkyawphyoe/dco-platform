@@ -9,6 +9,8 @@ export function Modal({
   title,
   children,
   confirmLabel = "Confirm",
+  cancelLabel = "Cancel",
+  workingLabel = "Working...",
   onConfirm,
   onSubmit,
   destructive = false,
@@ -21,6 +23,8 @@ export function Modal({
   title: string;
   children: React.ReactNode;
   confirmLabel?: string;
+  cancelLabel?: string;
+  workingLabel?: string;
   onConfirm?: () => void;
   onSubmit?: () => void;
   destructive?: boolean;
@@ -82,7 +86,7 @@ export function Modal({
         ) : (
           <div className="mt-6 flex shrink-0 justify-end gap-3">
             <Button variant="secondary" size="sm" onClick={onClose}>
-              Cancel
+              {cancelLabel}
             </Button>
             <Button
               variant={destructive ? "destructive" : "primary"}
@@ -90,7 +94,7 @@ export function Modal({
               onClick={onSubmit ?? onConfirm}
               disabled={loading}
             >
-              {loading ? "Working..." : confirmLabel}
+              {loading ? workingLabel : confirmLabel}
             </Button>
           </div>
         )}

@@ -1,5 +1,8 @@
 "use client";
 
+import { useFleetMessageState } from "@/i18n/message-state";
+import { useFleetCopy } from "@/i18n/context";
+import { formatMessage, lookupLabel } from "@/i18n/format";
 import { useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { FleetGuideHeader } from "@/components/guides/fleet-guide-header";
@@ -8,7 +11,7 @@ import { Badge } from "@dco/ui/components/badge";
 import { Button } from "@dco/ui/components/button";
 import { Input } from "@dco/ui/components/input";
 import { Select } from "@dco/ui/components/select";
-import { Modal } from "@dco/ui/components/modal";
+import { FleetModal } from "@/components/layout/fleet-modal";
 import { SearchInput } from "@dco/ui/components/search-input";
 import { EmptyState } from "@dco/ui/components/empty-state";
 import { SkeletonTable } from "@dco/ui/components/skeleton";
@@ -27,17 +30,10 @@ import {
   useVehicles,
 } from "@/lib/api/hooks";
 import {
-  lifecycleTemplateOptions,
-  vehicleClassOptions,
   type VehicleCreateInput,
 } from "@/lib/api/types";
 import { useOrgId, useOrgRole } from "@/lib/auth/session-context";
 
-const fuelOptions = [
-  { value: "petrol", label: "Petrol" },
-  { value: "electric", label: "Electric" },
-  { value: "hybrid_plugin", label: "Hybrid" },
-];
 
 const emptyForm: VehicleCreateInput = {
   id: "",
@@ -61,6 +57,15 @@ function statusTone(status: string): "success" | "warning" | "danger" | "info" |
 }
 
 export default function VehiclesPage() {
+  const copy = useFleetCopy("vehicles");
+  const labels = useFleetCopy("vehicleOptions");
+  const vehicleClassOptions = Object.entries(labels.classes).map(([value, label]) => ({ value, label }));
+  const lifecycleTemplateOptions = Object.entries(labels.lifecycles).map(([value, label]) => ({ value, label }));
+  const fuelOptions = [
+    { value: "petrol", label: copy.petrol },
+    { value: "electric", label: copy.electric },
+    { value: "hybrid_plugin", label: copy.hybrid },
+  ];
   const importInput = useRef<HTMLInputElement>(null);
   const orgId = useOrgId();
   const role = useOrgRole();
@@ -74,7 +79,7 @@ export default function VehiclesPage() {
   const [classFilter, setClassFilter] = useState("");
   const [showCreate, setShowCreate] = useState(false);
   const [form, setForm] = useState<VehicleCreateInput>({ ...emptyForm, id: crypto.randomUUID() });
-  const [createError, setCreateError] = useState<string | null>(null);
+  const [createError, setCreateError] = useFleetMessageState("vehicles", null);
   const [importJobId, setImportJobId] = useState<string | null>(null);
 
   const createVehicle = useCreateVehicle(orgId);
@@ -109,7 +114,7 @@ export default function VehiclesPage() {
       setShowCreate(false);
       setForm({ ...emptyForm, id: crypto.randomUUID() });
     } catch (error) {
-      setCreateError(error instanceof Error ? error.message : "Failed to add vehicle");
+      setCreateError(error instanceof Error ? error.message : { key: "failedToAddVehicle" });
     }
   }
 
@@ -125,11 +130,11 @@ export default function VehiclesPage() {
   return (
     <div className="flex flex-col gap-6">
       <FleetGuideHeader guide="vehicles"
-        title="Vehicle inventory"
+        title={copy.vehicleInventory}
         meta={
           filtered.length === vehicles.length
-            ? `${vehicles.length} vehicles`
-            : `${filtered.length} of ${vehicles.length} vehicles`
+            ? formatMessage(copy.vehicles, { length: String(vehicles.length) })
+            : formatMessage(copy.ofVehicles, { length: String(filtered.length), length2: String(vehicles.length) })
         }
         actions={
           <>
@@ -147,11 +152,11 @@ export default function VehiclesPage() {
                   }}
                 />
                 <Button variant="secondary" onClick={() => importInput.current?.click()}>
-                  Import CSV
+                  {copy.importCsv}
                 </Button>
               </>
             ) : null}
-            {canManage ? <Button onClick={() => setShowCreate(true)}>Add vehicle</Button> : null}
+            {canManage ? <Button onClick={() => setShowCreate(true)}>{copy.addVehicle}</Button> : null}
           </>
         }
       />
@@ -159,7 +164,7 @@ export default function VehiclesPage() {
       {importJob ? (
         <Card className="p-4 text-sm">
           <p className="text-ink">
-            Import job <span className="font-mono">{importJob.job_id}</span>{" "}
+            {copy.importJob}{" "}<span className="font-mono">{importJob.job_id}</span>{" "}
             <Badge
               tone={
                 importJob.status === "completed"
@@ -169,9 +174,9 @@ export default function VehiclesPage() {
                     : "info"
               }
             >
-              {importJob.status}
+              {lookupLabel(copy.importStatuses, importJob.status) ?? importJob.status}
             </Badge>
-            {typeof importJob.total_rows === "number" ? `, ${importJob.total_rows} rows` : ""}
+            {typeof importJob.total_rows === "number" ? formatMessage(copy.rows, { total_rows: String(importJob.total_rows) }) : ""}
           </p>
           {importJob.results?.length ? (
             <ul className="mt-2 list-inside list-disc text-ink-caption">
@@ -194,7 +199,7 @@ export default function VehiclesPage() {
                 : "border-line-subtle bg-card text-ink-muted hover:border-line-strong hover:text-ink"
             }`}
           >
-            All <span className="font-mono">{vehicles.length}</span>
+            {copy.all}{" "}<span className="font-mono">{vehicles.length}</span>
           </button>
           {statusCounts.map(([status, count]) => (
             <button
@@ -207,7 +212,7 @@ export default function VehiclesPage() {
                   : "border-line-subtle bg-card text-ink-muted hover:border-line-strong hover:text-ink"
               }`}
             >
-              {status} <span className="font-mono">{count}</span>
+              {lookupLabel(labels.statuses, status) ?? status} <span className="font-mono">{count}</span>
             </button>
           ))}
         </div>
@@ -216,21 +221,21 @@ export default function VehiclesPage() {
           <SearchInput
             value={search}
             onChange={setSearch}
-            placeholder="Search name, plate, VIN…"
+            placeholder={copy.searchNamePlateVin}
             className="w-72"
           />
           <Select
-            label="Lifecycle"
+            label={copy.lifecycle}
             options={lifecycleTemplateOptions}
-            placeholder="All lifecycles"
+            placeholder={copy.allLifecycles}
             value={lifecycleFilter}
             onChange={setLifecycleFilter}
             className="w-44"
           />
           <Select
-            label="Class"
+            label={copy.class}
             options={vehicleClassOptions}
-            placeholder="All classes"
+            placeholder={copy.allClasses}
             value={classFilter}
             onChange={setClassFilter}
             className="w-44"
@@ -246,15 +251,15 @@ export default function VehiclesPage() {
           </div>
         ) : filtered.length === 0 ? (
           <EmptyState
-            title={vehicles.length === 0 ? "No vehicles yet" : "No vehicles match"}
+            title={vehicles.length === 0 ? copy.noVehiclesYet : copy.noVehiclesMatch}
             description={
               vehicles.length === 0
-                ? "Add vehicles one at a time, or import your inventory from a CSV."
-                : "Adjust the search or filters to see more of the fleet."
+                ? copy.addVehiclesOneAtATimeOrImport
+                : copy.adjustTheSearchOrFiltersToSeeMore
             }
             action={
               vehicles.length === 0 && canManage ? (
-                <Button onClick={() => setShowCreate(true)}>Add vehicle</Button>
+                <Button onClick={() => setShowCreate(true)}>{copy.addVehicle}</Button>
               ) : null
             }
           />
@@ -263,11 +268,11 @@ export default function VehiclesPage() {
             <TableHead>
               <TableRow>
 
-                <TableHeadCell>Vehicle</TableHeadCell>
-                <TableHeadCell>Plate</TableHeadCell>
-                <TableHeadCell>Lifecycle</TableHeadCell>
-                <TableHeadCell>Status</TableHeadCell>
-                <TableHeadCell>Distance</TableHeadCell>
+                <TableHeadCell>{copy.vehicle}</TableHeadCell>
+                <TableHeadCell>{copy.plate}</TableHeadCell>
+                <TableHeadCell>{copy.lifecycle}</TableHeadCell>
+                <TableHeadCell>{copy.status}</TableHeadCell>
+                <TableHeadCell>{copy.distance}</TableHeadCell>
                 <TableHeadCell />
               </TableRow>
             </TableHead>
@@ -293,10 +298,10 @@ export default function VehiclesPage() {
                         ?.label ?? vehicle.lifecycle_template}
                     </TableCell>
                     <TableCell>
-                      <Badge tone={statusTone(vehicle.status)}>{vehicle.status}</Badge>
+                      <Badge tone={statusTone(vehicle.status)}>{lookupLabel(labels.statuses, vehicle.status) ?? vehicle.status}</Badge>
                     </TableCell>
                     <TableCell className="font-mono text-xs text-ink-caption">
-                      {vehicle.mileage.toLocaleString(undefined, { maximumFractionDigits: 0 })} km
+                      {vehicle.mileage.toLocaleString(undefined, { maximumFractionDigits: 0 })}{" "}{copy.km}
                     </TableCell>
                     <TableCell>
                       <div className="flex items-center justify-end gap-2">
@@ -305,7 +310,7 @@ export default function VehiclesPage() {
                           href={`/vehicles/${vehicle.id}`}
                           className="font-display text-sm font-semibold text-gold hover:underline"
                         >
-                          View
+                          {copy.view}
                         </Link>
                       </div>
                     </TableCell>
@@ -317,54 +322,54 @@ export default function VehiclesPage() {
         )}
       </Card>
 
-      <Modal
+      <FleetModal
         open={showCreate}
         onClose={() => setShowCreate(false)}
-        title="Add vehicle"
-        confirmLabel="Add vehicle"
+        title={copy.addVehicle}
+        confirmLabel={copy.addVehicle}
         loading={createVehicle.isPending}
         onSubmit={() => void onCreate()}
       >
         <div className="flex flex-col gap-3">
           <Input
-            label="Name"
+            label={copy.name}
             value={form.name}
             onChange={(e) => setForm({ ...form, name: e.target.value })}
           />
           <div className="grid grid-cols-2 gap-3">
             <Input
-              label="Make"
+              label={copy.make}
               value={form.make}
               onChange={(e) => setForm({ ...form, make: e.target.value })}
             />
             <Input
-              label="Model"
+              label={copy.model}
               value={form.model}
               onChange={(e) => setForm({ ...form, model: e.target.value })}
             />
           </div>
           <div className="grid grid-cols-2 gap-3">
             <Input
-              label="Year"
+              label={copy.year}
               type="number"
               value={form.year}
               onChange={(e) => setForm({ ...form, year: Number(e.target.value) })}
             />
             <Input
-              label="License plate"
+              label={copy.licensePlate}
               value={form.license_plate}
               onChange={(e) => setForm({ ...form, license_plate: e.target.value })}
             />
           </div>
           <Input
-            label="VIN (17 characters)"
+            label={copy.vin17Characters}
             value={form.vin}
             maxLength={17}
             onChange={(e) => setForm({ ...form, vin: e.target.value })}
           />
           <div className="grid grid-cols-2 gap-3">
             <Select
-              label="Fuel"
+              label={copy.fuel}
               options={fuelOptions}
               value={form.fuel_type}
               onChange={(value) =>
@@ -372,7 +377,7 @@ export default function VehiclesPage() {
               }
             />
             <Select
-              label="Class"
+              label={copy.class}
               options={vehicleClassOptions}
               value={form.vehicle_class ?? "car"}
               onChange={(value) =>
@@ -381,7 +386,7 @@ export default function VehiclesPage() {
             />
           </div>
           <Select
-            label="Lifecycle"
+            label={copy.lifecycle}
             options={lifecycleTemplateOptions}
             value={form.lifecycle_template}
             onChange={(value) =>
@@ -392,7 +397,7 @@ export default function VehiclesPage() {
             }
           />
           <Input
-            label="Odometer (km)"
+            label={copy.odometerKm}
             type="number"
             value={form.mileage}
             onChange={(e) => setForm({ ...form, mileage: Number(e.target.value) })}
@@ -403,7 +408,7 @@ export default function VehiclesPage() {
             </p>
           ) : null}
         </div>
-      </Modal>
+      </FleetModal>
     </div>
   );
 }

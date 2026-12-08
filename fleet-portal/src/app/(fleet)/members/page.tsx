@@ -1,5 +1,8 @@
 "use client";
 
+import { formatMessage } from "@/i18n/format";
+import { useFleetMessageState } from "@/i18n/message-state";
+import { useFleetCopy } from "@/i18n/context";
 import Link from "next/link";
 import { useState } from "react";
 import { FleetGuideHeader } from "@/components/guides/fleet-guide-header";
@@ -8,7 +11,7 @@ import { Badge } from "@dco/ui/components/badge";
 import { Button } from "@dco/ui/components/button";
 import { Input } from "@dco/ui/components/input";
 import { Select } from "@dco/ui/components/select";
-import { Modal } from "@dco/ui/components/modal";
+import { FleetModal } from "@/components/layout/fleet-modal";
 import { EmptyState } from "@dco/ui/components/empty-state";
 import { SkeletonTable } from "@dco/ui/components/skeleton";
 import { InstrumentBand } from "@dco/ui/components/instrument-band";
@@ -23,16 +26,15 @@ import {
   TableRow,
 } from "@dco/ui/components/table";
 import { useInviteMember, useMembers } from "@/lib/api/hooks";
-import { orgRoleLabel } from "@/lib/api/types";
+import { lookupLabel } from "@/i18n/format";
 import { useOrgId, useOrgRole, useSession } from "@/lib/auth/session-context";
 
-const assignableRoles = [
-  { value: "org_manager", label: "Manager" },
-  { value: "org_mechanic", label: "Mechanic" },
-  { value: "org_driver", label: "Driver" },
-];
 
 export default function MembersPage() {
+  const copy = useFleetCopy("members");
+  const roles = useFleetCopy("roles");
+  const assignableRoles = (["org_manager", "org_mechanic", "org_driver"] as const)
+    .map(value => ({ value, label: roles[value] }));
   const orgId = useOrgId();
   const role = useOrgRole();
   const { user } = useSession();
@@ -44,8 +46,8 @@ export default function MembersPage() {
   const [email, setEmail] = useState("");
   const [memberRole, setMemberRole] = useState("org_driver");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const [inviteResult, setInviteResult] = useState<string | null>(null);
+  const [error, setError] = useFleetMessageState("members", null);
+  const [inviteResult, setInviteResult] = useFleetMessageState("members", null);
   const [provisioned, setProvisioned] = useState<{ email: string; password: string } | null>(null);
 
   async function onInvite() {
@@ -54,7 +56,7 @@ export default function MembersPage() {
     setProvisioned(null);
     const trimmedPassword = password.trim();
     if (trimmedPassword && trimmedPassword.length < 8) {
-      setError("Temporary password must be at least 8 characters.");
+      setError({ key: "temporaryPasswordMustBeAtLeast8Characters" });
       return;
     }
     try {
@@ -69,10 +71,10 @@ export default function MembersPage() {
       if (created.account_created && created.temporary_password) {
         setProvisioned({ email: created.email, password: created.temporary_password });
       } else {
-        setInviteResult("Member added.");
+        setInviteResult({ key: "memberAdded2" });
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Add member failed");
+      setError(err instanceof Error ? err.message : { key: "addMemberFailed" });
     }
   }
 
@@ -82,9 +84,9 @@ export default function MembersPage() {
   return (
     <div className="flex flex-col gap-6">
       <FleetGuideHeader guide="members"
-        title="Members"
-        meta={members.length ? `${members.length} people in this organization` : undefined}
-        actions={isAdmin ? <Button onClick={() => setShowInvite(true)}>Add member</Button> : null}
+        title={copy.members}
+        meta={members.length ? formatMessage(copy.peopleInThisOrganization, { length: String(members.length) }) : undefined}
+        actions={isAdmin ? <Button onClick={() => setShowInvite(true)}>{copy.addMember}</Button> : null}
       />
 
       {inviteResult ? (
@@ -93,31 +95,31 @@ export default function MembersPage() {
 
       <InstrumentBand>
         <div className="grid grid-cols-2 gap-4 p-5 sm:grid-cols-4">
-          <Stat label="Admins" value={countByRole("org_admin").toLocaleString()} />
-          <Stat label="Managers" value={countByRole("org_manager").toLocaleString()} />
-          <Stat label="Mechanics" value={countByRole("org_mechanic").toLocaleString()} />
-          <Stat label="Drivers" value={countByRole("org_driver").toLocaleString()} />
+          <Stat label={copy.admins} value={countByRole("org_admin").toLocaleString()} />
+          <Stat label={copy.managers} value={countByRole("org_manager").toLocaleString()} />
+          <Stat label={copy.mechanics} value={countByRole("org_mechanic").toLocaleString()} />
+          <Stat label={copy.drivers} value={countByRole("org_driver").toLocaleString()} />
         </div>
       </InstrumentBand>
 
       <Card>
-        <SectionHeading title="Team" count={members.length} />
+        <SectionHeading title={copy.team} count={members.length} />
         {isLoading ? (
           <div className="p-5">
             <SkeletonTable rows={4} cols={4} />
           </div>
         ) : isError ? (
-          <p role="alert" className="p-5 text-sm text-danger">Could not load members.</p>
+          <p role="alert" className="p-5 text-sm text-danger">{copy.couldNotLoadMembers}</p>
         ) : members.length === 0 ? (
-          <EmptyState title="No members" description="Invite your organization team." />
+          <EmptyState title={copy.noMembers} description={copy.inviteYourOrganizationTeam} />
         ) : (
           <Table>
             <TableHead>
               <TableRow>
-                <TableHeadCell>Member</TableHeadCell>
-                <TableHeadCell>Status</TableHeadCell>
-                <TableHeadCell>Role</TableHeadCell>
-                <TableHeadCell>Handover</TableHeadCell>
+                <TableHeadCell>{copy.member}</TableHeadCell>
+                <TableHeadCell>{copy.status}</TableHeadCell>
+                <TableHeadCell>{copy.role}</TableHeadCell>
+                <TableHeadCell>{copy.handover}</TableHeadCell>
               </TableRow>
             </TableHead>
             <TableBody>
@@ -126,23 +128,23 @@ export default function MembersPage() {
                   <TableCell>
                     <p className="text-ink">
                       <Link href={`/members/${member.user_id}`} className="text-focus hover:underline">
-                        {member.display_name || member.email || "Member details"}
+                        {member.display_name || member.email || copy.memberDetails}
                       </Link>
                       {member.user_id === user?.id ? (
-                        <span className="ml-2 text-xs text-ink-caption">You</span>
+                        <span className="ml-2 text-xs text-ink-caption">{copy.you}</span>
                       ) : null}
                     </p>
                     {member.display_name && <p className="text-xs text-ink-caption">{member.email}</p>}
                   </TableCell>
                   <TableCell>
                     <Badge tone={member.status === "active" ? "success" : "neutral"}>
-                      {member.status === "active" ? "Active" : "Inactive"}
+                      {member.status === "active" ? copy.active : copy.inactive}
                     </Badge>
                   </TableCell>
-                  <TableCell>{orgRoleLabel[member.role] ?? member.role}</TableCell>
+                  <TableCell>{lookupLabel(roles, member.role) ?? member.role}</TableCell>
                   <TableCell>
                     {member.role === "org_manager"
-                      ? member.can_complete_handover ? "Completion granted" : "Prepare only"
+                      ? member.can_complete_handover ? copy.completionGranted : copy.prepareOnly
                       : "—"}
                   </TableCell>
                 </TableRow>
@@ -152,70 +154,69 @@ export default function MembersPage() {
         )}
       </Card>
 
-      <Modal
+      <FleetModal
         open={showInvite}
         onClose={() => {
           setShowInvite(false);
           setError(null);
           setPassword("");
         }}
-        title="Add member"
-        confirmLabel="Add member"
+        title={copy.addMember}
+        confirmLabel={copy.addMember}
         loading={invite.isPending}
         onSubmit={() => void onInvite()}
       >
         <div className="flex flex-col gap-3">
           <Input
-            label="Email"
+            label={copy.email}
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
           />
           <Select
-            label="Role"
+            label={copy.role}
             options={assignableRoles}
             value={memberRole}
             onChange={setMemberRole}
           />
           <Input
-            label="Temporary password (optional)"
+            label={copy.temporaryPasswordOptional}
             type="password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            placeholder="Leave blank to auto-generate"
+            placeholder={copy.leaveBlankToAutoGenerate}
             minLength={8}
             maxLength={128}
-            hint="Use a new email for a dedicated organization account. The temporary password is shown once; no email is sent."
+            hint={copy.useANewEmailForADedicatedOrganization}
           />
           {error ? (
             <p className="rounded-md bg-danger-dim px-3 py-2 text-sm text-danger">{error}</p>
           ) : null}
         </div>
-      </Modal>
+      </FleetModal>
 
-      <Modal
+      <FleetModal
         open={provisioned !== null}
         onClose={() => setProvisioned(null)}
-        title="Member added"
-        confirmLabel="Done"
+        title={copy.memberAdded}
+        confirmLabel={copy.done}
         onConfirm={() => setProvisioned(null)}
       >
         <div className="flex flex-col gap-3">
           <p>
-            Account created for <strong>{provisioned?.email}</strong>.
+            {copy.accountCreatedFor}{" "}<strong>{provisioned?.email}</strong>.
           </p>
           <p>
-            Share this temporary password with the member. No email is sent. They must change it on
-            first sign-in.
+            {copy.shareThisTemporaryPasswordWithTheMemberNo}
           </p>
           <div className="break-all rounded-md bg-field p-3 font-mono text-sm text-ink">
             {provisioned?.password}
           </div>
           <p className="text-xs text-ink-caption">
-            Copy this password now. It will not be shown again.
+            {copy.copyThisPasswordNowItWillNotBe}
           </p>
         </div>
-      </Modal>
+      </FleetModal>
     </div>
   );
 }

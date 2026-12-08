@@ -1,5 +1,7 @@
 "use client";
 
+import { useFleetCopy } from "@/i18n/context";
+import { formatMessage, lookupLabel } from "@/i18n/format";
 import Link from "next/link";
 import { useState } from "react";
 import { money } from "@dco/ui/lib/format";
@@ -19,16 +21,17 @@ import { useOrgId, useSession } from "@/lib/auth/session-context";
 type Group = "urgent" | "overdue" | "stalled" | "review" | "upcoming";
 type Action = { id: string; vehicle_id: string; vehicle: string; plate: string; group: Group; title: string; detail: string; href: string };
 type Attention = { today: string; timezone: string; generated_at: string; vehicle_count: number; assigned_vehicles: number; open_work_orders: number; maintenance_vehicles: number; items: Action[]; limitations: string[] };
-const groups: { id: Group; label: string; tone: "danger" | "warning" | "info" | "neutral" }[] = [
-  { id: "urgent", label: "Top urgency", tone: "danger" },
-  { id: "overdue", label: "Overdue maintenance", tone: "warning" },
-  { id: "stalled", label: "Stalled work orders", tone: "warning" },
-  { id: "review", label: "Needs review", tone: "info" },
-  { id: "upcoming", label: "Upcoming maintenance", tone: "neutral" },
-];
 const linkStyle = "rounded text-link underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-focus";
 
 export default function DashboardPage() {
+  const copy = useFleetCopy("dashboard");
+  const groups: { id: Group; label: string; tone: "danger" | "warning" | "info" | "neutral" }[] = [
+    { id: "urgent", label: copy.topUrgency, tone: "danger" },
+    { id: "overdue", label: copy.overdueMaintenance, tone: "warning" },
+    { id: "stalled", label: copy.stalledWorkOrders, tone: "warning" },
+    { id: "review", label: copy.needsReview, tone: "info" },
+    { id: "upcoming", label: copy.upcomingMaintenance, tone: "neutral" },
+  ];
   const orgId = useOrgId();
   const { org } = useSession();
   const [filter, setFilter] = useState<Group | "all">("all");
@@ -37,79 +40,79 @@ export default function DashboardPage() {
   const report = useQuery({ queryKey: ["fleet", "dashboard-cost", orgId, today], queryFn: () => apiGet<AnalyticsReport>(`/organizations/${orgId}/analytics/report?from=${today!.slice(0, 7)}-01&to=${today}&calendar=true&active=true`), enabled: !!orgId && !!today });
   const data = attention.data;
   const costs = report.data;
-  const format = (value: number | null, digits = 0) => value === null ? "Unavailable" : new Intl.NumberFormat(undefined, { maximumFractionDigits: digits }).format(value);
+  const format = (value: number | null, digits = 0) => value === null ? copy.unavailable : new Intl.NumberFormat(undefined, { maximumFractionDigits: digits }).format(value);
   const urgentVehicles = new Set(data?.items.filter(item => item.group === "urgent").map(item => item.vehicle_id)).size;
   return <div className="flex flex-col gap-6">
 
-    <FleetGuideHeader guide="dashboard" title="Fleet overview" description="Review operating costs and resolve today’s fleet priorities." meta={org?.organization?.name ?? "Your fleet"} />
+    <FleetGuideHeader guide="dashboard" title={copy.fleetOverview} description={copy.reviewOperatingCostsAndResolveTodaySFleet} meta={org?.organization?.name ?? copy.yourFleet} />
 
-    {attention.isPending && <div aria-label="Loading fleet overview" className="space-y-3">
+    {attention.isPending && <div aria-label={copy.loadingFleetOverview} className="space-y-3">
       <Skeleton className="h-28 w-full" />
       <Skeleton className="h-64 w-full" />
     </div>}
 
     {attention.error && <Card className="p-5">
       <p role="alert" className="text-danger">
-        {attention.error instanceof ApiError && attention.error.status === 403 ? "Fleet overview is available to organization admins and managers." : "Fleet priorities could not be loaded. Try again to check the latest status."}
+        {attention.error instanceof ApiError && attention.error.status === 403 ? copy.fleetOverviewIsAvailableToOrganizationAdminsAnd : copy.fleetPrioritiesCouldNotBeLoadedTryAgain}
       </p>
-      <Button className="mt-3" variant="secondary" onClick={() => void attention.refetch()}>Try again</Button>
+      <Button className="mt-3" variant="secondary" onClick={() => void attention.refetch()}>{copy.tryAgain}</Button>
     </Card>}
 
     {data && !attention.error && <>
 
       <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-ink-caption">
-        <p>As of {new Date(data.generated_at).toLocaleString(undefined, { timeZone: data.timezone })} ({data.timezone})</p>
+        <p>{formatMessage(copy.asOf, { value: String(new Date(data.generated_at).toLocaleString(undefined, { timeZone: data.timezone }) ?? ""), timezone: String(data.timezone ?? "") })}</p>
         <Button size="sm" variant="secondary" disabled={attention.isFetching} onClick={() => { void attention.refetch(); void report.refetch(); }}>
-          {attention.isFetching ? "Refreshing…" : "Refresh"}
+          {attention.isFetching ? copy.refreshing : copy.refresh}
         </Button>
       </div>
 
       <Card>
-        <SectionHeading title="Operating costs this month">
-          <Link className={`${linkStyle} text-sm`} href="/analytics">Explore analytics</Link>
+        <SectionHeading title={copy.operatingCostsThisMonth}>
+          <Link className={`${linkStyle} text-sm`} href="/analytics">{copy.exploreAnalytics}</Link>
         </SectionHeading>
         <div className="p-5">
 
           {report.isPending && <Skeleton className="h-24 w-full" />}
 
           {report.error && <div role="alert">
-            <p className="text-sm text-danger">Costs could not be loaded. Check your reporting currency in Organization settings or try again.</p>
-            <Button className="mt-3" size="sm" variant="secondary" onClick={() => void report.refetch()}>Retry costs</Button>
+            <p className="text-sm text-danger">{copy.costsCouldNotBeLoadedCheckYourReporting}</p>
+            <Button className="mt-3" size="sm" variant="secondary" onClick={() => void report.refetch()}>{copy.retryCosts}</Button>
           </div>}
 
           {costs && !report.error && <>
-            <p className="mb-4 text-sm text-ink-caption">{costs.period.from} to {costs.period.to}. Current fleet, {costs.currency}.</p>
+            <p className="mb-4 text-sm text-ink-caption">{costs.period.from}{" "}{formatMessage(copy.toCurrentFleet, { to: String(costs.period.to ?? ""), currency: String(costs.currency ?? "") })}</p>
             <div className="grid gap-6 sm:grid-cols-3">
               <div>
-                <p className="text-sm text-ink-muted">Recorded spend</p>
+                <p className="text-sm text-ink-muted">{copy.recordedSpend}</p>
                 <p className="mt-1 text-2xl font-semibold tabular-nums">
                   {money(costs.total_cost, costs.currency === "MMK" ? 0 : 2, costs.currency)}
                 </p>
                 <p className="mt-1 text-sm text-ink-caption">
-                  {costs.changes.total_cost === null ? "No comparable previous-period baseline" : `${costs.changes.total_cost > 0 ? "+" : ""}${format(costs.changes.total_cost, 1)}% vs previous period`}
+                  {costs.changes.total_cost === null ? copy.noComparablePreviousPeriodBaseline : formatMessage(copy.vsPreviousPeriod, { value: String(costs.changes.total_cost > 0 ? "+" : ""), value2: String(format(costs.changes.total_cost, 1)) })}
                 </p>
               </div>
               <div>
-                <p className="text-sm text-ink-muted">Matched cost / km</p>
+                <p className="text-sm text-ink-muted">{copy.matchedCostKm}</p>
                 <p className="mt-1 text-2xl font-semibold tabular-nums">
-                  {costs.cost_per_km === null ? "Unavailable" : money(costs.cost_per_km, 2, costs.currency)}
+                  {costs.cost_per_km === null ? copy.unavailable : money(costs.cost_per_km, 2, costs.currency)}
                 </p>
               </div>
               <div>
-                <p className="text-sm text-ink-muted">Recorded distance</p>
+                <p className="text-sm text-ink-muted">{copy.recordedDistance}</p>
                 <p className="mt-1 text-2xl font-semibold tabular-nums">
                   {format(costs.distance_km, 1)}
-                  {costs.distance_km !== null ? " km" : ""}
+                  {costs.distance_km !== null ? copy.km : ""}
                 </p>
                 <p className="mt-1 text-sm text-ink-caption">
-                  {costs.coverage_complete ? "Complete mileage coverage" : "Incomplete mileage coverage; comparisons may be limited"}
+                  {costs.coverage_complete ? copy.completeMileageCoverage : copy.incompleteMileageCoverageComparisonsMayBeLimited}
                 </p>
               </div>
             </div>
-            <div className="mt-6 space-y-3" aria-label="Spending by category">
+            <div className="mt-6 space-y-3" aria-label={copy.spendingByCategory}>
               {Object.entries(costs.categories).sort((a, b) => b[1] - a[1]).map(([category, amount]) => <div key={category} className="grid grid-cols-[7rem_minmax(0,1fr)_auto] items-center gap-3 text-sm">
                 <span className="capitalize">
-                  {category.replaceAll("_", " ")}
+                  {lookupLabel(copy.categoryLabels, category) ?? category.replaceAll("_", " ")}
                 </span>
                 <div className="h-2 rounded bg-panel">
                   <div className="h-2 rounded bg-info" style={{ width: `${Math.min(100, Math.max(0, costs.total_cost > 0 ? amount / costs.total_cost * 100 : 0))}%` }} />
@@ -132,12 +135,12 @@ export default function DashboardPage() {
         <Card>
 
           <div className="border-b border-line p-5">
-            <h2 className="font-display text-2xl font-semibold">Needs attention</h2>
-            <p className="mt-1 text-sm text-ink-muted">{data.items.length > 0 && `${data.items.length} actions across ${new Set(data.items.map(item => item.vehicle_id)).size} vehicles. `}Operating decisions remain with your fleet manager.</p>
+            <h2 className="font-display text-2xl font-semibold">{copy.needsAttention}</h2>
+            <p className="mt-1 text-sm text-ink-muted">{data.items.length > 0 && formatMessage(copy.actionsAcrossVehicles, { length: String(data.items.length), size: String(new Set(data.items.map(item => item.vehicle_id)).size) })}{copy.operatingDecisionsRemainWithYourFleetManager}</p>
           </div>
 
-          {data.items.length > 0 && <div className="flex flex-wrap gap-2 border-b border-line p-4" aria-label="Filter priorities">
-            <Button size="sm" variant={filter === "all" ? "primary" : "secondary"} aria-pressed={filter === "all"} onClick={() => setFilter("all")}>All ({data.items.length})</Button>
+          {data.items.length > 0 && <div className="flex flex-wrap gap-2 border-b border-line p-4" aria-label={copy.filterPriorities}>
+            <Button size="sm" variant={filter === "all" ? "primary" : "secondary"} aria-pressed={filter === "all"} onClick={() => setFilter("all")}>{formatMessage(copy.all, { length: String(data.items.length ?? "") })}</Button>
             {groups.map(group => <Button key={group.id} size="sm" variant={filter === group.id ? "primary" : "secondary"} aria-pressed={filter === group.id} onClick={() => setFilter(group.id)}>{group.label} ({data.items.filter(item => item.group === group.id).length})</Button>)}
           </div>}
 
@@ -153,8 +156,8 @@ export default function DashboardPage() {
                   {group.label}
                 </h3>
               </div>
-              {group.id === "upcoming" && <p className="mb-3 text-sm text-ink-caption">Due within 30 days or 500 km. Vehicles with overdue maintenance appear above.</p>}
-              {!items.length && <EmptyState title="No actions in this group" />}
+              {group.id === "upcoming" && <p className="mb-3 text-sm text-ink-caption">{copy.dueWithin30DaysOr500KmVehicles}</p>}
+              {!items.length && <EmptyState title={copy.noActionsInThisGroup} />}
               <ul className="divide-y divide-line">
                 {items.map(item => <li key={`${item.group}-${item.id}`} className="grid gap-2 py-4 first:pt-0 sm:grid-cols-[minmax(0,1fr)_auto]">
                   <div>
@@ -171,27 +174,33 @@ export default function DashboardPage() {
                       {item.detail}
                     </p>
                   </div>
-                  <Link className={`${linkStyle} self-center text-sm`} href={item.href}>Review record</Link>
+                  <Link className={`${linkStyle} self-center text-sm`} href={item.href}>{copy.reviewRecord}</Link>
                 </li>)}
               </ul>
             </section>;
           })}
 
           {!data.items.length && <EmptyState
-            title={data.vehicle_count ? "No actions need attention" : "No vehicles yet"}
-            description={data.vehicle_count ? "Recorded fleet priorities will appear here." : "Add your first vehicle to start monitoring fleet priorities."}
-            action={<Link className={linkStyle} href="/vehicles">View vehicles</Link>}
+            title={data.vehicle_count ? copy.noActionsNeedAttention : copy.noVehiclesYet}
+            description={data.vehicle_count ? copy.recordedFleetPrioritiesWillAppearHere : copy.addYourFirstVehicleToStartMonitoringFleet}
+            action={<Link className={linkStyle} href="/vehicles">{copy.viewVehicles}</Link>}
           />}
 
         </Card>
 
         <div className="space-y-6">
           <Card>
-            <SectionHeading title="Fleet status" />
+            <SectionHeading title={copy.fleetStatus} />
             <dl className="divide-y divide-line px-5">
-              {[["Vehicles", data.vehicle_count], ["Vehicles with urgent alerts", urgentVehicles], ["Assigned vehicles", data.assigned_vehicles], ["In maintenance", data.maintenance_vehicles], ["Open work orders", data.open_work_orders]].map(([label, value]) => <div key={label} className="flex items-center justify-between gap-3 py-4">
+              {([
+                ["vehicles", data.vehicle_count],
+                ["vehiclesWithUrgentAlerts", urgentVehicles],
+                ["assignedVehicles", data.assigned_vehicles],
+                ["inMaintenance", data.maintenance_vehicles],
+                ["openWorkOrders", data.open_work_orders],
+              ] as const).map(([key, value]) => <div key={key} className="flex items-center justify-between gap-3 py-4">
                 <dt className="text-sm text-ink-muted">
-                  {label}
+                  {copy[key]}
                 </dt>
                 <dd className="text-xl font-semibold tabular-nums">
                   {value}
@@ -200,7 +209,7 @@ export default function DashboardPage() {
             </dl>
           </Card>
           <Card className="p-5">
-            <h2 className="font-display text-lg font-semibold">Alert coverage</h2>
+            <h2 className="font-display text-lg font-semibold">{copy.alertCoverage}</h2>
             <ul className="mt-3 space-y-3 text-sm text-ink-caption">
               {data.limitations.map(note => <li key={note}>
                 {note}

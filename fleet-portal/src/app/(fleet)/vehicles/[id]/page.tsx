@@ -1,5 +1,9 @@
 "use client";
 
+import { lookupLabel } from "@/i18n/format";
+
+import type { Dictionary } from "@/i18n/types";
+import { useFleetCopy } from "@/i18n/context";
 import { Suspense, useEffect, useMemo } from "react";
 import { HandoverPanel } from "@/components/vehicles/handover-panel";
 import { ReminderSetup } from "@/components/vehicles/reminder-setup";
@@ -25,27 +29,12 @@ import type {
   VehiclePlanItem,
 } from "@/lib/api/types";
 import {
-  fuelTypeOptions,
-  lifecycleTemplateOptions,
-  vehicleClassOptions,
 } from "@/lib/api/types";
 import { useOrgId, useOrgRole } from "@/lib/auth/session-context";
 import { useFleetCurrency } from "@/lib/api/currency";
 import { formatDate, money } from "@dco/ui/lib/format";
 
 // ── Formatting ──────────────────────────────────────────────────────────────
-
-function classLabel(value: string | null | undefined) {
-  return vehicleClassOptions.find((o) => o.value === value)?.label ?? value ?? "";
-}
-
-function fuelLabel(value: string | null | undefined) {
-  return fuelTypeOptions.find((o) => o.value === value)?.label ?? value ?? "";
-}
-
-function lifecycleLabel(value: string | null | undefined) {
-  return lifecycleTemplateOptions.find((o) => o.value === value)?.label ?? value ?? "";
-}
 
 function vehicleStatusTone(status: string): "success" | "warning" | "danger" | "info" | "neutral" {
   if (["available", "in_service", "listed"].includes(status)) return "success";
@@ -82,36 +71,38 @@ function planDueTone(item: VehiclePlanItem, mileage: number): Tone {
   return soon ? "warning" : "success";
 }
 
-function planDueLabel(item: VehiclePlanItem, mileage: number): { label: string; tone: Tone } {
+function planDueLabel(item: VehiclePlanItem, mileage: number, copy: Dictionary["vehicleDetail"]): { label: string; tone: Tone } {
   const tone = planDueTone(item, mileage);
   const label =
     tone === "danger"
-      ? "Overdue"
+      ? copy.overdue2
       : tone === "warning"
-        ? "Due soon"
+        ? copy.dueSoon2
         : tone === "neutral"
-          ? "Disabled"
-          : "Scheduled";
+          ? copy.disabled2
+          : copy.scheduled2;
   return { label, tone };
 }
 
 // ── Identity plate ──────────────────────────────────────────────────────────
 
 function VehicleDataPlate({ vehicle }: { vehicle: FleetVehicle }) {
+  const copy = useFleetCopy("vehicleDetail");
+  const labels = useFleetCopy("vehicleOptions");
   return (
     <DataPlate
       fields={[
-        { label: "VIN", value: vehicle.vin, mono: true },
-        { label: "Class", value: classLabel(vehicle.vehicle_class ?? "car") },
-        { label: "Fuel", value: fuelLabel(vehicle.fuel_type) },
+        { label: copy.vin, value: vehicle.vin, mono: true },
+        { label: copy.class, value: lookupLabel(labels.classes, vehicle.vehicle_class ?? "car") ?? vehicle.vehicle_class ?? labels.classes.car },
+        { label: copy.fuel, value: lookupLabel(labels.fuelTypes, vehicle.fuel_type) ?? vehicle.fuel_type ?? "" },
         {
-          label: "Odometer",
+          label: copy.odometer,
           value: `${vehicle.mileage.toLocaleString(undefined, { maximumFractionDigits: 0 })} ${vehicle.mileage_unit ?? "km"}`,
           mono: true,
         },
-        { label: "Lifecycle", value: lifecycleLabel(vehicle.lifecycle_template) },
-        { label: "Revenue label", value: vehicle.revenue_label ?? "—" },
-        { label: "Added", value: vehicle.added_at ? formatDate(vehicle.added_at) : "—" },
+        { label: copy.lifecycle, value: lookupLabel(labels.lifecycles, vehicle.lifecycle_template) ?? vehicle.lifecycle_template ?? "" },
+        { label: copy.revenueLabel, value: vehicle.revenue_label ?? "—" },
+        { label: copy.added, value: vehicle.added_at ? formatDate(vehicle.added_at) : "—" },
       ]}
     />
   );
@@ -120,6 +111,7 @@ function VehicleDataPlate({ vehicle }: { vehicle: FleetVehicle }) {
 // ── Instrument band: condition + cost ───────────────────────────────────────
 
 function ConditionStrip({ items, mileage }: { items: VehiclePlanItem[]; mileage: number }) {
+  const copy = useFleetCopy("vehicleDetail");
   const sorted = useMemo(() => {
     const rank: Record<Tone, number> = { danger: 0, warning: 1, success: 2, neutral: 3 };
     return [...items].sort((a, b) => rank[planDueTone(a, mileage)] - rank[planDueTone(b, mileage)]);
@@ -155,17 +147,17 @@ function ConditionStrip({ items, mileage }: { items: VehiclePlanItem[]; mileage:
   if (items.length === 0) {
     return (
       <EmptyState
-        title="No maintenance reminders yet"
-        description="Add the services this vehicle needs to track when they are due."
+        title={copy.noMaintenanceRemindersYet}
+        description={copy.addTheServicesThisVehicleNeedsToTrack}
       />
     );
   }
 
   const legend: { tone: Tone; label: string }[] = [
-    { tone: "danger", label: "overdue" },
-    { tone: "warning", label: "due soon" },
-    { tone: "success", label: "scheduled" },
-    { tone: "neutral", label: "disabled" },
+    { tone: "danger", label: copy.overdue },
+    { tone: "warning", label: copy.dueSoon },
+    { tone: "success", label: copy.scheduled },
+    { tone: "neutral", label: copy.disabled },
   ];
 
   return (
@@ -177,7 +169,7 @@ function ConditionStrip({ items, mileage }: { items: VehiclePlanItem[]; mileage:
         {sorted.map((item) => (
           <span
             key={item.id}
-            title={`${item.name} — ${planDueLabel(item, mileage).label}`}
+            title={`${item.name} — ${planDueLabel(item, mileage, copy).label}`}
             className={`h-10 w-1.5 shrink-0 rounded-sm ${toneBg[planDueTone(item, mileage)]}`}
           />
         ))}
@@ -197,7 +189,7 @@ function ConditionStrip({ items, mileage }: { items: VehiclePlanItem[]; mileage:
 
       {nextDue ? (
         <p className="mt-4 text-sm text-ink-caption">
-          Next due: <span className="text-ink">{nextDue.name}</span>{" "}
+          {copy.nextDue}{" "}<span className="text-ink">{nextDue.name}</span>{" "}
           <span className="font-mono text-ink-muted">{nextDue.when}</span>
         </p>
       ) : null}
@@ -222,28 +214,29 @@ function CostPanel({
   } | undefined;
   isLoading: boolean;
 }) {
+  const copy = useFleetCopy("vehicleDetail");
   if (isLoading) {
     return <Skeleton className="mt-4 h-24 w-full" />;
   }
   if (!analytics) {
     return (
       <p className="mt-4 max-w-md text-sm text-ink-caption">
-        Cost analytics are visible to Org Admins and Managers.
+        {copy.costAnalyticsAreVisibleToOrgAdminsAnd}
       </p>
     );
   }
 
   const mix = [
-    { label: "Maintenance", value: analytics.maintenance_cost ?? 0, color: "var(--chart-maintenance)" },
-    { label: "Fuel", value: analytics.fuel_cost ?? 0, color: "var(--chart-fuel)" },
-    { label: "Wear & parts", value: analytics.wear_cost ?? 0, color: "var(--chart-parts)" },
+    { label: copy.maintenance, value: analytics.maintenance_cost ?? 0, color: "var(--chart-maintenance)" },
+    { label: copy.fuel, value: analytics.fuel_cost ?? 0, color: "var(--chart-fuel)" },
+    { label: copy.wearParts, value: analytics.wear_cost ?? 0, color: "var(--chart-parts)" },
   ];
   const mixTotal = mix.reduce((sum, part) => sum + part.value, 0);
 
   const figures: { label: string; value: string }[] = [
-    { label: "Cost / km", value: money(analytics.cost_per_km ?? 0, 3, currency) },
-    { label: "Distance", value: `${(analytics.total_km_driven ?? 0).toLocaleString(undefined, { maximumFractionDigits: 0 })} km` },
-    { label: "Utilization", value: `${analytics.utilization_rate ?? 0}%` },
+    { label: copy.costKm, value: money(analytics.cost_per_km ?? 0, 3, currency) },
+    { label: copy.distance, value: `${(analytics.total_km_driven ?? 0).toLocaleString(undefined, { maximumFractionDigits: 0 })} km` },
+    { label: copy.utilization, value: `${analytics.utilization_rate ?? 0}%` },
   ];
 
   return (
@@ -251,7 +244,7 @@ function CostPanel({
       <p className="mt-3 font-mono text-3xl font-medium tracking-tight text-ink">
         {money(analytics.tco ?? 0, 0, currency)}
       </p>
-      <p className="mt-1 text-sm text-ink-caption">Total spend to date</p>
+      <p className="mt-1 text-sm text-ink-caption">{copy.totalSpendToDate}</p>
 
       <dl className="mt-5 grid grid-cols-3 gap-4">
         {figures.map((figure) => (
@@ -291,6 +284,7 @@ function CostPanel({
 // ── Working surfaces ────────────────────────────────────────────────────────
 
 function ServiceHistorySection({ orgId, vehicleId, selectedId }: { orgId: string | null; vehicleId: string; selectedId: string | null }) {
+  const copy = useFleetCopy("vehicleDetail");
   const { data, isLoading, isError } = useVehicleServiceRecords(orgId, vehicleId);
   const records = data?.items ?? [];
 
@@ -300,19 +294,19 @@ function ServiceHistorySection({ orgId, vehicleId, selectedId }: { orgId: string
 
   return (
     <Card className="flex h-full flex-col">
-      <SectionHeading title="Service history" count={records.length} />
+      <SectionHeading title={copy.serviceHistory} count={records.length} />
       <div className="flex-1 p-5">
         {selectedId && data && !records.some((record) => record.id === selectedId) && (
-          <p role="status" className="mb-4 text-sm text-ink-caption">The linked service record is unavailable.</p>
+          <p role="status" className="mb-4 text-sm text-ink-caption">{copy.theLinkedServiceRecordIsUnavailable}</p>
         )}
         {isLoading ? (
           <Skeleton className="h-24 w-full" />
         ) : isError ? (
-          <EmptyState title="Could not load service records" />
+          <EmptyState title={copy.couldNotLoadServiceRecords} />
         ) : records.length === 0 ? (
           <EmptyState
-            title="No services logged yet"
-            description="Entries appear here when a driver logs a service from the mobile app or your team records one in the portal."
+            title={copy.noServicesLoggedYet}
+            description={copy.entriesAppearHereWhenADriverLogsA}
           />
         ) : (
           <ul className="divide-y divide-line-subtle">
@@ -321,7 +315,7 @@ function ServiceHistorySection({ orgId, vehicleId, selectedId }: { orgId: string
                 className={`flex items-start justify-between gap-3 py-3 sm:gap-6 ${record.id === selectedId ? "rounded-sm bg-panel px-3" : ""}`}>
                 <div className="min-w-0">
                   <p className="text-sm font-medium text-ink">
-                    {record.is_reading ? "Odometer reading" : record.title || (record.items.length ? record.items.map((item) => item.name).join(", ") : "Service")}
+                    {record.is_reading ? copy.odometerReading : record.title || (record.items.length ? record.items.map((item) => item.name).join(", ") : copy.service)}
                   </p>
                   {record.title && record.items.length > 0 && (
                     <p className="mt-1 text-xs text-ink-muted">{record.items.map((item) => item.name).join(", ")}</p>
@@ -331,7 +325,7 @@ function ServiceHistorySection({ orgId, vehicleId, selectedId }: { orgId: string
                     {record.odometer != null && (
                       <>
                         <span className="mx-1.5 text-ink-faint">/</span>
-                        <span className="font-mono">{record.odometer.toLocaleString(undefined, { maximumFractionDigits: 0 })} km</span>
+                        <span className="font-mono">{record.odometer.toLocaleString(undefined, { maximumFractionDigits: 0 })}{" "}{copy.km}</span>
                       </>
                     )}
                     {record.workshop_name ? (
@@ -361,17 +355,18 @@ function ServiceHistorySection({ orgId, vehicleId, selectedId }: { orgId: string
 
 // ── Page ────────────────────────────────────────────────────────────────────
 
-const vehicleTabs = [
-  { id: "detail", label: "Detail" },
-  { id: "service", label: "Service" },
-  { id: "history", label: "History" },
-] as const;
 
 export default function VehicleDetailPage() {
   return <Suspense fallback={<Skeleton className="h-40 w-full" />}><VehicleDetail /></Suspense>;
 }
 
 function VehicleDetail() {
+  const copy = useFleetCopy("vehicleDetail");
+  const vehicleTabs = [
+    { id: "detail", label: copy.detail },
+    { id: "service", label: copy.service },
+    { id: "history", label: copy.history },
+  ] as const;
   const params = useParams<{ id: string }>();
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -413,15 +408,15 @@ function VehicleDetail() {
             href="/vehicles"
             className="w-fit text-sm text-ink-caption transition-colors hover:text-ink"
           >
-            Vehicle inventory
+            {copy.vehicleInventory}
           </Link>
           <h1 className="font-display text-2xl font-semibold tracking-tight text-ink">
-            Vehicle not found
+            {copy.vehicleNotFound}
           </h1>
         </header>
         <Card className="p-5">
           <p className="text-sm text-ink-caption">
-            This vehicle is not in your organization inventory.
+            {copy.thisVehicleIsNotInYourOrganizationInventory}
           </p>
         </Card>
       </div>
@@ -436,7 +431,7 @@ function VehicleDetail() {
           href="/vehicles"
           className="w-fit text-sm text-ink-caption transition-colors hover:text-ink"
         >
-          Vehicle inventory
+          {copy.vehicleInventory}
         </Link>
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
@@ -456,7 +451,7 @@ function VehicleDetail() {
             href={`/work-orders?vehicle=${encodeURIComponent(vehicle.id)}`}
             className="inline-flex h-11 items-center rounded-md border border-line-strong bg-card px-5 font-display text-ink hover:bg-skeleton focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
-            View work orders
+            {copy.viewWorkOrders}
           </Link>
         </div>
       </header>
@@ -465,17 +460,17 @@ function VehicleDetail() {
       <section hidden={activeTab === "history"} className="rounded-lg border border-line-subtle bg-panel">
         <div className="grid grid-cols-1 lg:grid-cols-[3fr_2fr] lg:divide-x lg:divide-line">
           <div className="p-5">
-            <h2 className="font-display text-base font-semibold text-ink">Service condition</h2>
+            <h2 className="font-display text-base font-semibold text-ink">{copy.serviceCondition}</h2>
             <ConditionStrip items={planItems} mileage={vehicle.mileage} />
           </div>
           <div className="border-t border-line-subtle p-5 lg:border-t-0">
-            <h2 className="font-display text-base font-semibold text-ink">Cost analytics</h2>
+            <h2 className="font-display text-base font-semibold text-ink">{copy.costAnalytics}</h2>
             <CostPanel currency={vehicle?.base_currency ?? fleetCurrency.data?.currency ?? "MMK"} analytics={analytics} isLoading={analyticsLoading} />
           </div>
         </div>
       </section>
 
-      <div role="tablist" aria-label="Vehicle information" className="flex gap-6 border-b border-line">
+      <div role="tablist" aria-label={copy.vehicleInformation} className="flex gap-6 border-b border-line">
         {vehicleTabs.map(({ id: tab, label }, index) => (
           <button
             key={tab}

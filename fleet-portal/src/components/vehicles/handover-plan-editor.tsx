@@ -1,5 +1,9 @@
 "use client";
 
+import type { Dictionary } from "@/i18n/types";
+import type { Message } from "@/i18n/message-state";
+import { formatMessage } from "@/i18n/format";
+import { useFleetCopy } from "@/i18n/context";
 import { Button } from "@dco/ui/components/button";
 import { Input } from "@dco/ui/components/input";
 import type { HandoverPlanItem } from "@/lib/api/types";
@@ -88,75 +92,74 @@ export function planItemsFromRows(rows: PlanDraftRow[]): HandoverPlanItem[] {
   });
 }
 
-export function planRowIssue(row: PlanDraftRow): string | null {
-  if (!row.name.trim()) return "Enter a service name.";
+export function planRowIssue(row: PlanDraftRow, copy: Dictionary["handoverPlanEditor"]): string | null {
+  if (!row.name.trim()) return copy.enterAServiceName;
   const timeCount = numberOrNull(row.time_count);
   const intervalDistance = numberOrNull(row.interval_distance);
   if (
     row.time_count.trim() &&
     (timeCount == null || !Number.isInteger(timeCount) || timeCount < 1)
   ) {
-    return "Repeat time must be a whole number of at least 1.";
+    return copy.repeatTimeMustBeAWholeNumberOf;
   }
   if (row.interval_distance.trim() && (intervalDistance == null || intervalDistance <= 0)) {
-    return "Repeat distance must be greater than zero.";
+    return copy.repeatDistanceMustBeGreaterThanZero;
   }
   if (row.next_due_mileage.trim()) {
     const dueMileage = numberOrNull(row.next_due_mileage);
     if (dueMileage == null || dueMileage < 0) {
-      return "Due odometer must be zero or greater.";
+      return copy.dueOdometerMustBeZeroOrGreater;
     }
   }
   if (row.initial_service_required) return null;
   const hasDate = Boolean(row.next_due_on);
   const hasMileage = Boolean(row.next_due_mileage.trim());
   if (!hasDate && !hasMileage) {
-    return "Set a due date, a due odometer, or mark the baseline unknown.";
+    return copy.setADueDateADueOdometerOr;
   }
   if ((timeCount != null || row.interval_days != null) && !hasDate) {
-    return "Set a first due date for the repeat interval.";
+    return copy.setAFirstDueDateForTheRepeat;
   }
   if (intervalDistance != null && !hasMileage) {
-    return "Set a first due odometer for the repeat distance.";
+    return copy.setAFirstDueOdometerForTheRepeat;
   }
   return null;
 }
 
-export function planIssues(rows: PlanDraftRow[]): string[] {
+export function planIssues(rows: PlanDraftRow[], copy: Dictionary["handoverPlanEditor"]): string[] {
   if (rows.length === 0) {
-    return ["Add at least one maintenance plan item."];
+    return [copy.addAtLeastOneMaintenancePlanItem];
   }
   return rows.flatMap((row, index) => {
-    const issue = planRowIssue(row);
-    return issue ? [`Item ${index + 1}: ${issue}`] : [];
+    const issue = planRowIssue(row, copy);
+    return issue ? [formatMessage(copy.itemIssue, { item: index + 1, issue })] : [];
   });
 }
 
 /** Type and length errors the API rejects outright, unlike readiness gaps. */
-export function planSaveIssues(rows: PlanDraftRow[]): string[] {
+export function planSaveIssues(rows: PlanDraftRow[]): Message<keyof Dictionary["handoverPanel"]>[] {
   return rows.flatMap((row, index) => {
-    const prefix = `Item ${index + 1}: `;
-    const issues: string[] = [];
-    if (!row.name.trim()) issues.push(`${prefix}enter a service name.`);
+    const issues: Message<keyof Dictionary["handoverPanel"]>[] = [];
+    if (!row.name.trim()) issues.push({ key: "itemEnterAServiceName", values: { item: index + 1 } });
     if (row.name.trim().length > 100) {
-      issues.push(`${prefix}service name must be 100 characters or fewer.`);
+      issues.push({ key: "itemServiceNameMustBe100CharactersOr", values: { item: index + 1 } });
     }
     if (row.time_count.trim()) {
       const count = numberOrNull(row.time_count);
       if (count == null || !Number.isInteger(count) || count < 1) {
-        issues.push(`${prefix}repeat time must be a whole number of at least 1.`);
+        issues.push({ key: "itemRepeatTimeMustBeAWholeNumber", values: { item: index + 1 } });
       }
     }
     if (row.interval_distance.trim()) {
       const distance = numberOrNull(row.interval_distance);
       if (distance == null || distance <= 0) {
-        issues.push(`${prefix}repeat distance must be greater than zero.`);
+        issues.push({ key: "itemRepeatDistanceMustBeGreaterThanZero", values: { item: index + 1 } });
       }
     }
     if (row.next_due_mileage.trim()) {
       const due = numberOrNull(row.next_due_mileage);
       if (due == null || due < 0) {
-        issues.push(`${prefix}due odometer must be zero or greater.`);
+        issues.push({ key: "itemDueOdometerMustBeZeroOrGreater", values: { item: index + 1 } });
       }
     }
     return issues;
@@ -172,6 +175,7 @@ export function HandoverPlanEditor({
   onChange: (rows: PlanDraftRow[]) => void;
   disabled?: boolean;
 }) {
+  const copy = useFleetCopy("handoverPlanEditor");
   function update(key: string, patch: Partial<PlanDraftRow>) {
     onChange(rows.map((row) => (row.key === key ? { ...row, ...patch } : row)));
   }
@@ -180,12 +184,12 @@ export function HandoverPlanEditor({
     <div className="flex flex-col gap-4">
       {rows.length === 0 ? (
         <p className="rounded-md border border-dashed border-line-strong px-4 py-5 text-sm text-ink-caption">
-          No maintenance items yet. Add the services the buyer should track.
+          {copy.noMaintenanceItemsYetAddTheServicesThe}
         </p>
       ) : null}
 
       {rows.map((row, index) => {
-        const issue = planRowIssue(row);
+        const issue = planRowIssue(row, copy);
         return (
           <fieldset
             key={row.key}
@@ -193,12 +197,12 @@ export function HandoverPlanEditor({
             className="rounded-md border border-line-subtle bg-panel p-4"
           >
             <legend className="px-1 text-xs font-medium text-ink-caption">
-              Plan item {index + 1}
+              {copy.planItem}{" "}{index + 1}
             </legend>
             <div className="flex flex-wrap items-end gap-3">
               <div className="min-w-48 flex-1">
                 <Input
-                  label="Service"
+                  label={copy.service}
                   required
                   maxLength={100}
                   value={row.name}
@@ -213,19 +217,19 @@ export function HandoverPlanEditor({
                 onClick={() => onChange(rows.filter((item) => item.key !== row.key))}
                 disabled={disabled}
               >
-                Remove
+                {copy.remove}
               </Button>
             </div>
 
             <div className="mt-3 grid gap-3 sm:grid-cols-2">
               <Input
-                label="Next due date"
+                label={copy.nextDueDate}
                 type="date"
                 value={row.next_due_on}
                 onChange={(event) => update(row.key, { next_due_on: event.target.value })}
               />
               <Input
-                label="Next due odometer (km)"
+                label={copy.nextDueOdometerKm}
                 type="number"
                 min={0}
                 step={1}
@@ -247,27 +251,26 @@ export function HandoverPlanEditor({
                 }
               />
               <span>
-                Initial service required
+                {copy.initialServiceRequired}
                 <span className="mt-0.5 block text-xs text-ink-caption">
-                  Use this when the real baseline is unknown. The buyer will see a
-                  first-service reminder instead of a fabricated due target.
+                  {copy.useThisWhenTheRealBaselineIsUnknown}
                 </span>
               </span>
             </label>
 
             <div className="mt-3 grid gap-3 sm:grid-cols-3">
               <Input
-                label="Repeat every"
+                label={copy.repeatEvery}
                 type="number"
                 min={1}
                 step={1}
                 inputMode="numeric"
                 value={row.time_count}
                 onChange={(event) => update(row.key, { time_count: event.target.value })}
-                hint="Optional"
+                hint={copy.optional}
               />
               <label className="flex flex-col gap-1.5 text-xs font-medium text-ink-caption">
-                Time unit
+                {copy.timeUnit}
                 <select
                   className="h-11 rounded-md border border-line-strong bg-field px-3 text-sm text-ink focus-visible:outline-2 focus-visible:outline-focus"
                   value={row.time_unit}
@@ -278,13 +281,13 @@ export function HandoverPlanEditor({
                   }
                   disabled={disabled}
                 >
-                  <option value="days">Days</option>
-                  <option value="months">Months</option>
-                  <option value="years">Years</option>
+                  <option value="days">{copy.days}</option>
+                  <option value="months">{copy.months}</option>
+                  <option value="years">{copy.years}</option>
                 </select>
               </label>
               <Input
-                label="Repeat distance (km)"
+                label={copy.repeatDistanceKm}
                 type="number"
                 min={1}
                 step={1}
@@ -293,12 +296,12 @@ export function HandoverPlanEditor({
                 onChange={(event) =>
                   update(row.key, { interval_distance: event.target.value })
                 }
-                hint="Optional"
+                hint={copy.optional}
               />
             </div>
 
             <label className="mt-3 flex flex-col gap-1.5 text-xs font-medium text-ink-caption">
-              Notes for the buyer plan
+              {copy.notesForTheBuyerPlan}
               <textarea
                 className="min-h-16 rounded-md border border-line-strong bg-field p-3 text-sm text-ink focus-visible:outline-2 focus-visible:outline-focus"
                 rows={2}
@@ -326,7 +329,7 @@ export function HandoverPlanEditor({
           onClick={() => onChange([...rows, newPlanRow()])}
           disabled={disabled}
         >
-          Add plan item
+          {copy.addPlanItem}
         </Button>
       </div>
     </div>

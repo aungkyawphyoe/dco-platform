@@ -1,5 +1,7 @@
 "use client";
 
+import { useFleetCopy } from "@/i18n/context";
+import { formatMessage } from "@/i18n/format";
 import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
 import { apiGet, apiPut } from "@/lib/api/client";
 import { useVehicles } from "@/lib/api/hooks";
@@ -11,14 +13,16 @@ import { useOrgId, useOrgRole } from "@/lib/auth/session-context";
 import { useFleetCurrency, useSaveFleetCurrency, type Currency, type CurrencyState } from "@/lib/api/currency";
 
 export function CurrencySettings({ setupOnly = false }: { setupOnly?: boolean }) {
+  const copy = useFleetCopy("currencySettings");
   const id = useOrgId();
   const query = useFleetCurrency(id);
-  if (query.isError) return <Card className="mb-6 p-5"><p role="alert">Unable to load fleet currency.</p><Button onClick={() => void query.refetch()}>Retry</Button></Card>;
-  if (!query.data) return setupOnly ? null : <p>Loading currency…</p>;
+  if (query.isError) return <Card className="mb-6 p-5"><p role="alert">{copy.unableToLoadFleetCurrency}</p><Button onClick={() => void query.refetch()}>{copy.retry}</Button></Card>;
+  if (!query.data) return setupOnly ? null : <p>{copy.loadingCurrency}</p>;
   if (setupOnly && (!query.data.enabled || query.data.currency)) return null;
   return <CurrencyForm key={`${id}:${query.data.currency}`} state={query.data} />;
 }
 function CurrencyForm({ state }: { state: CurrencyState }) {
+  const copy = useFleetCopy("currencySettings");
   const id = useOrgId();
   const role = useOrgRole();
   const save = useSaveFleetCurrency(id);
@@ -26,16 +30,16 @@ function CurrencyForm({ state }: { state: CurrencyState }) {
   const [history, setHistory] = useState(false);
   const editable = state.enabled && role === "org_admin";
   return <Card className="mb-6 p-5">
-    <h2 className="font-display font-semibold">Fleet currency</h2>
-    <p className="my-3 text-sm">{state.currency ? `Current currency: ${state.currency}.` : "Choose a currency before recording costs."} All fleet drivers use this currency. Amounts are never converted automatically.</p>
+    <h2 className="font-display font-semibold">{copy.fleetCurrency}</h2>
+    <p className="my-3 text-sm">{state.currency ? formatMessage(copy.currentCurrency, { currency: String(state.currency) }) : copy.chooseACurrencyBeforeRecordingCosts}{" "}{copy.allFleetDriversUseThisCurrencyAmountsAre}</p>
     {editable ? <div className="flex flex-col items-start gap-3">
-      <Select label="Currency" value={choice} onChange={v => setChoice(v as Currency)} options={state.supported.map(code => ({ value: code, label: code + " · " + new Intl.NumberFormat(undefined, {style: "currency", currency: code}).format(100) }))} />
-      <p className="text-sm">You can change this preference at any time.</p>
-      <label><input type="checkbox" checked={history} onChange={e => setHistory(e.target.checked)} /> Also relabel past fleet logs without changing amounts</label>
+      <Select label={copy.currency} value={choice} onChange={v => setChoice(v as Currency)} options={state.supported.map(code => ({ value: code, label: code + " · " + new Intl.NumberFormat(undefined, {style: "currency", currency: code}).format(100) }))} />
+      <p className="text-sm">{copy.youCanChangeThisPreferenceAtAnyTime}</p>
+      <label><input type="checkbox" checked={history} onChange={e => setHistory(e.target.checked)} />{" "}{copy.alsoRelabelPastFleetLogsWithoutChangingAmounts}</label>
       <Button disabled={save.isPending || (!history && choice === state.currency)} onClick={() => save.mutate({ currency: choice, expected_currency: state.currency, relabel_history: history })}>
-        {save.isPending ? "Saving…" : `Confirm ${choice}`}
+        {save.isPending ? copy.saving : formatMessage(copy.confirm, { choice: String(choice) })}
       </Button>
-    </div> : <p>{state.enabled ? "Ask your Fleet Admin to select or correct the fleet currency." : "Currency selection is not available yet. New costs use MMK."}</p>}
+    </div> : <p>{state.enabled ? copy.askYourFleetAdminToSelectOrCorrect : copy.currencySelectionIsNotAvailableYetNewCosts}</p>}
     {editable && <VehiclePolicy org={id} currencies={state.supported} />}
     {save.isError && <p role="alert" className="mt-3 text-danger">{save.error.message}</p>}
   </Card>;
@@ -43,6 +47,7 @@ function CurrencyForm({ state }: { state: CurrencyState }) {
 
 type Policy = {base_currency: string | null; allow_member_currency: boolean};
 function VehiclePolicy({org,currencies}:{org:string | null; currencies: string[]}) {
+  const copy = useFleetCopy("currencySettings");
   const vehicles=useVehicles(org);
   const [id,setId]=useState("");
   const url=`/organizations/${org}/vehicles/${id}/currency`;
@@ -52,14 +57,14 @@ function VehiclePolicy({org,currencies}:{org:string | null; currencies: string[]
   const save=useMutation({mutationFn:(body:Policy)=>apiPut<Policy>(url,body),
     onSuccess:(value)=>cache.setQueryData(key,value)});
   return <div className="mt-4 grid gap-3">
-    <Select label="Vehicle currency policy" value={id} onChange={setId} options={[
-      {value:"",label:"Choose a fleet vehicle"},...(vehicles.data?.items ?? []).map(v=>({value:v.id,label:v.name}))]} />
+    <Select label={copy.vehicleCurrencyPolicy} value={id} onChange={setId} options={[
+      {value:"",label:copy.chooseAFleetVehicle},...(vehicles.data?.items ?? []).map(v=>({value:v.id,label:v.name}))]} />
     {policy.data && <>
-      <Select label="Vehicle base currency" value={policy.data.base_currency ?? ""} onChange={value=>save.mutate({...policy.data!,base_currency:value || null})}
-        options={[{value:"",label:"Use fleet currency"},...currencies.map(code=>({value:code,label:code}))]} />
+      <Select label={copy.vehicleBaseCurrency} value={policy.data.base_currency ?? ""} onChange={value=>save.mutate({...policy.data!,base_currency:value || null})}
+        options={[{value:"",label:copy.useFleetCurrency},...currencies.map(code=>({value:code,label:code}))]} />
       <label><input type="checkbox" disabled={save.isPending} checked={policy.data.allow_member_currency}
-        onChange={e=>save.mutate({...policy.data!,allow_member_currency:e.target.checked})} /> Allow each member to choose a display currency</label>
+        onChange={e=>save.mutate({...policy.data!,allow_member_currency:e.target.checked})} />{" "}{copy.allowEachMemberToChooseADisplayCurrency}</label>
     </>}
-    {(policy.isError || save.isError) && <p role="alert">Could not load or save vehicle currency.</p>}
+    {(policy.isError || save.isError) && <p role="alert">{copy.couldNotLoadOrSaveVehicleCurrency}</p>}
   </div>;
 }

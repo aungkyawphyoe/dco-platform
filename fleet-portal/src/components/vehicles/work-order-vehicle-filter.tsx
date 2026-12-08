@@ -1,5 +1,6 @@
 "use client";
 
+import { useFleetCopy } from "@/i18n/context";
 import { useEffect, useId, useRef, useState } from "react";
 import type { FleetVehicle } from "@/lib/api/types";
 
@@ -16,6 +17,7 @@ export function WorkOrderVehicleFilter({
   failed: boolean;
   onSelect: (id: string | null) => void;
 }) {
+  const copy = useFleetCopy("workOrderVehicleFilter");
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
   const panelId = useId();
@@ -64,8 +66,8 @@ export function WorkOrderVehicleFilter({
           setOpen(!open);
         }}
       >
-        <span className="sr-only">Vehicle filter</span>
-        <span className="min-w-0 truncate">{selected?.name ?? (selectedId ? "Selected vehicle" : "All vehicles")}</span>
+        <span className="sr-only">{copy.vehicleFilter}</span>
+        <span className="min-w-0 truncate">{selected?.name ?? (selectedId ? copy.selectedVehicle : copy.allVehicles)}</span>
         {selected?.license_plate && <span className="shrink-0 font-mono text-xs text-ink-caption">{selected.license_plate}</span>}
         <span aria-hidden="true" className="ml-auto size-2 shrink-0 -translate-y-0.5 rotate-45 border-r border-b border-current" />
       </button>
@@ -76,8 +78,8 @@ export function WorkOrderVehicleFilter({
       >
         <input
           ref={searchInput}
-          aria-label="Search by vehicle name or plate"
-          placeholder="Search by name or plate"
+          aria-label={copy.searchByVehicleNameOrPlate}
+          placeholder={copy.searchByNameOrPlate}
           type="search"
           className="h-11 w-full rounded-md border border-line-strong bg-field px-3 text-sm text-ink placeholder:text-ink-faint focus:outline-none focus:ring-2 focus:ring-focus"
           value={search}
@@ -85,7 +87,7 @@ export function WorkOrderVehicleFilter({
         />
         <div className="mt-2 max-h-60 overflow-y-auto">
           <button type="button" className={optionClass} aria-pressed={!selectedId} onClick={() => choose(null)}>
-            All vehicles
+            {copy.allVehicles}
           </button>
           {matches.map((vehicle) => (
             <button key={vehicle.id} type="button" className={optionClass} aria-pressed={selectedId === vehicle.id} onClick={() => choose(vehicle.id)}>
@@ -95,7 +97,7 @@ export function WorkOrderVehicleFilter({
           ))}
           {matches.length === 0 && (
             <p className="px-3 py-2 text-sm text-ink-caption" role="status">
-              {loading ? "Loading vehicles…" : failed ? "Could not load vehicles." : "No matching vehicles."}
+              {loading ? copy.loadingVehicles : failed ? copy.couldNotLoadVehicles : copy.noMatchingVehicles}
             </p>
           )}
         </div>

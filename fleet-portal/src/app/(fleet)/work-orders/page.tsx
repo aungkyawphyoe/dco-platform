@@ -1,5 +1,8 @@
 "use client";
 
+import { useFleetMessageState } from "@/i18n/message-state";
+import { useFleetCopy } from "@/i18n/context";
+import { formatMessage, lookupLabel } from "@/i18n/format";
 import { Input } from "@dco/ui/components/input";
 import { useFleetCurrency, type Currency } from "@/lib/api/currency";
 import { Suspense, useEffect, useState } from "react";
@@ -9,7 +12,7 @@ import { FleetGuideHeader } from "@/components/guides/fleet-guide-header";
 import { Card } from "@dco/ui/components/card";
 import { Badge } from "@dco/ui/components/badge";
 import { Button } from "@dco/ui/components/button";
-import { Modal } from "@dco/ui/components/modal";
+import { FleetModal } from "@/components/layout/fleet-modal";
 import { Select } from "@dco/ui/components/select";
 import { EmptyState } from "@dco/ui/components/empty-state";
 import { Skeleton } from "@dco/ui/components/skeleton";
@@ -35,31 +38,32 @@ function WorkOrderCard({
   vehicleName: string;
   action?: React.ReactNode;
 }) {
+  const copy = useFleetCopy("workOrders");
   return (
     <article className="rounded-lg border border-line-subtle bg-card p-4">
       <div className="flex items-start justify-between gap-3">
         <p className="font-medium text-ink">{vehicleName}</p>
         <Badge tone={order.status === "cancelled" ? "neutral" : urgencyTone(order.urgency)}>
-          {order.status === "cancelled" ? "cancelled" : order.urgency}
+          {order.status === "cancelled" ? copy.cancelled : lookupLabel(copy.urgencyLabels, order.urgency) ?? order.urgency}
         </Badge>
       </div>
-      <p className="mt-2 text-sm capitalize text-ink">{order.issue_type.replaceAll("_", " ")}</p>
+      <p className="mt-2 text-sm capitalize text-ink">{lookupLabel(copy.issueLabels, order.issue_type) ?? order.issue_type.replaceAll("_", " ")}</p>
       <p className="mt-1 line-clamp-2 text-xs text-ink-caption">{order.description}</p>
       {order.status === "cancelled" && order.cancellation_reason ? (
         <p className="mt-2 text-xs text-ink-caption">
-          Cancelled: {order.cancellation_reason}
+          {formatMessage(copy.cancelled2, { cancellation_reason: String(order.cancellation_reason ?? "") })}
         </p>
       ) : null}
       <p className="mt-3 font-mono text-xs text-ink-caption">
-        {order.odometer_km.toLocaleString(undefined, { maximumFractionDigits: 0 })} km
+        {order.odometer_km.toLocaleString(undefined, { maximumFractionDigits: 0 })}{" "}{copy.km}
       </p>
       <p className="text-xs text-ink-faint">
-        {order.reported_at ? formatDateTime(order.reported_at) : "Reported"}
+        {order.reported_at ? formatDateTime(order.reported_at) : copy.reported}
       </p>
-      {order.completion_cost !== null && order.completion_cost !== undefined && <p className="mt-2 text-sm">Completion cost: {order.completion_cost.toLocaleString(undefined, { maximumFractionDigits: 20 })} {order.currency}</p>}
+      {order.completion_cost !== null && order.completion_cost !== undefined && <p className="mt-2 text-sm">{formatMessage(copy.completionCost, { value: String(order.completion_cost.toLocaleString(undefined, { maximumFractionDigits: 20 }) ?? ""), currency: String(order.currency ?? "") })}</p>}
       {order.completed_service_record_id && (
         <Link href={vehicleServiceHref(order.vehicle_id, order.completed_service_record_id)} className="mt-3 inline-block text-sm text-gold underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-focus">
-          View service record
+          {copy.viewServiceRecord}
         </Link>
       )}
       {action ? <div className="mt-3">{action}</div> : null}
@@ -106,6 +110,7 @@ export default function WorkOrdersPage() {
 }
 
 function WorkOrdersBoard() {
+  const copy = useFleetCopy("workOrders");
   const router = useRouter();
   const params = useSearchParams();
   const vehicleId = params.get("vehicle")?.toLowerCase() || null;
@@ -122,7 +127,7 @@ function WorkOrdersBoard() {
   const fleetCurrency = currencyQuery.data ? (currencyQuery.data.enabled ? currencyQuery.data.currency : "MMK") : null;
   const [draftCurrency, setDraftCurrency] = useState<Currency | null>(null);
   const [cost, setCost] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useFleetMessageState("workOrders", null);
 
   const [advance, setAdvance] = useState<{ id: string; next: string; assign?: boolean } | null>(
     null,
@@ -178,12 +183,12 @@ function WorkOrdersBoard() {
     setError(null);
     if (advance.next === "completed") {
       if (!draftCurrency || currencyQuery.isError || draftCurrency !== currentCurrency) {
-        setError("Fleet currency is unavailable or has changed. Confirm the current currency and re-enter the cost.");
+        setError({ key: "fleetCurrencyIsUnavailableOrHasChangedConfirm" });
         return;
       }
       const pattern = draftCurrency === "MMK" ? /^\d+$/ : /^\d+(?:\.\d{1,2})?$/;
       if (!pattern.test(cost) || !Number.isFinite(Number(cost))) {
-        setError(draftCurrency === "MMK" ? "Enter a non-negative whole MMK amount." : "Enter a non-negative amount with at most two decimal places.");
+        setError(draftCurrency === "MMK" ? { key: "enterANonNegativeWholeMmkAmount" } : { key: "enterANonNegativeAmountWithAtMost" });
         return;
       }
     }
@@ -199,7 +204,7 @@ function WorkOrdersBoard() {
       setNotes("");
       setCost("");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Unable to update work order.");
+      setError(err instanceof Error ? err.message : { key: "unableToUpdateWorkOrder" });
       await currencyQuery.refetch();
     }
   }
@@ -208,7 +213,7 @@ function WorkOrdersBoard() {
     if (!cancelling) return;
     setError(null);
     if (!cancelReason.trim()) {
-      setError("Record why this repair is being cancelled.");
+      setError({ key: "recordWhyThisRepairIsBeingCancelled" });
       return;
     }
     try {
@@ -220,7 +225,7 @@ function WorkOrdersBoard() {
       setCancelling(null);
       setCancelReason("");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Unable to cancel work order.");
+      setError(err instanceof Error ? err.message : { key: "unableToCancelWorkOrder" });
     }
   }
 
@@ -238,7 +243,7 @@ function WorkOrdersBoard() {
             setAdvance({ id: order.id, next, assign: next === "in_progress" });
           }}
         >
-          {next === "in_progress" ? "Start work" : "Mark completed"}
+          {next === "in_progress" ? copy.startWork : copy.markCompleted}
         </Button>
         <Button
           size="sm"
@@ -250,7 +255,7 @@ function WorkOrdersBoard() {
             setCancelling(order);
           }}
         >
-          Cancel repair
+          {copy.cancelRepair}
         </Button>
       </div>
     );
@@ -259,11 +264,11 @@ function WorkOrdersBoard() {
   return (
     <div className="flex flex-col gap-6">
       <FleetGuideHeader guide="workOrders"
-        title="Work Orders"
+        title={copy.workOrders}
         meta={
           orders.length === 0
             ? undefined
-            : `${openCount} open, ${criticalOpen} critical or high`
+            : formatMessage(copy.openCriticalOrHigh, { openCount: String(openCount), criticalOpen: String(criticalOpen) })
         }
         actions={
           <WorkOrderVehicleFilter
@@ -279,8 +284,8 @@ function WorkOrdersBoard() {
       {isError ? (
         <Card>
           <EmptyState
-            title="Could not load work orders"
-            action={<Button variant="secondary" onClick={() => void refetch()} disabled={isFetching}>Try again</Button>}
+            title={copy.couldNotLoadWorkOrders}
+            action={<Button variant="secondary" onClick={() => void refetch()} disabled={isFetching}>{copy.tryAgain}</Button>}
           />
         </Card>
       ) : isLoading ? (
@@ -292,19 +297,19 @@ function WorkOrdersBoard() {
       ) : orders.length === 0 && !vehicleId ? (
         <Card>
           <EmptyState
-            title="No work orders"
-            description="Drivers report issues from their assignment; orders appear here."
+            title={copy.noWorkOrders}
+            description={copy.driversReportIssuesFromTheirAssignmentOrdersAppear}
           />
         </Card>
       ) : (
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-2 xl:grid-cols-4">
           {orders.length === 0 && (
             <p className="col-span-full text-sm text-ink-caption" role="status">
-              No work orders for {selectedVehicle?.name ?? "the selected vehicle"}.
+              {copy.noWorkOrdersFor}{" "}{selectedVehicle?.name ?? copy.theSelectedVehicle}.
             </p>
           )}
           <PipelineColumn
-            title="Reported"
+            title={copy.reported}
             accent="border-t-warning"
             orders={reported}
             emptyText="No reported work orders"
@@ -317,7 +322,7 @@ function WorkOrdersBoard() {
             )}
           />
           <PipelineColumn
-            title="In progress"
+            title={copy.inProgress}
             accent="border-t-info"
             orders={inProgress}
             emptyText="No active repairs"
@@ -330,7 +335,7 @@ function WorkOrdersBoard() {
             )}
           />
           <PipelineColumn
-            title="Completed"
+            title={copy.completed}
             accent="border-t-success"
             orders={completed}
             emptyText="No completed work orders"
@@ -339,7 +344,7 @@ function WorkOrdersBoard() {
             )}
           />
           <PipelineColumn
-            title="Cancelled"
+            title={copy.cancelled3}
             accent="border-t-line-strong"
             orders={cancelled}
             emptyText="No cancelled work orders"
@@ -350,20 +355,20 @@ function WorkOrdersBoard() {
         </div>
       )}
 
-      <Modal
+      <FleetModal
         open={Boolean(advance)}
         onClose={() => setAdvance(null)}
-        title={advance?.next === "completed" ? "Complete work order" : "Start work order"}
-        confirmLabel={advance?.next === "completed" ? "Complete" : "Start"}
+        title={advance?.next === "completed" ? copy.completeWorkOrder : copy.startWorkOrder}
+        confirmLabel={advance?.next === "completed" ? copy.complete : copy.start}
         loading={updateOrder.isPending}
         onSubmit={() => void onAdvance()}
       >
         <div className="flex flex-col gap-3">
           {advance?.assign ? (
             <Select
-              label="Assign to"
+              label={copy.assignTo}
               options={[
-                { value: "", label: "Unassigned" },
+                { value: "", label: copy.unassigned },
                 ...mechanics.map((m) => ({
                   value: m.user_id,
                   label: m.display_name || m.email,
@@ -375,12 +380,12 @@ function WorkOrdersBoard() {
           ) : null}
           {advance?.next === "completed" ? (
             <>
-            <Input label={`Completion cost (${draftCurrency ?? "currency not selected"})`} inputMode="decimal" value={cost} onChange={e => setCost(e.target.value)} />
-            <p className="text-xs">Enter the equivalent cost in {draftCurrency ?? "the fleet currency"}. No automatic conversion is applied. You may record the original amount in notes.</p>
-            {currentCurrency && currentCurrency !== draftCurrency && <Button variant="secondary" onClick={() => { setDraftCurrency(currentCurrency); setCost(""); setError(null); }}>Use {currentCurrency} and re-enter cost</Button>}
+            <Input label={formatMessage(copy.completionCost2, { value: String(draftCurrency ?? copy.currencyNotSelected) })} inputMode="decimal" value={cost} onChange={e => setCost(e.target.value)} />
+            <p className="text-xs">{copy.enterTheEquivalentCostIn}{" "}{draftCurrency ?? copy.theFleetCurrency}{copy.noAutomaticConversionIsAppliedYouMayRecord}</p>
+            {currentCurrency && currentCurrency !== draftCurrency && <Button variant="secondary" onClick={() => { setDraftCurrency(currentCurrency); setCost(""); setError(null); }}>{formatMessage(copy.useAndReEnterCost, { currentCurrency: String(currentCurrency ?? "") })}</Button>}
             <textarea
               className="min-h-20 rounded-md border border-line-strong bg-field p-3 text-sm text-ink"
-              placeholder="Resolution notes (optional)"
+              placeholder={copy.resolutionNotesOptional}
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
             />
@@ -388,12 +393,12 @@ function WorkOrdersBoard() {
           ) : null}
           {error && <p role="alert" className="text-danger">{error}</p>}
           <p className="text-xs text-ink-caption">
-            Signed in as {user?.email} ({role ?? "—"})
+            {formatMessage(copy.signedInAs, { email: String(user?.email ?? "") })}{role ?? "—"})
           </p>
         </div>
-      </Modal>
+      </FleetModal>
 
-      <Modal
+      <FleetModal
         open={Boolean(cancelling)}
         onClose={() => {
           if (!updateOrder.isPending) {
@@ -402,19 +407,18 @@ function WorkOrdersBoard() {
             setError(null);
           }
         }}
-        title="Cancel repair"
-        confirmLabel="Cancel repair"
+        title={copy.cancelRepair}
+        confirmLabel={copy.cancelRepair}
         destructive
         loading={updateOrder.isPending}
         onSubmit={() => void onCancelWorkOrder()}
       >
         <div className="flex flex-col gap-3">
           <p>
-            This clears the open repair so handover can proceed. The reason is
-            retained in the work-order audit.
+            {copy.thisClearsTheOpenRepairSoHandoverCan}
           </p>
           <label className="flex flex-col gap-1.5 text-xs font-medium text-ink-caption">
-            Reason
+            {copy.reason}
             <textarea
               className="min-h-24 rounded-md border border-line-strong bg-field p-3 text-sm text-ink"
               rows={3}
@@ -428,7 +432,7 @@ function WorkOrdersBoard() {
           </label>
           {error && <p role="alert" className="text-danger">{error}</p>}
         </div>
-      </Modal>
+      </FleetModal>
     </div>
   );
 }

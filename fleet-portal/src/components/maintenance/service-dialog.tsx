@@ -1,5 +1,6 @@
 "use client";
 
+import { useFleetCopy } from "@/i18n/context";
 import { useEffect, useId, useRef, type ReactNode } from "react";
 import { Button } from "@dco/ui/components/button";
 
@@ -12,6 +13,7 @@ export function ServiceDialog({ title, description, onClose, children, footer, b
   footer?: ReactNode;
   busy?: boolean;
 }) {
+  const copy = useFleetCopy("serviceDialog");
   const dialog = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const descriptionId = useId();
@@ -35,7 +37,7 @@ export function ServiceDialog({ title, description, onClose, children, footer, b
             <h2 id={titleId} className="font-display text-xl font-semibold">{title}</h2>
             {description && <p id={descriptionId} className="mt-1 max-w-prose text-sm text-ink-caption">{description}</p>}
           </div>
-          <Button variant="secondary" size="sm" disabled={busy} onClick={onClose}>Close</Button>
+          <Button variant="secondary" size="sm" disabled={busy} onClick={onClose}>{copy.close}</Button>
         </header>
         <div className="overflow-y-auto px-6 py-5">{children}</div>
         {footer && <footer className="flex shrink-0 justify-end gap-3 border-t border-line bg-panel px-6 py-4">{footer}</footer>}

@@ -1,4 +1,7 @@
 "use client";
+import { useFleetMessageState } from "@/i18n/message-state";
+import { useFleetCopy } from "@/i18n/context";
+import { formatMessage } from "@/i18n/format";
 import { useFleetCurrency } from "@/lib/api/currency";
 import { CurrencySettings } from "@/components/currency/currency-settings";
 
@@ -14,6 +17,7 @@ import { useLemons, useUpdateLemonThreshold } from "@/lib/api/hooks";
 import { useOrgId, useOrgRole } from "@/lib/auth/session-context";
 
 export default function SettingsPage() {
+  const copy = useFleetCopy("settings");
   const orgId = useOrgId();
   const currency = useFleetCurrency(orgId).data?.currency ?? "—";
   const role = useOrgRole();
@@ -23,65 +27,65 @@ export default function SettingsPage() {
 
   const [mode, setMode] = useState<"multiplier" | "absolute">("multiplier");
   const [value, setValue] = useState("1.5");
-  const [message, setMessage] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [message, setMessage] = useFleetMessageState("settings", null);
+  const [error, setError] = useFleetMessageState("settings", null);
 
   async function onSaveThreshold() {
     setMessage(null);
     setError(null);
     const num = Number(value);
     if (!Number.isFinite(num) || num < 0) {
-      setError("Enter a valid number");
+      setError({ key: "enterAValidNumber" });
       return;
     }
     try {
       await updateThreshold.mutateAsync(
         mode === "multiplier" ? { multiplier: num } : { absolute_cost_per_km: num },
       );
-      setMessage("Lemon threshold updated");
+      setMessage({ key: "lemonThresholdUpdated" });
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Update failed");
+      setError(err instanceof Error ? err.message : { key: "updateFailed" });
     }
   }
 
   return (
     <div className="flex flex-col gap-6">
       <FleetGuideHeader guide="settings"
-        title="Settings"
-        description="Fleet currency and cost thresholds"
+        title={copy.settings}
+        description={copy.fleetCurrencyAndCostThresholds}
       />
 
       {(isAdmin || role === "org_manager") && <Card className="p-5">
-        <Link href="/settings/integrations" className="rounded-sm font-semibold text-link underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-focus">ERP integrations</Link>
-        <p className="mt-1 text-sm text-ink-muted">API reference for recorded fleet expenses</p>
+        <Link href="/settings/integrations" className="rounded-sm font-semibold text-link underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-focus">{copy.erpIntegrations}</Link>
+        <p className="mt-1 text-sm text-ink-muted">{copy.apiReferenceForRecordedFleetExpenses}</p>
       </Card>}
       <div className="grid gap-6 lg:grid-cols-2">
         <Card className="flex flex-col">
-          <SectionHeading title="Lemon threshold" />
+          <SectionHeading title={copy.lemonThreshold} />
           <div className="flex flex-1 flex-col p-5">
             <p className="text-sm text-ink">
-              Current threshold:{" "}
+              {copy.currentThreshold}{" "}
               <span className="font-mono text-ink">
-                {lemons ? `${lemons.threshold_cost_per_km.toFixed(3)} ${currency}/km` : "—"}
+                {lemons ? formatMessage(copy.km, { value: String(lemons.threshold_cost_per_km.toFixed(3)), currency: String(currency) }) : "—"}
               </span>
             </p>
             <p className="mt-1 text-xs text-ink-caption">
-              Vehicles above this cost per kilometre are flagged as lemons.
+              {copy.vehiclesAboveThisCostPerKilometreAreFlagged}
             </p>
 
             {isAdmin ? (
               <div className="mt-5 flex flex-col gap-3">
                 <Select
-                  label="Mode"
+                  label={copy.mode}
                   options={[
-                    { value: "multiplier", label: "Multiplier of fleet average" },
-                    { value: "absolute", label: `Absolute ${currency}/km` },
+                    { value: "multiplier", label: copy.multiplierOfFleetAverage },
+                    { value: "absolute", label: formatMessage(copy.absoluteKm, { currency: String(currency) }) },
                   ]}
                   value={mode}
                   onChange={(v) => setMode(v as "multiplier" | "absolute")}
                 />
                 <Input
-                  label={mode === "multiplier" ? "Multiplier" : `Cost per km (${currency})`}
+                  label={mode === "multiplier" ? copy.multiplier : formatMessage(copy.costPerKm, { currency: String(currency) })}
                   type="number"
                   step={mode === "multiplier" ? "0.1" : "0.001"}
                   min={mode === "multiplier" ? 1 : 0}
@@ -102,12 +106,12 @@ export default function SettingsPage() {
                   disabled={updateThreshold.isPending}
                   onClick={() => void onSaveThreshold()}
                 >
-                  {updateThreshold.isPending ? "Saving…" : "Save threshold"}
+                  {updateThreshold.isPending ? copy.saving : copy.saveThreshold}
                 </Button>
               </div>
             ) : (
               <p className="mt-5 text-sm text-ink-caption">
-                Only the Org Admin can change the lemon threshold.
+                {copy.onlyTheOrgAdminCanChangeTheLemon}
               </p>
             )}
           </div>

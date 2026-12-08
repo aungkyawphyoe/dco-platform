@@ -53,26 +53,8 @@ export type VehicleClass = "car" | "motorcycle" | "truck" | "van" | "bus";
 export type LifecycleTemplate = "showroom" | "taxi_fleet" | "rental" | "commercial";
 export type FuelType = "petrol" | "electric" | "hybrid_plugin";
 
-export const vehicleClassOptions: { value: VehicleClass; label: string }[] = [
-  { value: "car", label: "Car" },
-  { value: "motorcycle", label: "Motorcycle" },
-  { value: "truck", label: "Truck" },
-  { value: "van", label: "Van" },
-  { value: "bus", label: "Bus" },
-];
 
-export const lifecycleTemplateOptions: { value: LifecycleTemplate; label: string }[] = [
-  { value: "showroom", label: "Showroom" },
-  { value: "taxi_fleet", label: "Taxi fleet" },
-  { value: "rental", label: "Rental" },
-  { value: "commercial", label: "Commercial" },
-];
 
-export const fuelTypeOptions: { value: FuelType; label: string }[] = [
-  { value: "petrol", label: "Petrol" },
-  { value: "electric", label: "Electric" },
-  { value: "hybrid_plugin", label: "Hybrid" },
-];
 
 export type VehiclePlanItem = {
   id: string;
@@ -413,13 +395,6 @@ export const lifecycleTransitions: Record<string, Record<string, string[]>> = {
     maintenance: ["available", "in_service", "retired"],
     retired: [],
   },
-};
-
-export const orgRoleLabel: Record<string, string> = {
-  org_admin: "Org Admin",
-  org_manager: "Manager",
-  org_mechanic: "Mechanic",
-  org_driver: "Driver",
 };
 
 export const workOrderStatusTone: Record<string, "success" | "warning" | "danger" | "info" | "neutral"> = {

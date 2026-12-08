@@ -1,5 +1,8 @@
 "use client";
 
+import { useFleetMessageState, type TextKey } from "@/i18n/message-state";
+import type { Dictionary } from "@/i18n/types";
+import { useFleetCopy } from "@/i18n/context";
 import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
 import { Badge } from "@dco/ui/components/badge";
@@ -8,7 +11,7 @@ import { Card } from "@dco/ui/components/card";
 import { DataPlate } from "@dco/ui/components/data-plate";
 import { EmptyState } from "@dco/ui/components/empty-state";
 import { Input } from "@dco/ui/components/input";
-import { Modal } from "@dco/ui/components/modal";
+import { FleetModal } from "@/components/layout/fleet-modal";
 import { PageHeader } from "@dco/ui/components/page-header";
 import { SectionHeading } from "@dco/ui/components/section-heading";
 import { Select } from "@dco/ui/components/select";
@@ -16,21 +19,16 @@ import { Skeleton } from "@dco/ui/components/skeleton";
 import { apiPost, apiPut } from "@/lib/api/client";
 import { useMembers, useUpdateMember } from "@/lib/api/hooks";
 import type { paths } from "@/lib/api/schema";
-import { orgRoleLabel } from "@/lib/api/types";
+import { lookupLabel } from "@/i18n/format";
 import { useOrgId, useOrgRole } from "@/lib/auth/session-context";
 
-const roleOptions = ["org_manager", "org_mechanic", "org_driver"].map((value) => ({
-  value,
-  label: orgRoleLabel[value],
-}));
-const licenseLabels = {
-  expired: "Expired",
-  expiring_soon: "Expires within 30 days",
-  valid: "Valid",
-};
 type ResetPasswordResult = paths["/organizations/{id}/members/{userId}/reset-password"]["post"]["responses"][200]["content"]["application/json"];
 
 export default function MemberDetailPage() {
+  const copy = useFleetCopy("memberDetail");
+  const roles = useFleetCopy("roles");
+  const roleOptions = (["org_manager", "org_mechanic", "org_driver"] as const)
+    .map(value => ({ value, label: roles[value] }));
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const orgId = useOrgId();
@@ -42,16 +40,16 @@ export default function MemberDetailPage() {
   const [number, setNumber] = useState("");
   const [temporaryPassword, setTemporaryPassword] = useState("");
   const [pending, setPending] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useFleetMessageState("memberDetail", "");
 
   const member = data?.items.find((entry) => entry.user_id === id);
   if (!orgId || isLoading) return <Skeleton className="h-28 w-full" />;
   if (!member) {
     return (
       <div className="flex flex-col gap-6">
-        <PageHeader title="Member details" backHref="/members" backLabel="Members" />
+        <PageHeader title={copy.memberDetails} backHref="/members" backLabel={copy.members} />
         <Card>
-          <EmptyState title={isError ? "Could not load member details" : "Member not found"} />
+          <EmptyState title={isError ? copy.couldNotLoadMemberDetails : copy.memberNotFound} />
         </Card>
       </div>
     );
@@ -69,13 +67,13 @@ export default function MemberDetailPage() {
     setError("");
   }
 
-  async function run(action: () => Promise<unknown>, fallback: string) {
+  async function run(action: () => Promise<unknown>, fallback: TextKey<Dictionary["memberDetail"]>) {
     setError("");
     setPending(true);
     try {
       await action();
     } catch (err) {
-      setError(err instanceof Error ? err.message : fallback);
+      setError(err instanceof Error ? err.message : { key: fallback });
     } finally {
       setPending(false);
     }
@@ -85,29 +83,29 @@ export default function MemberDetailPage() {
     <div className="flex flex-col gap-6">
       <PageHeader
         backHref="/members"
-        backLabel="Members"
-        title={member.display_name || member.email || "Member details"}
+        backLabel={copy.members}
+        title={member.display_name || member.email || copy.memberDetails}
         meta={member.display_name ? member.email : undefined}
-        status={<Badge tone={active ? "success" : "neutral"}>{active ? "Active" : "Inactive"}</Badge>}
+        status={<Badge tone={active ? "success" : "neutral"}>{active ? copy.active : copy.inactive}</Badge>}
       />
       {!dialog && error && <p role="alert" className="text-sm text-danger">{error}</p>}
 
       <Card>
-        <SectionHeading title="Organization access" />
+        <SectionHeading title={copy.organizationAccess} />
         <div className="flex flex-wrap items-end gap-x-8 gap-y-4 p-5">
           {canManage ? (
             <Select
               className="w-full sm:w-56"
-              label="Role"
+              label={copy.role}
               options={roleOptions.filter((option) => option.value !== "org_driver" || member.role === "org_driver")}
               value={member.role}
               disabled={pending}
               onChange={(nextRole) => void run(
                 () => updateMember.mutateAsync({ userId: id, role: nextRole }),
-                "Could not change this member’s role.",
+                "couldNotChangeThisMemberSRole",
               )}
             />
-          ) : <DataPlate className="" fields={[{ label: "Role", value: orgRoleLabel[member.role] ?? member.role }]} />}
+          ) : <DataPlate className="" fields={[{ label: copy.role, value: lookupLabel(roles, member.role) ?? member.role }]} />}
           {member.role === "org_manager" && (
             <label className="flex min-h-11 items-center gap-2 text-sm text-ink">
               <input
@@ -118,11 +116,11 @@ export default function MemberDetailPage() {
                   const allowed = event.target.checked;
                   void run(
                     () => updateMember.mutateAsync({ userId: id, can_complete_handover: allowed }),
-                    "Could not update handover permission.",
+                    "couldNotUpdateHandoverPermission",
                   );
                 }}
               />
-              Can complete handovers
+              {copy.canCompleteHandovers}
             </label>
           )}
         </div>
@@ -130,44 +128,45 @@ export default function MemberDetailPage() {
 
       {member.role === "org_driver" && (
         <Card>
-          <SectionHeading title="Driving license">
+          <SectionHeading title={copy.drivingLicense}>
             {canEditLicense && (
               <Button size="sm" variant="secondary" disabled={pending} onClick={() => {
                 setExpiry(member.license_expiry_date ?? "");
                 setNumber("");
                 setError("");
                 setDialog("license");
-              }}>Edit license</Button>
+              }}>{copy.editLicense}</Button>
             )}
           </SectionHeading>
           <DataPlate className="px-5 py-4" fields={[
-            { label: "Status", value: member.license_status ? licenseLabels[member.license_status] : "Missing credentials" },
-            { label: "Expires", value: member.license_expiry_date ?? "—" },
+            { label: copy.status, value: member.license_status ? copy.licenseLabels[member.license_status] : copy.missingCredentials },
+            { label: copy.expires, value: member.license_expiry_date ?? "—" },
           ]} />
         </Card>
       )}
 
       {canManage && (
         <Card>
-          <SectionHeading title="Account management" />
+          <SectionHeading title={copy.accountManagement} />
           <div className="flex flex-wrap gap-3 p-5">
             {active && <Button variant="secondary" disabled={pending} onClick={() => {
               setError("");
               setDialog("reset");
-            }}>Reset password</Button>}
+            }}>{copy.resetPassword}</Button>}
             <Button variant="destructive" disabled={pending} onClick={() => {
               setError("");
               setDialog("remove");
-            }}>Remove member</Button>
+            }}>{copy.removeMember}</Button>
           </div>
         </Card>
       )}
 
-      <Modal open={dialog === "license"} onClose={closeDialog} title="Edit driving license" confirmLabel="Save" loading={pending}
+      <FleetModal open={dialog === "license"} onClose={closeDialog} title={copy.editDrivingLicense} confirmLabel={copy.save} loading={pending}
         onConfirm={() => void run(async () => {
           const licenseNumber = number.trim();
           if (!expiry || (licenseNumber && !/^[A-Za-z0-9]{1,50}$/.test(licenseNumber))) {
-            throw new Error("Enter a date. Use only letters and numbers for the license number.");
+            setError({ key: "invalidLicense" });
+            return;
           }
           await apiPut(`${basePath}/license`, {
             license_expiry_date: expiry,
@@ -175,41 +174,41 @@ export default function MemberDetailPage() {
           });
           await refetch();
           setDialog(null);
-        }, "Could not save credentials.")}>
+        }, "couldNotSaveCredentials")}>
         <div className="flex flex-col gap-3">
-          <Input label="Driving license number" value={number} maxLength={50} hint="Leave blank to keep the existing number." onChange={(event) => setNumber(event.target.value)} />
-          <Input label="Driving license expiry date" type="date" value={expiry} onChange={(event) => setExpiry(event.target.value)} />
+          <Input label={copy.drivingLicenseNumber} value={number} maxLength={50} hint={copy.leaveBlankToKeepTheExistingNumber} onChange={(event) => setNumber(event.target.value)} />
+          <Input label={copy.drivingLicenseExpiryDate} type="date" value={expiry} onChange={(event) => setExpiry(event.target.value)} />
           {error && <p role="alert" className="text-danger">{error}</p>}
         </div>
-      </Modal>
+      </FleetModal>
 
-      <Modal open={dialog === "reset"} onClose={closeDialog}
-        title={temporaryPassword ? "Temporary password" : "Reset password"}
-        confirmLabel="Reset password" loading={pending}
-        footer={temporaryPassword ? <div className="flex justify-end"><Button onClick={closeDialog}>Done</Button></div> : undefined}
+      <FleetModal open={dialog === "reset"} onClose={closeDialog}
+        title={temporaryPassword ? copy.temporaryPassword : copy.resetPassword}
+        confirmLabel={copy.resetPassword} loading={pending}
+        footer={temporaryPassword ? <div className="flex justify-end"><Button onClick={closeDialog}>{copy.done}</Button></div> : undefined}
         onConfirm={() => void run(async () => {
           const result = await apiPost<ResetPasswordResult>(`${basePath}/reset-password`);
           setTemporaryPassword(result.temporary_password);
-        }, "Could not reset this member’s password.")}>
+        }, "couldNotResetThisMemberSPassword")}>
         <div className="flex flex-col gap-3">
           {temporaryPassword ? (
             <>
-              <p>Copy this password now and share it securely with {member.display_name || member.email || "the member"}.</p>
-              <Input label="Temporary password" readOnly value={temporaryPassword} onFocus={(event) => event.target.select()} />
+              <p>{copy.copyThisPasswordNowAndShareItSecurely}{" "}{member.display_name || member.email || copy.theMember}.</p>
+              <Input label={copy.temporaryPassword} readOnly value={temporaryPassword} onFocus={(event) => event.target.select()} />
             </>
-          ) : <p>This signs the member out and creates a temporary password. They must change it at their next sign-in.</p>}
+          ) : <p>{copy.thisSignsTheMemberOutAndCreatesA}</p>}
           {error && <p role="alert" className="text-danger">{error}</p>}
         </div>
-      </Modal>
+      </FleetModal>
 
-      <Modal open={dialog === "remove"} onClose={closeDialog} title="Remove member" confirmLabel="Remove member" destructive loading={pending}
+      <FleetModal open={dialog === "remove"} onClose={closeDialog} title={copy.removeMember} confirmLabel={copy.removeMember} destructive loading={pending}
         onConfirm={() => void run(async () => {
           await updateMember.mutateAsync({ userId: id, remove: true });
           router.replace("/members");
-        }, "Could not remove this member.")}>
-        <p>{member.display_name || member.email || "This member"} will lose access to the organization.</p>
+        }, "couldNotRemoveThisMember")}>
+        <p>{member.display_name || member.email || copy.thisMember}{" "}{copy.willLoseAccessToTheOrganization}</p>
         {error && <p role="alert" className="mt-3 text-danger">{error}</p>}
-      </Modal>
+      </FleetModal>
     </div>
   );
 }
