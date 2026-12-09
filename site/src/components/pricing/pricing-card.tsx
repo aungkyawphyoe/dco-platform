@@ -1,22 +1,37 @@
 import Link from "next/link";
 import type { Dictionary } from "@/i18n/types";
 import { HAS_PLAY_STORE, PLAY_STORE_URL } from "@/content/site";
-import {
-  formatLimit,
-  formatMmk,
-  formatStorage,
-  formatUsd,
-  type BillingPeriod,
-  type PricingPlan,
-} from "@/lib/pricing";
+import type { BillingPeriod, MarketingPricingPlan } from "@/lib/pricing";
 
 type PricingCardProps = {
-  plan: PricingPlan;
+  plan: MarketingPricingPlan;
   period: BillingPeriod;
   copy: Dictionary["pricing"]["card"];
 };
 
-function badgeFor(plan: PricingPlan, copy: Dictionary["pricing"]["card"]): string | null {
+function formatMmk(amount: number): string {
+  return `${amount.toLocaleString("en-US")} MMK`;
+}
+
+function formatUsd(amount: number): string {
+  return amount === 0 ? "$0" : `$${amount.toFixed(2).replace(/\.00$/, "")}`;
+}
+
+function formatStorage(bytes: number): string {
+  const gb = 1024 * 1024 * 1024;
+  const mb = 1024 * 1024;
+  if (bytes >= gb) {
+    const value = bytes / gb;
+    return `${Number.isInteger(value) ? value : value.toFixed(1)} GB`;
+  }
+  return `${Math.round(bytes / mb)} MB`;
+}
+
+function formatLimit(value: number | null, unlimited: string): string {
+  return value === null ? unlimited : String(value);
+}
+
+function badgeFor(plan: MarketingPricingPlan, copy: Dictionary["pricing"]["card"]): string | null {
   if (plan.highlighted) return copy.mostPopular;
   if (plan.audience === "fleet") return copy.forBusiness;
   if (plan.id === "free") return null;
@@ -24,7 +39,6 @@ function badgeFor(plan: PricingPlan, copy: Dictionary["pricing"]["card"]): strin
 }
 
 export function PricingCard({ plan, period, copy }: PricingCardProps) {
-  const money = plan.prices[period];
   const badge = badgeFor(plan, copy);
   const highlighted = plan.highlighted;
   const pricePeriod = period === "monthly" ? copy.perMonth : copy.perYear;
@@ -50,13 +64,25 @@ export function PricingCard({ plan, period, copy }: PricingCardProps) {
         <p className="text-sm text-ink-muted">{plan.tagline}</p>
       </header>
 
-      <div className="flex items-baseline gap-2">
-        <span className="font-display text-4xl font-semibold tracking-tight">{formatMmk(money.mmk)}</span>
-        <span className="text-sm text-ink-faint">{pricePeriod}</span>
-      </div>
-      <p className="-mt-3 text-xs text-ink-caption">
-        {formatUsd(money.usd)} {pricePeriod} · {period === "annual" ? copy.billedYearly : copy.billedMonthly}
-      </p>
+      {plan.audience === "fleet" ? (
+        <div className="flex min-h-16 items-center">
+          <Link href="/demo" className="action w-full">
+            {copy.contactSales}
+          </Link>
+        </div>
+      ) : (
+        <>
+          <div className="flex items-baseline gap-2">
+            <span className="font-display text-4xl font-semibold tracking-tight">
+              {formatMmk(plan.prices[period].mmk)}
+            </span>
+            <span className="text-sm text-ink-faint">{pricePeriod}</span>
+          </div>
+          <p className="-mt-3 text-xs text-ink-caption">
+            {formatUsd(plan.prices[period].usd)} {pricePeriod} · {period === "annual" ? copy.billedYearly : copy.billedMonthly}
+          </p>
+        </>
+      )}
 
       <dl className="plan-limits">
         {[

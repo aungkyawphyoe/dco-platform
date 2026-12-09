@@ -708,7 +708,7 @@
       },
       {
         "title": "Annual = 2 months free",
-        "description": "Billed yearly at ten times the monthly price."
+        "description": "Annual personal plans cost ten times the monthly price."
       }
     ],
     "toggle": {
@@ -725,6 +725,7 @@
       "billedMonthly": "billed monthly",
       "billedYearly": "billed yearly",
       "storage": "{storage} storage",
+      "contactSales": "Contact sales",
       "exploreFleet": "Explore fleet plans",
       "startFree": "Start free",
       "getTheApp": "Get the app",

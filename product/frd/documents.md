@@ -20,7 +20,7 @@ Documents is accessible through the existing navigation and vehicle entry points
 
 Rows show name, category, thumbnail or PDF icon, stored size, date added, optional expiry date, and upload state. Linked service/fuel records are navigable from the document. Vehicle uploads disclose that documents are visible to people with shared access to that vehicle.
 
-Required fields: file, name (default filename, maximum 120 characters), category. Optional fields: notes and expiry date. Ordinary categories are insurance, registration, invoice, warranty, receipt, and other. Driving License is a dedicated personal category, not a category available for vehicle uploads. Expiry dates are displayed; automatic expiry reminders are deferred.
+Required fields: file, name (default filename, maximum 120 characters), category. Optional fields: notes and expiry date. Ordinary categories are insurance, registration, invoice, warranty, receipt, and other. Driving License is a dedicated personal category, not a category available for vehicle uploads. Saved expiry dates on insurance, current registration, and personal driving licenses drive in-app [Notifications](notifications.md#mobile-document-expiry-and-the-notifications-screen).
 
 Images open in a full-screen viewer; PDFs open in the platform document viewer. Preserve accessible upload, error, and empty states.
 
@@ -126,4 +126,4 @@ The following are engineering requirements derived from the agreed behavior, not
 
 ## Deferred
 
-OCR, insurance-policy objects, document annotation, folders, multi-file ordinary documents, license history, automatic expiry reminders, cross-vehicle links, per-document privacy controls for shared vehicles, license sharing with fleets, user-facing Trash, and fleet storage add-ons.
+OCR, insurance-policy objects, document annotation, folders, multi-file ordinary documents, license history, cross-vehicle links, per-document privacy controls for shared vehicles, license sharing with fleets, user-facing Trash, and fleet storage add-ons.

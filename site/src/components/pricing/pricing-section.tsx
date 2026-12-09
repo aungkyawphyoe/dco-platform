@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import type { BillingPeriod, PricingResponse } from "@/lib/pricing";
+import type { BillingPeriod, MarketingPricingResponse } from "@/lib/pricing";
 import type { Dictionary } from "@/i18n/types";
 import { Reveal } from "@/components/marketing/reveal";
 import { FeatureTable } from "./feature-table";
@@ -9,7 +9,7 @@ import { PricingCard } from "./pricing-card";
 import { PricingToggle } from "./pricing-toggle";
 
 type PricingSectionProps = {
-  data: PricingResponse;
+  data: MarketingPricingResponse;
   live: boolean;
   copy: Dictionary["pricing"];
 };

@@ -39,6 +39,15 @@ export type PricingResponse = {
   feature_matrix: PricingFeatureGroup[];
 };
 
+export type MarketingPricingPlan = Omit<PricingPlan, "audience" | "prices"> & (
+  | { audience: "personal"; prices: PricingPlan["prices"] }
+  | { audience: "fleet" }
+);
+
+export type MarketingPricingResponse = Omit<PricingResponse, "plans"> & {
+  plans: MarketingPricingPlan[];
+};
+
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8080/v1";
 
 /**
@@ -59,22 +68,29 @@ export async function getPricing(): Promise<{ data: PricingResponse; live: boole
 /**
  * Translates catalog strings that match a known English source string. Plan
  * names and feature labels may come from the live API or the bundled snapshot;
- * anything unknown passes through unchanged.
+ * anything unknown passes through unchanged. Fleet prices stay out of the
+ * data passed to the marketing page's client components.
  */
 export function localizePricing(
   data: PricingResponse,
   catalog: Record<string, string>,
-): PricingResponse {
+): MarketingPricingResponse {
   const translate = (value: string) => catalog[value] ?? value;
 
   return {
     ...data,
-    plans: data.plans.map((plan) => ({
-      ...plan,
-      name: translate(plan.name),
-      tagline: translate(plan.tagline),
-      features: plan.features.map(translate),
-    })),
+    plans: data.plans.map(({ audience, prices, ...plan }) => {
+      const localizedPlan = {
+        ...plan,
+        name: translate(plan.name),
+        tagline: translate(plan.tagline),
+        features: plan.features.map(translate),
+      };
+
+      return audience === "fleet"
+        ? { ...localizedPlan, audience }
+        : { ...localizedPlan, audience, prices };
+    }),
     feature_matrix: data.feature_matrix.map((group) => ({
       category: translate(group.category),
       rows: group.rows.map((row) => ({
@@ -88,26 +104,4 @@ export function localizePricing(
       })),
     })),
   };
-}
-
-export function formatMmk(amount: number): string {
-  return `${amount.toLocaleString("en-US")} MMK`;
-}
-
-export function formatUsd(amount: number): string {
-  return amount === 0 ? "$0" : `$${amount.toFixed(2).replace(/\.00$/, "")}`;
-}
-
-export function formatStorage(bytes: number): string {
-  const gb = 1024 * 1024 * 1024;
-  const mb = 1024 * 1024;
-  if (bytes >= gb) {
-    const value = bytes / gb;
-    return `${Number.isInteger(value) ? value : value.toFixed(1)} GB`;
-  }
-  return `${Math.round(bytes / mb)} MB`;
-}
-
-export function formatLimit(value: number | null, unlimited = "Unlimited"): string {
-  return value === null ? unlimited : String(value);
 }

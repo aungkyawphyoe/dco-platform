@@ -3,7 +3,7 @@ import type { PricingFeatureGroup, PricingPlan } from "@/lib/pricing";
 import type { Dictionary } from "@/i18n/types";
 
 type FeatureTableProps = {
-  plans: PricingPlan[];
+  plans: Pick<PricingPlan, "id" | "name">[];
   matrix: PricingFeatureGroup[];
   copy: Dictionary["pricing"]["table"];
 };
