@@ -1992,6 +1992,17 @@ class AppLocalizationsMy extends AppLocalizations {
       'လက်ကျန်အကွာအဝေးဤတန်ဖိုးအောက် ရောက်သည့်အခါ သတိပေးပါမည်။';
 
   @override
+  String get remindersDocumentDaysLabel => 'စာရွက်စာတမ်း သက်တမ်းကုန်ဆုံးမှု';
+
+  @override
+  String get remindersDocumentDaysHelp =>
+      'အာမခံ၊ ယာဉ်မှတ်ပုံတင်နှင့် ယာဉ်မောင်းလိုင်စင် သက်တမ်းမကုန်မီ ဘယ်နှရက်အလိုမှာ အကြောင်းကြားမလဲ ရွေးပါ။ ဖုန်းတွင် ပြသမည့် အကြောင်းကြားချက်များသည် စက်၏ အကြောင်းကြားချက် ဆက်တင်များအတိုင်း ဖြစ်ပါမည်။';
+
+  @override
+  String get remindersDocumentSaveError =>
+      'စာရွက်စာတမ်း သက်တမ်းကုန်ဆုံးမှု ဆက်တင်ကို ရယူ၍ သို့မဟုတ် သိမ်းဆည်း၍ မရပါ။';
+
+  @override
   String get remindersReset => 'မူလအတိုင်း ပြန်ထားမည်';
 
   @override
@@ -2051,6 +2062,27 @@ class AppLocalizationsMy extends AppLocalizations {
 
   @override
   String get unitKilometersFull => 'ကီလိုမီတာ';
+
+  @override
+  String get notificationsAttentionTitle => 'ဆောင်ရွက်ရန် လိုအပ်သည်';
+
+  @override
+  String get notificationsAttentionEmpty => 'လောလောဆယ် ဆောင်ရွက်ရန် မရှိပါ။';
+
+  @override
+  String get notificationsRecentTitle => 'မကြာသေးမီက အကြောင်းကြားချက်များ';
+
+  @override
+  String get notificationsDocumentUpcoming => 'မကြာမီ သက်တမ်းကုန်မည်';
+
+  @override
+  String get notificationsDocumentDue => 'ယနေ့ သက်တမ်းကုန်မည်';
+
+  @override
+  String get notificationsDocumentExpired => 'သက်တမ်းကုန်ပြီ';
+
+  @override
+  String get notificationsDocumentDeadline => 'စာရွက်စာတမ်း သက်တမ်းကုန်ဆုံးမှု';
 
   @override
   String get notificationsTitle => 'အကြောင်းကြားချက်များ';

@@ -3740,6 +3740,24 @@ abstract class AppLocalizations {
   /// **'A odometer reminder fires when the remaining distance is at or below this.'**
   String get remindersSoonDistanceHelp;
 
+  /// No description provided for @remindersDocumentDaysLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Document expiry'**
+  String get remindersDocumentDaysLabel;
+
+  /// No description provided for @remindersDocumentDaysHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose how early to receive expiry alerts for insurance, registration, and your driving license. Phone alerts follow your device notification settings.'**
+  String get remindersDocumentDaysHelp;
+
+  /// No description provided for @remindersDocumentSaveError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load or save the document expiry setting.'**
+  String get remindersDocumentSaveError;
+
   /// No description provided for @remindersReset.
   ///
   /// In en, this message translates to:
@@ -3847,6 +3865,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Kilometers'**
   String get unitKilometersFull;
+
+  /// No description provided for @notificationsAttentionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs attention'**
+  String get notificationsAttentionTitle;
+
+  /// No description provided for @notificationsAttentionEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing needs attention right now.'**
+  String get notificationsAttentionEmpty;
+
+  /// No description provided for @notificationsRecentTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent alerts'**
+  String get notificationsRecentTitle;
+
+  /// No description provided for @notificationsDocumentUpcoming.
+  ///
+  /// In en, this message translates to:
+  /// **'Expiring soon'**
+  String get notificationsDocumentUpcoming;
+
+  /// No description provided for @notificationsDocumentDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Expires today'**
+  String get notificationsDocumentDue;
+
+  /// No description provided for @notificationsDocumentExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Expired'**
+  String get notificationsDocumentExpired;
+
+  /// No description provided for @notificationsDocumentDeadline.
+  ///
+  /// In en, this message translates to:
+  /// **'Document expiry'**
+  String get notificationsDocumentDeadline;
 
   /// No description provided for @notificationsTitle.
   ///

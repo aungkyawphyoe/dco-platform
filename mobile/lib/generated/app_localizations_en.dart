@@ -1969,6 +1969,17 @@ class AppLocalizationsEn extends AppLocalizations {
       'A odometer reminder fires when the remaining distance is at or below this.';
 
   @override
+  String get remindersDocumentDaysLabel => 'Document expiry';
+
+  @override
+  String get remindersDocumentDaysHelp =>
+      'Choose how early to receive expiry alerts for insurance, registration, and your driving license. Phone alerts follow your device notification settings.';
+
+  @override
+  String get remindersDocumentSaveError =>
+      'Could not load or save the document expiry setting.';
+
+  @override
   String get remindersReset => 'Reset to defaults';
 
   @override
@@ -2028,6 +2039,28 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get unitKilometersFull => 'Kilometers';
+
+  @override
+  String get notificationsAttentionTitle => 'Needs attention';
+
+  @override
+  String get notificationsAttentionEmpty =>
+      'Nothing needs attention right now.';
+
+  @override
+  String get notificationsRecentTitle => 'Recent alerts';
+
+  @override
+  String get notificationsDocumentUpcoming => 'Expiring soon';
+
+  @override
+  String get notificationsDocumentDue => 'Expires today';
+
+  @override
+  String get notificationsDocumentExpired => 'Expired';
+
+  @override
+  String get notificationsDocumentDeadline => 'Document expiry';
 
   @override
   String get notificationsTitle => 'Notifications';

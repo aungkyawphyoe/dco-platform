@@ -15,6 +15,7 @@ import 'core/widgets/keyboard_dismissal.dart';
 import 'features/auth/presentation/session_controller.dart';
 import 'features/maintenance/providers.dart';
 import 'features/fleet/providers.dart';
+import 'features/notifications/expiry_providers.dart';
 import 'features/notifications/presentation/reminder_sync_controller.dart';
 import 'features/pricing/billing/providers.dart';
 import 'features/settings/domain/entities/user_preferences.dart';
@@ -57,6 +58,9 @@ class _DcoAppState extends ConsumerState<DcoApp> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
+      ref.invalidate(notificationDayProvider);
+      ref.read(reminderSyncControllerProvider).schedule();
+      ref.invalidate(myDrivingLicenseProvider);
       unawaited(_checkSessionDeadline(syncOnResume: true));
       unawaited(_refreshLicenseIfStale());
       unawaited(ref.read(playBillingProvider.notifier).reload());
@@ -111,6 +115,16 @@ class _DcoAppState extends ConsumerState<DcoApp> with WidgetsBindingObserver {
     final transitioning = ref.watch(accountTransitionProvider);
     final router = ref.watch(goRouterProvider);
     ref.watch(reminderSyncControllerProvider);
+    ref.listen(documentExpirySyncProvider, (_, state) {
+      if (state.hasError) {
+        debugPrint('Document expiry refresh failed: ${state.error.runtimeType}');
+      }
+    });
+    ref.listen(cacheLicenseExpiryProvider, (_, state) {
+      if (state.hasError) {
+        debugPrint('License expiry cache failed: ${state.error.runtimeType}');
+      }
+    });
     // Warm the feature gate (license + active counts) so the first
     // interactive check reads a settled snapshot instead of racing
     // hydration (§8.1).
@@ -138,6 +152,7 @@ class _DcoAppState extends ConsumerState<DcoApp> with WidgetsBindingObserver {
       final regained =
           !_isOnline(previous?.valueOrNull) && _isOnline(next.valueOrNull);
       if (regained) {
+        ref.invalidate(myDrivingLicenseProvider);
         ref.invalidate(maintenanceCatalogRefreshProvider);
         ref.invalidate(entitlementsProvider);
         unawaited(ref.read(playBillingProvider.notifier).reload());

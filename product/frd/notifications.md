@@ -2,9 +2,18 @@
 
 ## Overview
 
-Notifications tell the owner that a maintenance plan item is due. MVP delivery is **local** on the device (scheduled from the plan). An optional **server-side email reminder** for the same plan items is available when the account has a verified email. The backend also keeps an in-app notification feed and a delivery queue so the product is push-ready. There are no marketing campaigns, no broadcast pushes, and no insurance-renewal product notifications.
+Notifications tell the owner that a maintenance plan item is due. MVP delivery is **local** on the device (scheduled from the plan). An optional **server-side email reminder** for the same plan items is available when the account has a verified email. The backend also keeps an in-app notification feed and a delivery queue so the product is push-ready. Document expiry alerts use dates already saved on vehicle documents and personal driving licenses.
 
 Source of truth for scope: `product/production-scope.md`.
+
+## Mobile document expiry and the Notifications screen
+
+The dashboard bell opens **Notifications**. **Needs attention** lists maintenance and document deadlines currently in their warning window or overdue, one row per unresolved item. **Recent alerts** is the reverse-chronological record of alerts. The deadline stays active after its alert is opened or dismissed. Opening an alert navigates to the relevant service, document, or personal license.
+
+- Use saved expiry dates for insurance documents, the vehicle’s current registration, and the signed-in user’s driving license. Alerts require a saved expiry date. Personal vehicle owners receive vehicle document alerts, and the license holder receives the license alert even without a selected vehicle.
+- **Settings → Reminders → Document expiry** controls the device-local warning window, from 7 to 60 days with a default of 30. Dates outside this window remain visible on the source records.
+- Create in-app alerts when the warning window opens and on the expiry date. With phone notification permission, also schedule local alerts for 9:00 a.m. on those dates. If a document is saved inside the warning window, surface the current phase immediately or at that day’s scheduled time. If first evaluated on or after expiry, create the expiry alert only. Deduplicate by account, source record, expiry date, and phase. A date change or renewal updates Needs attention from the source record.
+- Re-evaluate when the app starts or resumes, at local midnight while open, and when the saved deadline or warning window changes. In-app alerts work independently of phone notification permission. Changing the warning window, renewing or deleting a document, or signing out cancels obsolete phone alarms. Tapping a phone alert opens Notifications.
 
 **As built (28 Aug 2026): Done (local).** OS local reminders via `flutter_local_notifications`. No remote FCM/APNs. Extended 28 Sep 2026: two reminder phases (upcoming + due) with localized banner copy, and user-configurable soon thresholds (Settings → Reminders) shared with the in-app Upcoming grouping. Extended Oct 2026: opt-in, server-side email reminders for the same plan items (Settings → Reminders → Email reminders), with per-account lead time and delivery logging. Status index: `product/frd/README.md`.
 
@@ -42,7 +51,7 @@ Enable the platform to:
 # Out of Scope
 
 - Push campaigns / marketing automation
-- Insurance policy expiry product (v1.1)
+- Separate insurance policy records and renewal workflows
 - Document expiry extracted from files
 - SMS reminders
 - Email reminders outside maintenance plan items (insurance expiry, document expiry, workshop booking) and marketing email
@@ -138,7 +147,7 @@ Settings → Reminders → **Email reminders** is a separate, opt-in channel. It
 
 ## Permission
 
-- Request notification permission on the first reminder sync when an enabled plan item has a due date or mileage, if not yet determined
+- Request phone notification permission on the first sync with a dated document or a maintenance item with a due date or mileage, if permission is undetermined
 - If denied, still show in-app feed and Upcoming tab; do not spam the OS prompt
 
 ## Actions

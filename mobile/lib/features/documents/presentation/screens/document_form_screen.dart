@@ -63,6 +63,10 @@ class _DocumentFormScreenState extends ConsumerState<DocumentFormScreen> {
   final _draftFiles = DraftAttachmentFiles();
   bool _missing = false;
   String? _createdBy;
+  String? _documentVehicleId;
+
+  String? get _vehicleId =>
+      widget.isEditing ? _documentVehicleId : widget.vehicleId;
 
   @override
   void initState() {
@@ -77,6 +81,7 @@ class _DocumentFormScreenState extends ConsumerState<DocumentFormScreen> {
           .getById(widget.documentId!);
       if (doc != null && mounted) {
         _createdBy = doc.createdBy;
+        _documentVehicleId = doc.vehicleId;
         _links = doc.links;
         _name.text = doc.name;
         _category = doc.category;
@@ -110,8 +115,8 @@ class _DocumentFormScreenState extends ConsumerState<DocumentFormScreen> {
   bool _canWrite() {
     final vehicle = ref
         .read(
-          widget.vehicleId != null
-              ? vehicleByIdProvider(widget.vehicleId!)
+          _vehicleId != null
+              ? vehicleByIdProvider(_vehicleId!)
               : activeVehicleProvider,
         )
         .valueOrNull;
@@ -159,7 +164,7 @@ class _DocumentFormScreenState extends ConsumerState<DocumentFormScreen> {
     final draft = _draftOrNull();
     if (draft == null) return;
     final vehicleId =
-        widget.vehicleId ?? ref.read(activeVehicleProvider).valueOrNull?.id;
+        _vehicleId ?? ref.read(activeVehicleProvider).valueOrNull?.id;
     final userId = ref.read(sessionControllerProvider).valueOrNull?.user.id;
     if (vehicleId == null || userId == null) return;
     if (!_canWrite()) return;
@@ -459,7 +464,7 @@ class _DocumentFormScreenState extends ConsumerState<DocumentFormScreen> {
     }
     final s = AppLocalizations.of(context)!;
     final tokens = context.tokens;
-    final vehicleId = widget.vehicleId;
+    final vehicleId = _vehicleId;
     final vehicleAsync = vehicleId != null
         ? ref.watch(vehicleByIdProvider(vehicleId))
         : ref.watch(activeVehicleProvider);
@@ -530,9 +535,8 @@ class _DocumentFormScreenState extends ConsumerState<DocumentFormScreen> {
               children: [
                 Text(
                   vehicle.displayName,
-                  style: Theme.of(
-                    context,
-                  ).textTheme.bodySmall?.copyWith(color: tokens.text.caption),
+                  style: Theme.of(context).textTheme.bodySmall
+                      ?.copyWith(color: tokens.text.caption),
                 ),
                 SizedBox(height: tokens.space.s4),
                 DcoTextField(

@@ -103,7 +103,7 @@ class NotificationRepositoryImpl implements NotificationRepository {
   }) async {
     final now = DateTime.now().toUtc();
     final updated = await (_db.update(_db.notificationRecords)
-          ..where((row) => row.id.equals(notificationId)))
+          ..where((row) => row.id.equals(notificationId) & row.userId.equals(userId)))
         .write(
       NotificationRecordsCompanion(
         status: Value(status.storage),

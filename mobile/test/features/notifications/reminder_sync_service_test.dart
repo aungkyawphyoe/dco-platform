@@ -77,6 +77,23 @@ void main() {
     );
   }
 
+  test('document-only reminders share permission and survive maintenance cleanup', () async {
+    client.scheduled.addAll([-9, 12]);
+    final allowed = await service.sync(
+      userId: 'u1',
+      garage: const [],
+      items: const [],
+      lengthUnit: MileageUnit.km,
+      thresholds: DueThresholds.defaults,
+      locale: locale,
+      hasDocumentReminders: true,
+    );
+
+    expect(allowed, isTrue);
+    expect(client.askedPermission, isTrue);
+    expect(client.scheduled, [-9]);
+  });
+
   test('schedules the due reminder and shows the upcoming banner', () async {
     final vehicle = await addVehicle();
     final item = await addPlanItem(vehicle, DateTime.now().add(const Duration(days: 3)));

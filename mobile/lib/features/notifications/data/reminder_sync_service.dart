@@ -31,7 +31,7 @@ class ReminderSyncService {
   final ReminderScheduleStore _schedules;
   final Analytics _analytics;
 
-  Future<void> sync({
+  Future<bool> sync({
     required String userId,
     required List<Vehicle> garage,
     required List<PlanItem> items,
@@ -39,6 +39,7 @@ class ReminderSyncService {
     required DueThresholds thresholds,
     required Locale locale,
     DateTime? now,
+    bool hasDocumentReminders = false,
   }) async {
     final at = now ?? DateTime.now();
     final enabledWithDue = items.any(
@@ -46,7 +47,8 @@ class ReminderSyncService {
           item.enabled && (item.nextDueOn != null || item.nextDueMileage != null),
     );
     var allowed = await _notifications.notificationsAllowed;
-    if (enabledWithDue && !await _schedules.permissionAsked) {
+    if ((enabledWithDue || hasDocumentReminders) &&
+        !await _schedules.permissionAsked) {
       allowed = await _notifications.requestPermissionIfNeeded();
       await _schedules.markPermissionAsked();
     }
@@ -124,11 +126,13 @@ class ReminderSyncService {
       }
     }
 
+    // Document alarms use negative IDs and reconcile independently.
     for (final pending in await _notifications.pendingIds()) {
-      if (!keepIds.contains(pending)) {
+      if (pending >= 0 && !keepIds.contains(pending)) {
         await _notifications.cancel(pending);
       }
     }
+    return allowed;
   }
 
   Future<void> _recordFeed({

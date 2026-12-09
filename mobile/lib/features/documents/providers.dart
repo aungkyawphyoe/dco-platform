@@ -1,4 +1,5 @@
 import 'dart:convert';
+
 import 'package:dco_mobile/core/database/app_database.dart';
 import 'package:drift/drift.dart';
 import 'package:dco_mobile/core/providers.dart';
@@ -14,8 +15,8 @@ final vehicleDocumentsProvider = StreamProvider<List<Document>>((ref) {
 
 /// Same data as [vehicleDocumentsProvider], keyed by an explicit vehicle id
 /// so the vehicle detail screen can render for a non-active vehicle.
-final documentsForVehicleProvider =
-    StreamProvider.family<List<Document>, String>((ref, vehicleId) {
+final documentsForVehicleProvider = StreamProvider.autoDispose
+    .family<List<Document>, String>((ref, vehicleId) {
       if (vehicleId.isEmpty) return Stream.value(const []);
       return ref.watch(documentRepositoryProvider).watchForVehicle(vehicleId);
     });

@@ -80,7 +80,9 @@ class _DocumentViewerScreenState extends ConsumerState<DocumentViewerScreen> {
 
     final doc = _document!;
     final access = ref.watch(
-      vehicleAccessProvider(ref.watch(activeVehicleProvider).valueOrNull),
+      vehicleAccessProvider(
+        ref.watch(vehicleByIdProvider(doc.vehicleId)).valueOrNull,
+      ),
     );
     final canEdit =
         (access.isOwner || ref.watch(driverOrganizationIdProvider) != null) &&

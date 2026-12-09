@@ -10,6 +10,8 @@ import 'local_notification_client.dart';
 
 const _channelId = 'maintenance_reminders';
 const _channelName = 'Maintenance reminders';
+const _expiryChannelId = 'document_expiry';
+const _expiryChannelName = 'Document expiry';
 
 @pragma('vm:entry-point')
 void dcoNotificationTapBackground(NotificationResponse response) {
@@ -40,6 +42,30 @@ class FlutterLocalNotificationClient implements LocalNotificationClient {
       presentSound: true,
     ),
   );
+
+  static const _expiryDetails = NotificationDetails(
+    android: AndroidNotificationDetails(
+      _expiryChannelId,
+      _expiryChannelName,
+      channelDescription: 'Expiry alerts for documents and driving licenses',
+      importance: Importance.high,
+      priority: Priority.high,
+      visibility: NotificationVisibility.private,
+    ),
+    iOS: DarwinNotificationDetails(
+      presentAlert: true,
+      presentBanner: true,
+      presentList: true,
+      presentSound: true,
+    ),
+  );
+
+  NotificationDetails _detailsFor(LocalNotificationKind kind) =>
+      kind == LocalNotificationKind.documentExpiry ? _expiryDetails : _details;
+
+  @override
+  int? get pendingLimit =>
+      defaultTargetPlatform == TargetPlatform.iOS ? 64 : null;
 
   @override
   Stream<String> get taps => _taps.stream;
@@ -87,6 +113,15 @@ class FlutterLocalNotificationClient implements LocalNotificationClient {
           _channelId,
           _channelName,
           description: 'Alerts when a maintenance item is due soon',
+          importance: Importance.high,
+        ),
+      );
+
+      await android?.createNotificationChannel(
+        const AndroidNotificationChannel(
+          _expiryChannelId,
+          _expiryChannelName,
+          description: 'Expiry alerts for documents and driving licenses',
           importance: Importance.high,
         ),
       );
@@ -175,6 +210,7 @@ class FlutterLocalNotificationClient implements LocalNotificationClient {
     required String title,
     required String body,
     String? payload,
+    LocalNotificationKind kind = LocalNotificationKind.maintenance,
   }) async {
     if (!_available) return;
     try {
@@ -182,10 +218,11 @@ class FlutterLocalNotificationClient implements LocalNotificationClient {
         id: id,
         title: title,
         body: body,
-        notificationDetails: _details,
+        notificationDetails: _detailsFor(kind),
         payload: payload,
       );
     } catch (error) {
+      if (kind == LocalNotificationKind.documentExpiry) rethrow;
       debugPrint('Failed to show local notification: $error');
     }
   }
@@ -197,19 +234,18 @@ class FlutterLocalNotificationClient implements LocalNotificationClient {
     required String body,
     required DateTime fireAt,
     String? payload,
+    LocalNotificationKind kind = LocalNotificationKind.maintenance,
   }) async {
     if (!_available) return;
-    final when = tz.TZDateTime(
-      tz.local,
-      fireAt.year,
-      fireAt.month,
-      fireAt.day,
-      fireAt.hour,
-      fireAt.minute,
-      fireAt.second,
-    );
+    final when = tz.TZDateTime.from(fireAt, tz.local);
     if (!when.isAfter(tz.TZDateTime.now(tz.local))) {
-      await show(id: id, title: title, body: body, payload: payload);
+      await show(
+        id: id,
+        title: title,
+        body: body,
+        payload: payload,
+        kind: kind,
+      );
       return;
     }
     try {
@@ -218,11 +254,12 @@ class FlutterLocalNotificationClient implements LocalNotificationClient {
         title: title,
         body: body,
         scheduledDate: when,
-        notificationDetails: _details,
+        notificationDetails: _detailsFor(kind),
         androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
         payload: payload,
       );
     } catch (error) {
+      if (kind == LocalNotificationKind.documentExpiry) rethrow;
       debugPrint('Failed to schedule local notification: $error');
     }
   }

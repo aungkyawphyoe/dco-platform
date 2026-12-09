@@ -4,14 +4,20 @@ import 'package:dco_mobile/core/analytics/analytics.dart';
 import 'package:dco_mobile/core/providers.dart';
 import 'package:dco_mobile/core/router/app_router.dart';
 import 'package:dco_mobile/core/router/routes.dart';
+import 'package:dco_mobile/core/storage/account_lifecycle.dart';
 import 'package:dco_mobile/features/auth/presentation/session_controller.dart';
+import 'package:dco_mobile/features/fleet/providers.dart';
 import 'package:dco_mobile/features/garage/providers.dart';
 import 'package:dco_mobile/features/maintenance/providers.dart';
 import 'package:dco_mobile/features/notifications/data/reminder_sync_service.dart';
 import 'package:dco_mobile/features/settings/providers.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// Keeps OS local reminders in sync with plan items and mileage.
+import '../data/document_phone_reminders.dart';
+import '../expiry_providers.dart';
+
+/// Keeps local phone alerts in sync with maintenance and document deadlines.
 class ReminderSyncController {
   ReminderSyncController(this._ref);
 
@@ -20,6 +26,9 @@ class ReminderSyncController {
   StreamSubscription<String>? _taps;
   bool _started = false;
   bool _disposed = false;
+  bool _ready = false;
+  bool _running = false;
+  bool _rerun = false;
 
   Future<void> start() async {
     if (_started || _disposed) return;
@@ -27,18 +36,18 @@ class ReminderSyncController {
     final client = _ref.read(localNotificationClientProvider);
     await client.initialize();
     if (_disposed) return;
+    _ready = true;
     _taps = client.taps.listen(openPayload);
+    schedule();
     final launch = await client.consumeLaunchPayload();
     if (_disposed) return;
     if (launch != null) {
       await openPayload(launch);
     }
-    if (_disposed) return;
-    schedule();
   }
 
   void schedule() {
-    if (_disposed) return;
+    if (_disposed || !_ready) return;
     _debounce?.cancel();
     _debounce = Timer(const Duration(milliseconds: 400), () {
       unawaited(_run());
@@ -47,27 +56,104 @@ class ReminderSyncController {
 
   Future<void> _run() async {
     if (_disposed) return;
-    final userId = _ref.read(sessionControllerProvider).valueOrNull?.user.id;
-    if (userId == null) return;
-    final garage = await _ref.read(vehicleRepositoryProvider).watchGarage(userId).first;
-    if (_disposed) return;
-    final items = await _ref.read(maintenanceRepositoryProvider).watchAllPlans(userId).first;
-    if (_disposed) return;
-    final unit = _ref.read(lengthUnitProvider);
-    final thresholds = _ref.read(reminderThresholdsProvider);
+    if (_running) {
+      _rerun = true;
+      return;
+    }
+    _running = true;
+    try {
+      await _sync();
+    } catch (error) {
+      debugPrint('Phone reminder refresh failed: ${error.runtimeType}');
+    } finally {
+      _running = false;
+      if (_rerun) {
+        _rerun = false;
+        schedule();
+      }
+    }
+  }
+
+  Future<void> _sync() async {
+    final userId = _ref.read(currentUserIdProvider);
+    if (userId == null || _ref.read(accountTransitionProvider)) return;
+    final epoch = _ref.read(accountEpochProvider);
+    bool isCurrent() =>
+        !_disposed &&
+        !_ref.read(accountTransitionProvider) &&
+        _ref.read(accountEpochProvider) == epoch &&
+        _ref.read(currentUserIdProvider) == userId;
+
+    final garage = await _ref
+        .read(vehicleRepositoryProvider)
+        .watchGarage(userId)
+        .first;
+    if (!isCurrent()) return;
+    final items = await _ref
+        .read(maintenanceRepositoryProvider)
+        .watchAllPlans(userId)
+        .first;
+    if (!isCurrent()) return;
+
+    final expiry = _ref.read(documentExpirySourcesProvider);
+    final store = _ref.read(documentExpiryStoreProvider);
+    final leadDays = _ref.read(documentExpiryLeadDaysProvider).asData?.value;
     final locale = _ref.read(localeProvider);
-    await _ref.read(reminderSyncServiceProvider).sync(
-      userId: userId,
-      garage: garage,
-      items: items,
-      lengthUnit: unit,
-      thresholds: thresholds,
-      locale: locale,
-    );
+    final scopeReady =
+        _ref.read(appConfigProvider).mockAuth ||
+        _ref.read(entitlementsProvider).valueOrNull != null;
+    final tracked = scopeReady
+        ? expiry.tracked
+        : expiry.tracked.where((source) => source.vehicleId == null).toList();
+
+    final allowed = await _ref
+        .read(reminderSyncServiceProvider)
+        .sync(
+          userId: userId,
+          garage: garage,
+          items: items,
+          lengthUnit: _ref.read(lengthUnitProvider),
+          thresholds: _ref.read(reminderThresholdsProvider),
+          locale: locale,
+          hasDocumentReminders: tracked.any(
+            (source) => source.expiresOn != null,
+          ),
+        );
+    if (store == null || leadDays == null || !isCurrent()) return;
+
+    await DocumentPhoneReminders(_ref.read(localNotificationClientProvider))
+        .sync(
+          store: store,
+          userId: userId,
+          sources: tracked,
+          vehiclesReady: expiry.vehiclesReady && scopeReady,
+          licenseReady: expiry.licenseReady,
+          leadDays: leadDays,
+          allowed: allowed,
+          locale: locale,
+          isCurrent: isCurrent,
+        );
   }
 
   Future<void> openPayload(String payload) async {
     if (_disposed) return;
+    final documentUser = DocumentPhoneReminders.tapUser(payload);
+    if (documentUser != null) {
+      final userId = await _waitForUserId();
+      if (_disposed || userId != documentUser) return;
+      if (!_ref.read(appConfigProvider).mockAuth &&
+          _ref.read(entitlementsProvider).valueOrNull == null) {
+        try {
+          await _ref.read(entitlementsProvider.future);
+        } catch (_) {
+          return;
+        }
+      }
+      if (!_disposed && _ref.read(currentUserIdProvider) == userId) {
+        _ref.read(goRouterProvider).go(AppRoutes.notifications);
+      }
+      return;
+    }
     final tap = ReminderTap.tryParse(payload);
     if (tap == null) return;
     _ref.read(analyticsProvider).track(AnalyticsEvent.notificationOpened, {
@@ -75,13 +161,15 @@ class ReminderSyncController {
     });
     final userId = await _waitForUserId();
     if (_disposed || userId == null) return;
-    final active = await _ref.read(vehicleRepositoryProvider).watchActive(userId).first;
+    final active = await _ref
+        .read(vehicleRepositoryProvider)
+        .watchActive(userId)
+        .first;
     if (_disposed) return;
     if (active?.id != tap.vehicleId) {
-      await _ref.read(vehicleRepositoryProvider).setActive(
-        userId: userId,
-        vehicleId: tap.vehicleId,
-      );
+      await _ref
+          .read(vehicleRepositoryProvider)
+          .setActive(userId: userId, vehicleId: tap.vehicleId);
     }
     if (_disposed) return;
     _ref.read(goRouterProvider).go(AppRoutes.maintenance);
@@ -111,15 +199,26 @@ class ReminderSyncController {
   }
 }
 
-final reminderSyncControllerProvider = Provider<ReminderSyncController>((ref) {
-  final controller = ReminderSyncController(ref);
-  ref.onDispose(controller.dispose);
-  ref.listen(sessionControllerProvider, (_, _) => controller.schedule());
-  ref.listen(garageVehiclesProvider, (_, _) => controller.schedule());
-  ref.listen(allPlanItemsProvider, (_, _) => controller.schedule());
-  ref.listen(lengthUnitProvider, (_, _) => controller.schedule());
-  ref.listen(localeProvider, (_, _) => controller.schedule());
-  ref.listen(reminderThresholdsProvider, (_, _) => controller.schedule());
-  unawaited(controller.start());
-  return controller;
-});
+final reminderSyncControllerProvider =
+    Provider.autoDispose<ReminderSyncController>((ref) {
+      final controller = ReminderSyncController(ref);
+      ref.onDispose(controller.dispose);
+      ref.listen(sessionControllerProvider, (_, _) => controller.schedule());
+      ref.listen(garageVehiclesProvider, (_, _) => controller.schedule());
+      ref.listen(allPlanItemsProvider, (_, _) => controller.schedule());
+      ref.listen(lengthUnitProvider, (_, _) => controller.schedule());
+      ref.listen(localeProvider, (_, _) => controller.schedule());
+      ref.listen(reminderThresholdsProvider, (_, _) => controller.schedule());
+      ref.listen(accountTransitionProvider, (_, _) => controller.schedule());
+      ref.listen(entitlementsProvider, (_, _) => controller.schedule());
+      ref.listen(
+        documentExpirySourcesProvider,
+        (_, _) => controller.schedule(),
+      );
+      ref.listen(
+        documentExpiryLeadDaysProvider,
+        (_, _) => controller.schedule(),
+      );
+      unawaited(controller.start());
+      return controller;
+    });

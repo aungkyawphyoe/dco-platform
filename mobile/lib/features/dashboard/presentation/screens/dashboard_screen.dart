@@ -21,6 +21,7 @@ import 'package:dco_mobile/features/garage/providers.dart';
 import 'package:dco_mobile/features/maintenance/domain/due_calculator.dart';
 import 'package:dco_mobile/features/maintenance/domain/entities/plan_item.dart';
 import 'package:dco_mobile/features/maintenance/providers.dart';
+import 'package:dco_mobile/features/notifications/providers.dart';
 import 'package:dco_mobile/features/settings/providers.dart';
 import 'package:dco_mobile/generated/app_localizations.dart';
 import 'package:flutter/material.dart';
@@ -38,6 +39,7 @@ class DashboardScreen extends ConsumerWidget {
     final tokens = context.tokens;
     final session = ref.watch(sessionControllerProvider).valueOrNull;
     final active = ref.watch(activeVehicleProvider);
+    final unreadCount = ref.watch(unreadNotificationsCountProvider);
 
     final credentials = ref.watch(myDrivingLicenseProvider);
     final license = credentials.valueOrNull;
@@ -103,7 +105,11 @@ class DashboardScreen extends ConsumerWidget {
           IconButton(
             tooltip: s.dashboardNotificationsTooltip,
             onPressed: () => context.push(AppRoutes.notifications),
-            icon: Icon(Icons.notifications_none, color: tokens.icon.active),
+            icon: Badge.count(
+              count: unreadCount,
+              isLabelVisible: unreadCount > 0,
+              child: Icon(Icons.notifications_none, color: tokens.icon.active),
+            ),
           ),
         ],
       ),

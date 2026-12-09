@@ -6,6 +6,8 @@ import 'package:dco_mobile/core/units/mileage_unit.dart';
 import 'package:dco_mobile/core/widgets/dco_button.dart';
 import 'package:dco_mobile/features/auth/presentation/session_controller.dart';
 import 'package:dco_mobile/features/maintenance/domain/due_calculator.dart';
+import 'package:dco_mobile/features/notifications/data/document_expiry_store.dart';
+import 'package:dco_mobile/features/notifications/expiry_providers.dart';
 import 'package:dco_mobile/features/settings/domain/entities/email_reminder_settings.dart';
 import 'package:dco_mobile/features/settings/domain/entities/user_preferences.dart';
 import 'package:dco_mobile/features/settings/providers.dart';
@@ -16,11 +18,42 @@ import 'package:go_router/go_router.dart';
 
 /// User-configurable reminder thresholds: how far ahead the upcoming OS
 /// reminder fires, and the remaining distance that counts as "due soon".
-class RemindersScreen extends ConsumerWidget {
+class RemindersScreen extends ConsumerStatefulWidget {
   const RemindersScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<RemindersScreen> createState() => _RemindersScreenState();
+}
+
+class _RemindersScreenState extends ConsumerState<RemindersScreen> {
+  int? _documentDaysDraft;
+  bool _savingDocumentDays = false;
+  bool _documentSaveFailed = false;
+
+  Future<void> _saveDocumentDays(int days) async {
+    final store = ref.read(documentExpiryStoreProvider);
+    if (store == null || _savingDocumentDays) return;
+    setState(() {
+      _documentDaysDraft = days;
+      _savingDocumentDays = true;
+      _documentSaveFailed = false;
+    });
+    try {
+      await store.saveLeadDays(days);
+    } catch (_) {
+      if (mounted) setState(() => _documentSaveFailed = true);
+    } finally {
+      if (mounted) {
+        setState(() {
+          _documentDaysDraft = null;
+          _savingDocumentDays = false;
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final s = AppLocalizations.of(context)!;
     final tokens = context.tokens;
     final prefs =
@@ -35,6 +68,12 @@ class RemindersScreen extends ConsumerWidget {
           .save(userId: userId, preferences: next);
     }
 
+    final expiryPreference = ref.watch(documentExpiryLeadDaysProvider);
+    final documentDays =
+        _documentDaysDraft ??
+        expiryPreference.valueOrNull ??
+        DocumentExpiryStore.defaultLeadDays;
+    final documentDaysValue = s.remindersSoonDaysValue(documentDays);
     final daysValue = s.remindersSoonDaysValue(prefs.soonDays);
     final distanceValue = MileageFormat.labeled(
       MileageUnit.km.toStorage(prefs.soonDistanceKm),
@@ -58,9 +97,8 @@ class RemindersScreen extends ConsumerWidget {
                 padding: EdgeInsets.all(tokens.space.s4),
                 child: Text(
                   s.remindersIntro(daysValue, distanceValue),
-                  style: Theme.of(
-                    context,
-                  ).textTheme.bodySmall?.copyWith(color: tokens.text.caption),
+                  style: Theme.of(context).textTheme.bodySmall
+                      ?.copyWith(color: tokens.text.caption),
                 ),
               ),
             ),
@@ -111,16 +149,49 @@ class RemindersScreen extends ConsumerWidget {
             ),
           ),
           SizedBox(height: tokens.space.s6),
+          _ThresholdSection(
+            title: s.remindersDocumentDaysLabel,
+            help: s.remindersDocumentDaysHelp,
+            value: documentDaysValue,
+            child: Slider(
+              value: documentDays.toDouble(),
+              min: DocumentExpiryStore.minLeadDays.toDouble(),
+              max: DocumentExpiryStore.maxLeadDays.toDouble(),
+              divisions:
+                  DocumentExpiryStore.maxLeadDays -
+                  DocumentExpiryStore.minLeadDays,
+              label: documentDaysValue,
+              onChanged: _savingDocumentDays || !expiryPreference.hasValue
+                  ? null
+                  : (value) =>
+                        setState(() => _documentDaysDraft = value.round()),
+              onChangeEnd: (value) => _saveDocumentDays(value.round()),
+            ),
+          ),
+          if (_documentSaveFailed || expiryPreference.hasError)
+            Text(
+              s.remindersDocumentSaveError,
+              style: TextStyle(color: tokens.status.dangerFg),
+            ),
+          SizedBox(height: tokens.space.s6),
           Center(
             child: DcoButton(
               label: s.remindersReset,
               variant: DcoButtonVariant.secondary,
-              onPressed: () => save(
-                prefs.copyWith(
-                  soonDays: DueThresholds.defaults.soonDays,
-                  soonDistanceKm: DueThresholds.defaults.soonDistanceKm,
-                ),
-              ),
+              onPressed: _savingDocumentDays
+                  ? null
+                  : () async {
+                      await Future.wait([
+                        save(
+                          prefs.copyWith(
+                            soonDays: DueThresholds.defaults.soonDays,
+                            soonDistanceKm:
+                                DueThresholds.defaults.soonDistanceKm,
+                          ),
+                        ),
+                        _saveDocumentDays(DocumentExpiryStore.defaultLeadDays),
+                      ]);
+                    },
             ),
           ),
         ],

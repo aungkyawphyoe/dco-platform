@@ -1,3 +1,5 @@
+enum LocalNotificationKind { maintenance, documentExpiry }
+
 /// Platform-agnostic local OS notifications. Implementations must work offline.
 abstract class LocalNotificationClient {
   Stream<String> get taps;
@@ -9,11 +11,14 @@ abstract class LocalNotificationClient {
 
   Future<bool> get notificationsAllowed;
 
+  int? get pendingLimit;
+
   Future<void> show({
     required int id,
     required String title,
     required String body,
     String? payload,
+    LocalNotificationKind kind = LocalNotificationKind.maintenance,
   });
 
   Future<void> schedule({
@@ -22,6 +27,7 @@ abstract class LocalNotificationClient {
     required String body,
     required DateTime fireAt,
     String? payload,
+    LocalNotificationKind kind = LocalNotificationKind.maintenance,
   });
 
   Future<void> cancel(int id);
@@ -58,6 +64,9 @@ class NoopLocalNotificationClient implements LocalNotificationClient {
   Future<bool> get notificationsAllowed async => permissionGranted;
 
   @override
+  int? get pendingLimit => null;
+
+  @override
   Future<bool> requestPermissionIfNeeded() async {
     askedPermission = true;
     return permissionGranted;
@@ -69,6 +78,7 @@ class NoopLocalNotificationClient implements LocalNotificationClient {
     required String title,
     required String body,
     String? payload,
+    LocalNotificationKind kind = LocalNotificationKind.maintenance,
   }) async {
     shown.add(id);
   }
@@ -80,6 +90,7 @@ class NoopLocalNotificationClient implements LocalNotificationClient {
     required String body,
     required DateTime fireAt,
     String? payload,
+    LocalNotificationKind kind = LocalNotificationKind.maintenance,
   }) async {
     scheduled.add(id);
   }
