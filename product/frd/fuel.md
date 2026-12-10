@@ -14,7 +14,7 @@ Liquid defaults: 95 Octane gasoline (petrol), 92 Octane gasoline (petrol), Diese
 
 ## Estimated next refuel
 
-The [estimated refuel alert](offline-vehicle-alerts.md#2-estimated-next-refuel) uses recent consistent full fill-up logs. Saving a new fill-up clears the previous estimate. The alert opens Add refuel for the vehicle.
+The [estimated refuel alert](offline-vehicle-alerts.md#2-estimated-next-refuel) uses recent consistent full fill-up logs. Saving a new fill-up clears the previous estimate. Its Notifications row shows the vehicle and estimated refill date. The phone alert opens Add refuel.
 
 ## Saved Places
 

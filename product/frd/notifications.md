@@ -12,7 +12,7 @@ The approved [offline vehicle alerts](offline-vehicle-alerts.md) ship in order: 
 
 ## Mobile document expiry and the Notifications screen
 
-The dashboard bell opens **Notifications**. **Needs attention** lists maintenance and document deadlines currently in their warning window or overdue, one row per unresolved item. **Recent alerts** is the reverse-chronological record of alerts. The deadline stays active after its alert is opened or dismissed. Opening an alert navigates to the relevant service, document, or personal license.
+The dashboard bell opens **Notifications**. **Needs attention** lists maintenance and document deadlines currently in their warning window or overdue, one row per unresolved item. **Recent alerts** is the reverse-chronological record of alerts. The deadline stays active after its alert is opened or dismissed. Tapping a row shows read-only notification details, including the vehicle name and available dates or mileage. The selected vehicle stays the same. Log services and update documents in their own screens.
 
 - Use saved expiry dates for insurance documents, the vehicle’s current registration, and the signed-in user’s driving license. Alerts require a saved expiry date. Personal vehicle owners receive vehicle document alerts, and the license holder receives the license alert even without a selected vehicle.
 - **Settings → Reminders → Document expiry** controls the device-local warning window, from 7 to 60 days with a default of 30. Dates outside this window remain visible on the source records.
@@ -28,7 +28,7 @@ The dashboard bell opens **Notifications**. **Needs attention** lists maintenanc
 Enable users to:
 
 - Be alerted when a plan item is upcoming, or due by date and/or mileage
-- Mark the reminder done or dismiss it
+- Review a reminder and dismiss its alert
 - See recent alerts in an in-app feed
 - Receive an optional email reminder when the device did not deliver one
 
@@ -44,7 +44,7 @@ Enable the platform to:
 
 - Local scheduled notifications for upcoming and due plan items
 - Notification permission request (OS)
-- Mark done / dismiss from the notification or in-app
+- Read-only details and alert dismissal in the app
 - In-app notification feed (list)
 - Backend notification records and delivery queue
 - Push-ready wiring (device token registration) without sending campaign pushes
@@ -89,9 +89,9 @@ So that I do not miss it.
 
 As a user,
 
-I want to mark that reminder done or dismiss it
+I want to review or dismiss a reminder
 
-So that I can act or clear it.
+So that I can check the details and handle the reminder in the right feature.
 
 ---
 
@@ -156,9 +156,9 @@ Settings → Reminders → **Email reminders** is a separate, opt-in channel. It
 
 ## Actions
 
-- **Done** — completes the reminder, offers Register Service (see `maintenance.md`), writes a feed item as completed
-- **Dismiss** — clears the notification, leaves the plan item active, may re-fire on the next interval after a new service or after a cooldown of 7 days if still overdue
-- Tapping the notification opens the Maintenance tab for the notification's vehicle (the active vehicle is switched when it differs)
+- Opening a row in **Needs attention** or **Recent alerts** shows its details. Opening a recent alert marks it as read.
+- Dismiss and Restore update the alert state. The underlying maintenance plan or deadline stays active.
+- The local maintenance phone alert retains its Maintenance tab destination.
 
 ## In-app feed
 
@@ -168,7 +168,7 @@ Display newest first
 - Plan item name and due date / due mileage (body)
 - Vehicle name / nickname
 - Due reason (date, mileage, or both)
-- Status: unread, done, dismissed
+- Status: unread, read, dismissed, or done for a legacy entry
 - Time received
 
 Both phases write a feed row (upcoming and due dedupe independently). Mark as read on open. Empty state: "Nothing due soon."
@@ -212,15 +212,11 @@ Local notification + feed row
 
 ↓
 
-User taps
+User taps a row in Notifications
 
 ↓
 
-Maintenance tab (notification's vehicle active)
-
-↓
-
-Done (optional Register Service) or Dismiss
+Read-only details for the alert's vehicle
 
 ---
 

@@ -14,12 +14,12 @@ The product owner approved this order on 9 December 2026. The release applies to
 - Use the last four consecutive full liquid refuel logs for the same fuel type. Each log needs a positive amount and a dated, increasing odometer. Accept gaps of 2 to 60 calendar days when the longest gap is at most twice the shortest. Treat these thresholds as initial release rules.
 - Estimate the next fill-up from the median gap. Alert at 9:00 a.m. local time one day before the estimated date. Send one alert for the latest fill-up. Skip an estimate more than seven calendar days past its expected date.
 - A newer fill-up clears the previous reminder and starts a new evaluation. A partial fill or a record with insufficient data leaves the vehicle without an active estimate.
-- Use copy that describes an estimate and offers **Add refuel** for the correct vehicle. Fuel level and remaining range require different data. **Estimated refuel on phone** defaults to on and follows device permission.
+- Show the vehicle and estimated refill date in the notification details. The phone alert opens **Add refuel** for that vehicle. Fuel level and remaining range require different data. **Estimated refuel on phone** defaults to on and follows device permission.
 
 ## 3. Update odometer
 
 - Show one prompt per vehicle and reading date after 30 days without a dated odometer reading, when an enabled mileage-based maintenance item still needs a future reading. Include fuel, charge, and service readings, including standalone odometer entries.
-- Open **Add odometer reading** for that vehicle. A new reading clears the previous prompt. **Odometer updates on phone** defaults to on and follows device permission.
+- Show the vehicle and reminder date in the notification details. The phone alert opens **Add odometer reading** for that vehicle. A new reading clears the previous prompt. **Odometer updates on phone** defaults to on and follows device permission.
 
 ## Delivery and scope
 
@@ -33,7 +33,7 @@ Manual refuel scheduling, recurring vehicle payments, and trip reminders are out
 
 - Cross a month boundary offline. Confirm one recap, a single count of linked expenses, currency separation, and dated odometer details.
 - Confirm recap phone schedules require opt-in. Disable the preference and confirm the phone alarm is cancelled.
-- Replay consistent and inconsistent fill-up histories. Confirm new or edited logs replace obsolete alarms and taps open the correct vehicle.
+- Replay consistent and inconsistent fill-up histories. Confirm new or edited logs replace obsolete alarms. Confirm the notification row shows the vehicle and estimated refill date while preserving the selected vehicle.
 - Save a fresh odometer reading. Confirm it clears the stale prompt and phone alarm.
 - Check that account switches and Fleet access exclude Personal vehicle alerts. Confirm the scheduler preserves maintenance and document alarms.
 

@@ -3866,6 +3866,48 @@ abstract class AppLocalizations {
   /// **'Kilometers'**
   String get unitKilometersFull;
 
+  /// No description provided for @notificationsDetailTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Notification details'**
+  String get notificationsDetailTitle;
+
+  /// No description provided for @notificationsDetailVehicle.
+  ///
+  /// In en, this message translates to:
+  /// **'Vehicle'**
+  String get notificationsDetailVehicle;
+
+  /// No description provided for @notificationsDetailDueDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Due date'**
+  String get notificationsDetailDueDate;
+
+  /// No description provided for @notificationsDetailDueMileage.
+  ///
+  /// In en, this message translates to:
+  /// **'Due odometer'**
+  String get notificationsDetailDueMileage;
+
+  /// No description provided for @notificationsDetailReceived.
+  ///
+  /// In en, this message translates to:
+  /// **'Received'**
+  String get notificationsDetailReceived;
+
+  /// No description provided for @notificationsDetailEstimatedRefuel.
+  ///
+  /// In en, this message translates to:
+  /// **'Estimated refill date'**
+  String get notificationsDetailEstimatedRefuel;
+
+  /// No description provided for @notificationsDetailReminderDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminder date'**
+  String get notificationsDetailReminderDate;
+
   /// No description provided for @notificationsAttentionTitle.
   ///
   /// In en, this message translates to:

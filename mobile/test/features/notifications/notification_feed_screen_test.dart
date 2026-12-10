@@ -1,16 +1,17 @@
 import 'package:dco_mobile/core/database/app_database.dart';
 import 'package:dco_mobile/core/providers.dart';
-import 'package:dco_mobile/core/router/routes.dart';
 import 'package:dco_mobile/core/theme/dco_theme.dart';
 import 'package:dco_mobile/features/documents/domain/entities/document.dart';
 import 'package:dco_mobile/features/documents/providers.dart';
 import 'package:dco_mobile/features/garage/domain/entities/vehicle.dart';
 import 'package:dco_mobile/features/garage/providers.dart';
 import 'package:dco_mobile/features/maintenance/domain/due_calculator.dart';
+import 'package:dco_mobile/features/maintenance/domain/entities/plan_item.dart';
 import 'package:dco_mobile/features/maintenance/providers.dart';
 import 'package:dco_mobile/features/notifications/data/document_expiry_store.dart';
 import 'package:dco_mobile/features/notifications/expiry_providers.dart';
 import 'package:dco_mobile/features/notifications/presentation/screens/notification_feed_screen.dart';
+import 'package:dco_mobile/features/notifications/presentation/screens/notification_detail_screen.dart';
 import 'package:dco_mobile/features/notifications/providers.dart';
 import 'package:dco_mobile/features/notifications/vehicle_alert_providers.dart';
 import 'package:dco_mobile/features/settings/providers.dart';
@@ -30,7 +31,7 @@ void main() {
   for (final language in ['en', 'my']) {
     for (final brightness in Brightness.values) {
       testWidgets(
-        'deadline window and document link in $language $brightness',
+        'document and maintenance details preserve the active vehicle in $language $brightness',
         (tester) async {
           await tester.binding.setSurfaceSize(const Size(350, 760));
           addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -56,17 +57,12 @@ void main() {
             DateTime(2027, 6),
           );
           final documents = StateProvider((ref) => [duePolicy, futurePolicy]);
+          final plans = StateProvider<List<PlanItem>>((ref) => []);
           final router = GoRouter(
             routes: [
               GoRoute(
                 path: '/',
                 builder: (_, _) => const NotificationFeedScreen(),
-              ),
-              GoRoute(
-                path: AppRoutes.documentView(':id'),
-                builder: (_, state) => Scaffold(
-                  body: Text('Document ${state.pathParameters['id']}'),
-                ),
               ),
             ],
           );
@@ -99,7 +95,9 @@ void main() {
                   .overrideWith((ref) => Stream.value([])),
               documentsForVehicleProvider(otherCar.id)
                   .overrideWith((ref) => Stream.value(ref.watch(documents))),
-              allPlanItemsProvider.overrideWith((ref) => Stream.value([])),
+              allPlanItemsProvider.overrideWith(
+                (ref) => Stream.value(ref.watch(plans)),
+              ),
               reminderThresholdsProvider.overrideWithValue(
                 DueThresholds.defaults,
               ),
@@ -107,6 +105,7 @@ void main() {
             ],
           );
           addTearDown(container.dispose);
+          await container.read(activeVehicleProvider.future);
           await tester.pumpWidget(
             UncontrolledProviderScope(
               container: container,
@@ -134,9 +133,16 @@ void main() {
 
           await tester.tap(find.text(duePolicy.name));
           await tester.pumpAndSettle();
-          expect(find.text('Document due'), findsOneWidget);
+          expect(find.byType(NotificationDetailScreen), findsOneWidget);
+          expect(find.text(duePolicy.name), findsOneWidget);
+          expect(find.text(otherCar.displayName), findsOneWidget);
+          expect(find.text(strings.documentFormExpiryDate), findsOneWidget);
+          expect(
+            container.read(activeVehicleProvider).valueOrNull?.id,
+            activeCar.id,
+          );
 
-          router.pop();
+          await tester.tap(find.byType(BackButton));
           container.read(documents.notifier).state = [
             duePolicy.copyWith(expiresOn: DateTime(2027, 12, 9)),
             futurePolicy,
@@ -146,6 +152,40 @@ void main() {
           expect(
             find.text(strings.notificationsAttentionEmpty),
             findsOneWidget,
+          );
+
+          container.read(plans.notifier).state = [
+            PlanItem(
+              id: 'tire',
+              vehicleId: otherCar.id,
+              name: 'Tire pressure',
+              enabled: true,
+              nextDueOn: today,
+              nextDueMileage: 50,
+              createdAt: today,
+              updatedAt: today,
+            ),
+          ];
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('Tire pressure'));
+          await tester.pumpAndSettle();
+          expect(find.byType(NotificationDetailScreen), findsOneWidget);
+          expect(find.text(otherCar.displayName), findsOneWidget);
+          expect(find.text(strings.notificationsDetailDueDate), findsOneWidget);
+          expect(
+            find.text(strings.notificationsDetailDueMileage),
+            findsOneWidget,
+          );
+          expect(
+            container.read(activeVehicleProvider).valueOrNull?.id,
+            activeCar.id,
+          );
+          await tester.tap(find.byType(BackButton));
+          await tester.pumpAndSettle();
+          expect(find.byType(NotificationFeedScreen), findsOneWidget);
+          expect(
+            container.read(activeVehicleProvider).valueOrNull?.id,
+            activeCar.id,
           );
         },
       );

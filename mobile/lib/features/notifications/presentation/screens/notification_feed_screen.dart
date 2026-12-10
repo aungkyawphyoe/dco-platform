@@ -24,7 +24,7 @@ import '../../domain/vehicle_alerts.dart';
 import '../../expiry_providers.dart';
 import '../../providers.dart';
 import '../../vehicle_alert_providers.dart';
-import '../vehicle_alert_routes.dart';
+import 'notification_detail_screen.dart';
 
 typedef _AttentionRow = ({bool urgent, int priority, Widget tile});
 typedef _RecentRow = ({DateTime time, Widget tile});
@@ -57,26 +57,51 @@ class NotificationFeedScreen extends ConsumerWidget {
     final attention = <_AttentionRow>[];
     final recent = <_RecentRow>[];
 
-    void openExpiry(ExpirySource source) {
-      if (source.vehicleId == null && userId != null) {
-        context.push(AppRoutes.profileDetail(userId));
-      } else {
-        context.push(AppRoutes.documentView(source.id));
-      }
+    void showDetails({
+      required String title,
+      String? description,
+      String? vehicleName,
+      DateTime? received,
+      List<(String, String)> fields = const [],
+    }) {
+      Navigator.of(context).push<void>(
+        MaterialPageRoute(
+          builder: (_) => NotificationDetailScreen(
+            title: title,
+            description: description,
+            fields: [
+              if (vehicleName != null)
+                (s.notificationsDetailVehicle, vehicleName),
+              ...fields,
+              if (received != null)
+                (s.notificationsDetailReceived, date(received.toLocal())),
+            ],
+          ),
+        ),
+      );
     }
 
-    Future<void> openMaintenance(String vehicleId, String? itemId) async {
-      if (userId == null) return;
-      if (ref.read(activeVehicleProvider).valueOrNull?.id != vehicleId) {
-        await ref
-            .read(vehicleRepositoryProvider)
-            .setActive(userId: userId, vehicleId: vehicleId);
+    void showVehicleAlert(VehicleAlert alert, {DateTime? received}) {
+      if (alert.kind == VehicleAlertKind.monthlyRecap) {
+        context.push(AppRoutes.vehicleRecap(alert.recapMonth));
+        return;
       }
-      if (!context.mounted) return;
-      context.push(
-        itemId == null
-            ? AppRoutes.maintenancePlan
-            : AppRoutes.maintenanceRegisterItem(itemId),
+      final estimatedRefuel = alert.kind == VehicleAlertKind.estimatedRefuel;
+      final day = alert.fireAt;
+      showDetails(
+        title: ReminderCopy.vehicleTitle(s, alert.kind),
+        description: ReminderCopy.vehicleBody(s, alert.kind),
+        vehicleName: vehicles[alert.vehicleId]?.displayName,
+        received: received,
+        fields: [
+          if (estimatedRefuel)
+            (
+              s.notificationsDetailEstimatedRefuel,
+              date(DateTime(day.year, day.month, day.day + 1)),
+            )
+          else
+            (s.notificationsDetailReminderDate, date(day)),
+        ],
       );
     }
 
@@ -109,7 +134,21 @@ class NotificationFeedScreen extends ConsumerWidget {
               MileageFormat.labeled(dueMileage, lengthUnit),
           ],
           urgent: urgent,
-          onTap: () => openMaintenance(vehicle.id, item.id),
+          onTap: () => showDetails(
+            title: item.name,
+            description: urgent
+                ? s.notificationsReminderDueTitle
+                : s.notificationsReminderUpcomingTitle,
+            vehicleName: vehicle.displayName,
+            fields: [
+              if (dueOn != null) (s.notificationsDetailDueDate, date(dueOn)),
+              if (dueMileage != null)
+                (
+                  s.notificationsDetailDueMileage,
+                  MileageFormat.labeled(dueMileage, lengthUnit),
+                ),
+            ],
+          ),
         ),
       ));
     }
@@ -119,6 +158,14 @@ class NotificationFeedScreen extends ConsumerWidget {
       final lead = leadDays.asData?.value;
       if (days == null || lead == null || days > lead) continue;
       final urgent = days <= 0;
+      final status = days < 0
+          ? s.notificationsDocumentExpired
+          : days == 0
+          ? s.notificationsDocumentDue
+          : s.notificationsDocumentUpcoming;
+      final name = source.name ?? s.profileLicenseSection;
+      final vehicleName = vehicles[source.vehicleId]?.displayName;
+      final expiryDate = date(source.expiresOn!);
       attention.add((
         urgent: urgent,
         priority: days,
@@ -126,20 +173,15 @@ class NotificationFeedScreen extends ConsumerWidget {
           icon: source.vehicleId == null
               ? Icons.badge_outlined
               : Icons.description_outlined,
-          title: source.name ?? s.profileLicenseSection,
-          details: [
-            if (vehicles[source.vehicleId] case final vehicle?)
-              vehicle.displayName,
-            if (days < 0)
-              s.notificationsDocumentExpired
-            else if (days == 0)
-              s.notificationsDocumentDue
-            else
-              s.notificationsDocumentUpcoming,
-            date(source.expiresOn!),
-          ],
+          title: name,
+          details: [?vehicleName, status, expiryDate],
           urgent: urgent,
-          onTap: () => openExpiry(source),
+          onTap: () => showDetails(
+            title: name,
+            description: status,
+            vehicleName: vehicleName,
+            fields: [(s.documentFormExpiryDate, expiryDate)],
+          ),
         ),
       ));
     }
@@ -162,7 +204,7 @@ class NotificationFeedScreen extends ConsumerWidget {
             ReminderCopy.vehicleBody(s, alert.kind),
           ],
           urgent: false,
-          onTap: () => context.push(vehicleAlertRoute(alert)),
+          onTap: () => showVehicleAlert(alert),
         ),
       ));
     }
@@ -180,9 +222,7 @@ class NotificationFeedScreen extends ConsumerWidget {
         await ref
             .read(notificationRepositoryProvider)
             .setStatus(userId: userId, notificationId: item.id, status: status);
-        if (status == NotificationStatus.done) {
-          analytics.track(AnalyticsEvent.maintenanceReminderCompleted);
-        } else if (status == NotificationStatus.dismissed) {
+        if (status == NotificationStatus.dismissed) {
           analytics.track(AnalyticsEvent.maintenanceReminderDismissed);
         }
       }
@@ -202,22 +242,18 @@ class NotificationFeedScreen extends ConsumerWidget {
           time: date(item.createdAt.toLocal()),
           status: item.status,
           setStatus: setStatus,
-          canMarkDone: true,
-          onTap: vehicle == null
-              ? null
-              : () async {
-                  if (item.status == NotificationStatus.unread) {
-                    await setStatus(NotificationStatus.read);
-                  }
-                  if (context.mounted) {
-                    await openMaintenance(
-                      vehicle.id,
-                      planItems[item.planItemId]?.enabled == true
-                          ? item.planItemId
-                          : null,
-                    );
-                  }
-                },
+          onTap: () async {
+            if (item.status == NotificationStatus.unread) {
+              await setStatus(NotificationStatus.read);
+            }
+            if (!context.mounted) return;
+            showDetails(
+              title: item.title,
+              description: item.body,
+              vehicleName: vehicle?.displayName,
+              received: item.createdAt,
+            );
+          },
         ),
       ));
     }
@@ -254,7 +290,16 @@ class NotificationFeedScreen extends ConsumerWidget {
             if (alert.status == NotificationStatus.unread) {
               await setStatus(NotificationStatus.read);
             }
-            if (context.mounted) openExpiry(source);
+            if (!context.mounted) return;
+            showDetails(
+              title: source.name ?? s.profileLicenseSection,
+              description: alert.phase == ReminderPhase.upcoming
+                  ? s.notificationsDocumentUpcoming
+                  : s.notificationsDocumentDeadline,
+              vehicleName: vehicle?.displayName,
+              fields: [(s.documentFormExpiryDate, date(alert.expiry))],
+              received: alert.createdAt,
+            );
           },
         ),
       ));
@@ -282,7 +327,9 @@ class NotificationFeedScreen extends ConsumerWidget {
             if (event.status == NotificationStatus.unread) {
               await setStatus(NotificationStatus.read);
             }
-            if (context.mounted) context.push(vehicleAlertRoute(alert));
+            if (context.mounted) {
+              showVehicleAlert(alert, received: event.createdAt);
+            }
           },
         ),
       ));
@@ -382,9 +429,8 @@ class _RecentTile extends StatelessWidget {
     required this.time,
     required this.status,
     required this.setStatus,
-    this.onTap,
+    required this.onTap,
     this.sourceLabel,
-    this.canMarkDone = false,
   });
 
   final IconData icon;
@@ -394,8 +440,7 @@ class _RecentTile extends StatelessWidget {
   final String? sourceLabel;
   final NotificationStatus status;
   final ValueChanged<NotificationStatus> setStatus;
-  final VoidCallback? onTap;
-  final bool canMarkDone;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -422,7 +467,7 @@ class _RecentTile extends StatelessWidget {
           ],
         ),
         trailing: open
-            ? null
+            ? const Icon(Icons.chevron_right)
             : TextButton(
                 onPressed: () => setStatus(NotificationStatus.unread),
                 child: Text(s.notificationsRestore),
@@ -437,18 +482,6 @@ class _RecentTile extends StatelessWidget {
           ? SwipeToReveal(
               child: tile,
               actionsBuilder: (close) => [
-                if (canMarkDone)
-                  IconButton(
-                    tooltip: s.notificationsMarkDone,
-                    onPressed: () {
-                      close();
-                      setStatus(NotificationStatus.done);
-                    },
-                    icon: Icon(
-                      Icons.check_circle_outline,
-                      color: tokens.status.successFg,
-                    ),
-                  ),
                 IconButton(
                   tooltip: s.notificationsDismiss,
                   onPressed: () {

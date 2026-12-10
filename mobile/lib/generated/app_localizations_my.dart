@@ -2064,6 +2064,27 @@ class AppLocalizationsMy extends AppLocalizations {
   String get unitKilometersFull => 'ကီလိုမီတာ';
 
   @override
+  String get notificationsDetailTitle => 'အကြောင်းကြားချက် အသေးစိတ်';
+
+  @override
+  String get notificationsDetailVehicle => 'ယာဉ်';
+
+  @override
+  String get notificationsDetailDueDate => 'သတ်မှတ်ရက်';
+
+  @override
+  String get notificationsDetailDueMileage => 'သတ်မှတ် ခရီးမိုင်ဖတ်ချက်';
+
+  @override
+  String get notificationsDetailReceived => 'လက်ခံရရှိသည့်ရက်';
+
+  @override
+  String get notificationsDetailEstimatedRefuel => 'ဆီဖြည့်ရန် ခန့်မှန်းရက်';
+
+  @override
+  String get notificationsDetailReminderDate => 'သတိပေးသည့်ရက်';
+
+  @override
   String get notificationsAttentionTitle => 'ဆောင်ရွက်ရန် လိုအပ်သည်';
 
   @override

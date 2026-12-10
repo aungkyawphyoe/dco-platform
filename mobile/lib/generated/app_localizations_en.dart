@@ -2041,6 +2041,27 @@ class AppLocalizationsEn extends AppLocalizations {
   String get unitKilometersFull => 'Kilometers';
 
   @override
+  String get notificationsDetailTitle => 'Notification details';
+
+  @override
+  String get notificationsDetailVehicle => 'Vehicle';
+
+  @override
+  String get notificationsDetailDueDate => 'Due date';
+
+  @override
+  String get notificationsDetailDueMileage => 'Due odometer';
+
+  @override
+  String get notificationsDetailReceived => 'Received';
+
+  @override
+  String get notificationsDetailEstimatedRefuel => 'Estimated refill date';
+
+  @override
+  String get notificationsDetailReminderDate => 'Reminder date';
+
+  @override
   String get notificationsAttentionTitle => 'Needs attention';
 
   @override

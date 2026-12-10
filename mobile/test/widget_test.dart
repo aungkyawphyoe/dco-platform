@@ -16,6 +16,7 @@ import 'package:dco_mobile/features/auth/presentation/screens/login_screen.dart'
 import 'package:dco_mobile/features/auth/presentation/session_controller.dart';
 import 'package:dco_mobile/features/garage/domain/entities/vehicle.dart';
 import 'package:dco_mobile/features/notifications/domain/entities/notification.dart';
+import 'package:dco_mobile/features/notifications/providers.dart';
 import 'package:dco_mobile/features/notifications/presentation/screens/notification_feed_screen.dart';
 import 'package:dco_mobile/features/settings/providers.dart';
 import 'package:dco_mobile/generated/app_localizations.dart';
@@ -250,78 +251,112 @@ void main() {
     await database.close();
   });
 
-  testWidgets('notification feed shows source badge and swipe actions', (
-    tester,
-  ) async {
-    final database = await pumpSignedInApp(tester);
-    final container = ProviderScope.containerOf(
-      tester.element(find.byType(DcoApp)),
-    );
+  testWidgets(
+    'recent maintenance details preserve the active vehicle and allow dismissal',
+    (tester) async {
+      final database = await pumpSignedInApp(tester);
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(DcoApp)),
+      );
 
-    final userId = container
-        .read(sessionControllerProvider)
-        .valueOrNull!
-        .user
-        .id;
-    final vehicle = await container
-        .read(vehicleRepositoryProvider)
-        .add(
-          userId: userId,
-          draft: const VehicleDraft(
-            name: 'Weekend Car',
-            nickname: 'Daily Car',
-            make: 'Toyota',
-            model: 'Camry',
-            year: 2022,
-            licensePlate: 'XYZ789',
-            fuelType: FuelType.petrol,
-            mileage: 12000,
-          ),
-        );
+      final userId = container
+          .read(sessionControllerProvider)
+          .valueOrNull!
+          .user
+          .id;
+      final vehicle = await container
+          .read(vehicleRepositoryProvider)
+          .add(
+            userId: userId,
+            draft: const VehicleDraft(
+              name: 'Weekend Car',
+              nickname: 'Daily Car',
+              make: 'Toyota',
+              model: 'Camry',
+              year: 2022,
+              licensePlate: 'XYZ789',
+              fuelType: FuelType.petrol,
+              mileage: 12000,
+            ),
+          );
 
-    await container
-        .read(notificationRepositoryProvider)
-        .recordDue(
-          userId: userId,
-          vehicleId: vehicle.id,
-          planItemId: 'plan-1',
-          cycleKey: 'plan-1::cycle-1',
-          title: 'Oil change due',
-          body: 'Due in 30 days',
-          dueReason: NotificationDueReason.date,
-        );
+      final active = await container
+          .read(vehicleRepositoryProvider)
+          .add(
+            userId: userId,
+            draft: const VehicleDraft(
+              name: 'Active Car',
+              make: 'Honda',
+              model: 'Civic',
+              year: 2020,
+              licensePlate: 'ABC123',
+              fuelType: FuelType.petrol,
+              mileage: 1000,
+            ),
+          );
+      await container
+          .read(vehicleRepositoryProvider)
+          .setActive(userId: userId, vehicleId: active.id);
 
-    container.read(goRouterProvider).push(AppRoutes.notifications);
-    await tester.pumpAndSettle();
+      await container
+          .read(notificationRepositoryProvider)
+          .recordDue(
+            userId: userId,
+            vehicleId: vehicle.id,
+            planItemId: 'plan-1',
+            cycleKey: 'plan-1::cycle-1',
+            title: 'Oil change due',
+            body: 'Due in 30 days',
+            dueReason: NotificationDueReason.date,
+          );
 
-    final feed = find.byType(NotificationFeedScreen);
-    final feedTile = find.descendant(of: feed, matching: find.byType(ListTile));
+      container.read(goRouterProvider).push(AppRoutes.notifications);
+      await tester.pumpAndSettle();
 
-    expect(
-      find.descendant(of: feed, matching: find.text('Oil change due')),
-      findsOneWidget,
-    );
-    expect(
-      find.descendant(of: feed, matching: find.text('Daily Car')),
-      findsOneWidget,
-    );
+      final feed = find.byType(NotificationFeedScreen);
+      final feedTile = find.descendant(
+        of: feed,
+        matching: find.byType(ListTile),
+      );
 
-    final dxBefore = tester.getTopLeft(feedTile).dx;
-    await tester.drag(feedTile, const Offset(-400, 0));
-    await tester.pumpAndSettle();
-    final dxAfter = tester.getTopLeft(feedTile).dx;
-    expect(dxAfter, lessThan(dxBefore - 40));
+      expect(
+        find.descendant(of: feed, matching: find.text('Oil change due')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: feed, matching: find.text('Daily Car')),
+        findsOneWidget,
+      );
 
-    await tester.tap(find.byTooltip('Mark done'));
-    await tester.pumpAndSettle();
+      await tester.tap(find.text('Oil change due'));
+      await tester.pumpAndSettle();
+      expect(find.text('Notification details'), findsOneWidget);
+      expect(find.text('Daily Car'), findsOneWidget);
+      expect(find.text('Due in 30 days'), findsOneWidget);
+      expect(container.read(activeVehicleProvider).valueOrNull?.id, active.id);
+      final alerts = container.read(notificationsProvider).valueOrNull!;
+      expect(alerts.single.status, NotificationStatus.read);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
 
-    expect(
-      find.descendant(of: feed, matching: find.text('Restore')),
-      findsOneWidget,
-    );
+      final dxBefore = tester.getTopLeft(feedTile).dx;
+      await tester.drag(feedTile, const Offset(-400, 0));
+      await tester.pumpAndSettle();
+      final dxAfter = tester.getTopLeft(feedTile).dx;
+      expect(dxAfter, lessThan(dxBefore - 40));
 
-    await tester.pumpWidget(const SizedBox.shrink());
-    await tester.pump(Duration.zero);
-    await database.close();
-  });
+      expect(find.byTooltip('Mark done'), findsNothing);
+      await tester.tap(find.byTooltip('Dismiss'));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.descendant(of: feed, matching: find.text('Restore')),
+        findsOneWidget,
+      );
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(Duration.zero);
+      await database.close();
+    },
+  );
 }
