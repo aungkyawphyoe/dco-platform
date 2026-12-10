@@ -1070,6 +1070,141 @@ paths:
             payload mismatch
         '422':
           description: Invalid fields
+  /me/apple-billing:
+    get:
+      tags: [Me]
+      summary: App Store catalog and personal checkout eligibility
+      responses:
+        '200':
+          description: App Store product IDs, account binding, and checkout eligibility
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [enabled, can_purchase, account_id, package_name, products, license_kid]
+                properties:
+                  enabled: { type: boolean }
+                  can_purchase: { type: boolean }
+                  account_id: { type: string, format: uuid }
+                  package_name: { type: string }
+                  license_kid: { type: string }
+                  products: { type: array, items: { type: string } }
+  /me/apple-billing/pending:
+    post:
+      tags: [Me]
+      summary: Temporarily block duplicate checkout after StoreKit reports pending approval
+      responses:
+        '204': { description: Pending checkout recorded. This does not grant an entitlement. }
+  /me/apple-purchases:
+    post:
+      tags: [Me]
+      summary: Verify an account-bound StoreKit 2 subscription
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [signed_transaction]
+              properties:
+                signed_transaction: { type: string, maxLength: 22000 }
+      responses:
+        '200':
+          description: Durable verified state and permission to finish the transaction
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [verified, entitled, acknowledged]
+                properties:
+                  verified: { type: boolean }
+                  entitled: { type: boolean }
+                  acknowledged: { type: boolean }
+        '400': { description: Invalid signed data or unknown product }
+        '409': { description: Purchase belongs to another AutoX account }
+        '503': { description: Billing unavailable or retryable status lookup }
+  /billing/app-store/notifications/{environment}:
+    post:
+      tags: [Me]
+      security: []
+      summary: Receive signed App Store Server Notifications V2
+      parameters:
+        - in: path
+          name: environment
+          required: true
+          schema: { type: string, enum: [production, sandbox] }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [signedPayload]
+              properties:
+                signedPayload: { type: string, maxLength: 90000 }
+      responses:
+        '204': { description: Verified notification processed }
+        '503': { description: Retryable processing failure }
+  /auth/apple/native/start:
+    post:
+      tags: [Auth]
+      security: []
+      summary: Start a native Sign in with Apple flow
+      responses:
+        '200':
+          description: Short-lived flow ID, nonce, and secret
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [flow_id, secret, nonce]
+                properties:
+                  flow_id: { type: string, format: uuid }
+                  secret: { type: string }
+                  nonce: { type: string }
+  /auth/apple/native/authorize:
+    post:
+      tags: [Auth]
+      security: []
+      summary: Verify the native Apple code for an existing flow
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [flow_id, secret, code]
+              properties:
+                flow_id: { type: string, format: uuid }
+                secret: { type: string }
+                code: { type: string }
+      responses:
+        '200': { description: Flow ready to complete or link }
+        '400': { description: Invalid code, nonce, or flow }
+  /users/me/erase:
+    post:
+      tags: [Me]
+      summary: Delete the current personal account after reauthentication
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - type: object
+                  required: [password]
+                  properties:
+                    password: { type: string }
+                    reason: { type: string }
+                - type: object
+                  required: [flow_id, secret]
+                  properties:
+                    flow_id: { type: string, format: uuid }
+                    secret: { type: string }
+      responses:
+        '204': { description: Account erased and asynchronous cleanup queued }
+        '401': { description: Reauthentication failed }
   /me/play-billing:
     get:
       tags: [Me]
@@ -1147,7 +1282,7 @@ paths:
   /me/subscription:
     get:
       tags: [Me]
-      summary: Effective personal plan, current gift and latest Play subscription (owner audience; no drivers)
+      summary: Effective personal plan, current gift and latest store subscriptions (owner audience; no drivers)
       responses:
         '200':
           description: Live effective plan; gift expiry does not mutate the admin-assigned base plan
@@ -7151,6 +7286,15 @@ components:
           nullable: true
           allOf:
             - $ref: '#/components/schemas/GiftGrant'
+        apple:
+          type: object
+          nullable: true
+          properties:
+            product_id: { type: string }
+            plan: { type: string, enum: [lite, standard] }
+            state: { type: string }
+            expires_at: { type: string, format: date-time }
+            auto_renewing: { type: boolean }
         play:
           nullable: true
           allOf:

@@ -12,6 +12,7 @@ import 'package:dco_mobile/features/notifications/data/document_expiry_store.dar
 import 'package:dco_mobile/features/notifications/expiry_providers.dart';
 import 'package:dco_mobile/features/notifications/presentation/screens/notification_feed_screen.dart';
 import 'package:dco_mobile/features/notifications/providers.dart';
+import 'package:dco_mobile/features/notifications/vehicle_alert_providers.dart';
 import 'package:dco_mobile/features/settings/providers.dart';
 import 'package:dco_mobile/generated/app_localizations.dart';
 import 'package:drift/native.dart';
@@ -73,6 +74,7 @@ void main() {
 
           final container = ProviderContainer(
             overrides: [
+              vehicleAlertInputsProvider.overrideWithValue(const []),
               currentUserIdProvider.overrideWithValue('owner'),
               driverOrganizationIdProvider.overrideWithValue(null),
               documentExpiryStoreProvider.overrideWithValue(

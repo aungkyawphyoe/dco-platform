@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
+import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
+
 import '../../../../core/router/routes.dart';
 import '../../../../core/storage/entry_preferences.dart';
 import '../../../../core/theme/dco_tokens.dart';
@@ -13,8 +16,14 @@ import 'auth_error_label.dart';
 import 'auth_feedback.dart';
 
 class SocialButtons extends ConsumerStatefulWidget {
-  const SocialButtons({super.key, this.connect = false, this.onConnected});
+  const SocialButtons({
+    super.key,
+    this.connect = false,
+    this.onConnected,
+    this.connectProvider,
+  });
   final bool connect;
+  final String? connectProvider;
   final VoidCallback? onConnected;
   @override
   ConsumerState<SocialButtons> createState() => _SocialButtonsState();
@@ -89,6 +98,7 @@ class _SocialButtonsState extends ConsumerState<SocialButtons> {
 
   @override
   Widget build(BuildContext context) {
+    final apple = !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
     final tokens = context.tokens;
     final s = AppLocalizations.of(context)!;
     return Column(
@@ -103,7 +113,7 @@ class _SocialButtonsState extends ConsumerState<SocialButtons> {
           LinearProgressIndicator(minHeight: 2),
           SizedBox(height: tokens.space.s3),
         ],
-        if (widget.connect)
+        if (widget.connect && widget.connectProvider != 'apple')
           DcoButton(
             key: const Key('social-google'),
             label: s.authConnectGoogle,
@@ -111,7 +121,7 @@ class _SocialButtonsState extends ConsumerState<SocialButtons> {
             variant: DcoButtonVariant.secondary,
             onPressed: busy ? null : () => run('google'),
           )
-        else
+        else if (!widget.connect)
           Center(
             child: Row(
               mainAxisSize: MainAxisSize.min,
@@ -125,6 +135,20 @@ class _SocialButtonsState extends ConsumerState<SocialButtons> {
               ],
             ),
           ),
+        if (apple && widget.connectProvider != 'google') ...[
+          SizedBox(height: tokens.space.s3),
+          AbsorbPointer(
+            absorbing: busy,
+            child: SignInWithAppleButton(
+              key: const Key('social-apple'),
+              text: widget.connect ? s.authConnectApple : s.authApple,
+              style: Theme.of(context).brightness == Brightness.dark
+                  ? SignInWithAppleButtonStyle.white
+                  : SignInWithAppleButtonStyle.black,
+              onPressed: () => run('apple'),
+            ),
+          ),
+        ],
       ],
     );
   }

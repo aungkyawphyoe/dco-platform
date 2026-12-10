@@ -129,4 +129,6 @@ export async function applyInitSql(exec: (sql: string) => Promise<unknown>): Pro
   await exec(readSql("0056_erp_expenses.sql"));
   await exec(readSql("0057_plan_item_delete_index.sql"));
   await exec(readSql("0058_odometer_readings.sql"));
+  await exec(readSql("0059_apple_store.sql"));
+  await exec(readSql("0060_account_deletion.sql"));
 }

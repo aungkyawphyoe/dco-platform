@@ -39,7 +39,7 @@ class ReminderSyncService {
     required DueThresholds thresholds,
     required Locale locale,
     DateTime? now,
-    bool hasDocumentReminders = false,
+    bool hasAdditionalReminders = false,
   }) async {
     final at = now ?? DateTime.now();
     final enabledWithDue = items.any(
@@ -47,7 +47,7 @@ class ReminderSyncService {
           item.enabled && (item.nextDueOn != null || item.nextDueMileage != null),
     );
     var allowed = await _notifications.notificationsAllowed;
-    if ((enabledWithDue || hasDocumentReminders) &&
+    if ((enabledWithDue || hasAdditionalReminders) &&
         !await _schedules.permissionAsked) {
       allowed = await _notifications.requestPermissionIfNeeded();
       await _schedules.markPermissionAsked();

@@ -5,7 +5,7 @@ export const ACCOUNT_DELETION_DOC: LegalDoc = {
   eyebrow: "Support",
   title: "Account and Data Deletion",
   intro: "How to delete your AutoX account, or delete specific data without closing your account.",
-  lastUpdated: "October 22, 2026",
+  lastUpdated: "December 10, 2026",
   lede: [
     "This page describes how to request deletion of your AutoX account on the Android and iOS apps, what happens to your data afterwards, and how to remove specific records without closing your account.",
   ],
@@ -20,7 +20,7 @@ export const ACCOUNT_DELETION_DOC: LegalDoc = {
           items: [
             {
               label: "In the app (Android and iOS)",
-              text: "Go to Settings → Profile → Edit Profile → Delete Account, enter your password to confirm, and tap Delete. This is the fastest way.",
+              text: "Go to Settings → Profile → Edit Profile → Delete Account, confirm with your password or a connected sign-in method, and follow the prompts. If your app offers deactivation, update it for permanent deletion or email us.",
             },
             {
               label: "By request",
@@ -49,19 +49,15 @@ export const ACCOUNT_DELETION_DOC: LegalDoc = {
           items: [
             {
               label: "Sign-in",
-              text: "Your account is deactivated and you cannot sign in again on any device.",
+              text: "AutoX revokes your sessions and disconnects your sign-in methods.",
             },
             {
               label: "Vehicles",
-              text: "All your vehicles are archived together with their fuel, maintenance, expense and document history.",
+              text: "AutoX deletes your private vehicles and their fuel, maintenance, expense, and document records.",
             },
             {
               label: "Shares",
               text: "Vehicle shares you held on other people's vehicles are revoked, shares on your own vehicles are removed, and pending invitations are cancelled.",
-            },
-            {
-              label: "Restore",
-              text: "If you change your mind, contact us — your account can be restored, together with your archived vehicles.",
             },
           ],
         },
@@ -82,19 +78,11 @@ export const ACCOUNT_DELETION_DOC: LegalDoc = {
           items: [
             {
               label: "Deleted when you delete your account",
-              text: "Active sessions on your devices are revoked, your credentials can no longer be used to sign in, and all vehicle shares and invitations are removed.",
+              text: "AutoX removes your profile and private garage data. File deletion and Apple credential revocation can finish after your account closes.",
             },
             {
               label: "Retained",
-              text: "Your profile, your vehicles and every record attached to them (fuel and charging logs, services, expenses, documents and photos) are retained after deactivation, so your account can be restored if you change your mind.",
-            },
-            {
-              label: "Permanent erasure",
-              text: "To have your personal data permanently erased instead, email ",
-              link: {
-                ...emailLink(),
-                after: ' with the subject "Data deletion". We will remove your data and confirm once it is done.',
-              },
+              text: "AutoX retains records needed for billing and records that belong to an organization, such as fleet and handover history. These records can reference a scrubbed account ID.",
             },
           ],
         },
@@ -102,7 +90,7 @@ export const ACCOUNT_DELETION_DOC: LegalDoc = {
     },
     {
       id: "subscriptions",
-      title: "Subscriptions are not cancelled automatically",
+      title: "Stop subscription renewal in your store",
       nav: "Subscriptions",
       blocks: [
         {

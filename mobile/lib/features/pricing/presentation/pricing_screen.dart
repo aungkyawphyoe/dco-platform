@@ -1,10 +1,16 @@
+import 'package:flutter/foundation.dart';
+
 import 'widgets/admin_subscription_card.dart';
+
 import 'package:url_launcher/url_launcher.dart';
+
 import '../billing/providers.dart';
 import '../billing/play_billing_controller.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+
 import '../../../core/gating/providers.dart';
 import '../../../core/providers.dart';
 import '../../../core/theme/dco_tokens.dart';
@@ -66,7 +72,10 @@ class _PricingScreenState extends ConsumerState<PricingScreen> {
     final current = ended
         ? 'free'
         : (subscription?.managed == true ? license?.planId : null) ??
-              subscription?.plan ?? license?.planId ?? user?.plan ?? 'free';
+              subscription?.plan ??
+              license?.planId ??
+              user?.plan ??
+              'free';
     final currentName = switch (current) {
       'free' => 'Free',
       'lite' => 'Lite',
@@ -82,6 +91,16 @@ class _PricingScreenState extends ConsumerState<PricingScreen> {
     final number = NumberFormat.decimalPattern(locale);
     final offer = selected == null ? null : billing.offer(selected.id, _annual);
     final storeBilling = billing.supported;
+    final ios = !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
+    final now = DateTime.now();
+    final appleCurrent = subscription?.apple;
+    final playCurrent = subscription?.play;
+    final manageApple =
+        appleCurrent != null && appleCurrent.expiresAt.isAfter(now) ||
+        !(playCurrent != null && playCurrent.expiresAt.isAfter(now)) && ios;
+    final manageUrl = manageApple
+        ? Uri.https('apps.apple.com', '/account/subscriptions')
+        : Uri.https('play.google.com', '/store/account/subscriptions');
 
     return Scaffold(
       appBar: AppBar(
@@ -132,9 +151,9 @@ class _PricingScreenState extends ConsumerState<PricingScreen> {
                   ended
                       ? s.pricingEnded
                       : s.pricingGiftEnds(
-                          DateFormat.yMMMd(
-                            locale,
-                          ).add_jm().format(gift.endsAt.toLocal()),
+                          DateFormat.yMMMd(locale)
+                              .add_jm()
+                              .format(gift.endsAt.toLocal()),
                         ),
                   style: text.bodySmall?.copyWith(color: t.text.secondary),
                 ),
@@ -299,7 +318,7 @@ class _PricingScreenState extends ConsumerState<PricingScreen> {
                         Padding(
                           padding: EdgeInsets.only(bottom: t.space.s2),
                           child: Text(
-                            _billingMessage(s, billing),
+                            _billingMessage(s, billing, ios),
                             style: text.bodySmall,
                             textAlign: TextAlign.center,
                           ),
@@ -309,10 +328,19 @@ class _PricingScreenState extends ConsumerState<PricingScreen> {
                         Padding(
                           padding: EdgeInsets.only(bottom: t.space.s2),
                           child: Text(
-                            s.playCheckoutTerms(
-                              offer.price,
-                              _annual ? s.pricingAnnual : s.pricingMonthly,
-                            ),
+                            ios
+                                ? s.appleCheckoutTerms(
+                                    offer.price,
+                                    _annual
+                                        ? s.pricingAnnual
+                                        : s.pricingMonthly,
+                                  )
+                                : s.playCheckoutTerms(
+                                    offer.price,
+                                    _annual
+                                        ? s.pricingAnnual
+                                        : s.pricingMonthly,
+                                  ),
                             style: text.bodySmall,
                             textAlign: TextAlign.center,
                           ),
@@ -321,7 +349,7 @@ class _PricingScreenState extends ConsumerState<PricingScreen> {
                         key: const ValueKey('play-subscribe'),
                         label: selected?.id == 'free'
                             ? s.playChoosePlan
-                            : s.playSubscribe,
+                            : (ios ? s.appleSubscribe : s.playSubscribe),
                         onPressed:
                             selected?.id == 'free' &&
                                 options.any((p) => p.id == 'standard')
@@ -349,20 +377,40 @@ class _PricingScreenState extends ConsumerState<PricingScreen> {
                           TextButton(
                             onPressed: () async {
                               final opened = await launchUrl(
-                                Uri.https(
-                                  'play.google.com',
-                                  '/store/account/subscriptions',
-                                ),
+                                manageUrl,
                                 mode: LaunchMode.externalApplication,
                               );
                               if (!opened && context.mounted) {
                                 ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(content: Text(s.playUnavailable)),
+                                  SnackBar(
+                                    content: Text(
+                                      ios
+                                          ? s.appleUnavailable
+                                          : s.playUnavailable,
+                                    ),
+                                  ),
                                 );
                               }
                             },
                             child: Text(s.playManage),
                           ),
+                          if (ios && offer != null) ...[
+                            TextButton(
+                              onPressed: () => launchUrl(
+                                Uri.https(
+                                  'www.apple.com',
+                                  '/legal/internet-services/itunes/dev/stdeula/',
+                                ),
+                              ),
+                              child: Text(s.termsOfService),
+                            ),
+                            TextButton(
+                              onPressed: () => launchUrl(
+                                Uri.https('www.autoxmm.com', '/privacy'),
+                              ),
+                              child: Text(s.privacyPolicy),
+                            ),
+                          ],
                           if (!billing.canPurchase)
                             TextButton(
                               onPressed: () => ref
@@ -391,21 +439,24 @@ class _PricingScreenState extends ConsumerState<PricingScreen> {
   }
 }
 
-String _billingMessage(AppLocalizations s, PlayBillingState billing) =>
-    switch (billing.message) {
-      'mock_auth' => s.playDemoUnavailable,
-      'pending' => s.playPending,
-      'verifying' || 'restoring' => s.playVerifying,
-      'success' => s.playSuccess,
-      'canceled' => s.playCanceled,
-      'purchase_account_mismatch' => s.playAccountMismatch,
-      'restore_complete' => s.playRestoreComplete,
-      'inactive' => s.playInactive,
-      'ineligible' => s.playEligibility,
-      'license_pending' => s.pricingLicensePending,
-      'unavailable' => s.playUnavailable,
-      _ => s.playVerificationPending,
-    };
+String _billingMessage(
+  AppLocalizations s,
+  PlayBillingState billing,
+  bool ios,
+) => switch (billing.message) {
+  'mock_auth' => ios ? s.appleDemoUnavailable : s.playDemoUnavailable,
+  'pending' => ios ? s.applePending : s.playPending,
+  'verifying' || 'restoring' => s.playVerifying,
+  'success' => s.playSuccess,
+  'canceled' => s.playCanceled,
+  'purchase_account_mismatch' => s.playAccountMismatch,
+  'restore_empty' => s.billingRestoreEmpty,
+  'inactive' => ios ? s.appleInactive : s.playInactive,
+  'ineligible' => s.playEligibility,
+  'license_pending' => s.pricingLicensePending,
+  'unavailable' => ios ? s.appleUnavailable : s.playUnavailable,
+  _ => s.playVerificationPending,
+};
 
 class _BillingOption extends StatelessWidget {
   const _BillingOption({

@@ -3527,7 +3527,7 @@ abstract class AppLocalizations {
   /// No description provided for @profileDeleteAccountBody.
   ///
   /// In en, this message translates to:
-  /// **'This will deactivate your account and archive all your vehicles. You will not be able to sign in again.'**
+  /// **'Confirm with a connected sign-in method to permanently delete your AutoX account and personal data. If you have a paid subscription, stop renewal in the store where you purchased it.'**
   String get profileDeleteAccountBody;
 
   /// No description provided for @profileDeleteAccountPassword.
@@ -3907,6 +3907,84 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Document expiry'**
   String get notificationsDocumentDeadline;
+
+  /// No description provided for @vehicleRecapTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly vehicle recap'**
+  String get vehicleRecapTitle;
+
+  /// No description provided for @vehicleRecapReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Your monthly vehicle recap is ready.'**
+  String get vehicleRecapReady;
+
+  /// No description provided for @vehicleRecapSpent.
+  ///
+  /// In en, this message translates to:
+  /// **'Logged spending'**
+  String get vehicleRecapSpent;
+
+  /// No description provided for @vehicleRecapReading.
+  ///
+  /// In en, this message translates to:
+  /// **'Latest odometer reading'**
+  String get vehicleRecapReading;
+
+  /// No description provided for @vehicleRecapEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No vehicle activity for this month'**
+  String get vehicleRecapEmpty;
+
+  /// No description provided for @vehicleRecapPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly recap on phone'**
+  String get vehicleRecapPhone;
+
+  /// No description provided for @estimatedRefuelPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Estimated refuel on phone'**
+  String get estimatedRefuelPhone;
+
+  /// No description provided for @odometerAlertPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Odometer updates on phone'**
+  String get odometerAlertPhone;
+
+  /// No description provided for @vehicleAlertSettingsError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save notification settings.'**
+  String get vehicleAlertSettingsError;
+
+  /// No description provided for @estimatedRefuelTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'You may be due for a refill'**
+  String get estimatedRefuelTitle;
+
+  /// No description provided for @estimatedRefuelBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Already refueled? Log it in AutoX.'**
+  String get estimatedRefuelBody;
+
+  /// No description provided for @odometerAlertTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Update odometer'**
+  String get odometerAlertTitle;
+
+  /// No description provided for @odometerAlertBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a fresh reading for more accurate maintenance reminders.'**
+  String get odometerAlertBody;
 
   /// No description provided for @notificationsTitle.
   ///
@@ -7440,6 +7518,12 @@ abstract class AppLocalizations {
   /// **'Connect Google'**
   String get authConnectGoogle;
 
+  /// No description provided for @authAppleAndroidAccess.
+  ///
+  /// In en, this message translates to:
+  /// **'To use this AutoX account on Android, connect Google or set a password for your verified email.'**
+  String get authAppleAndroidAccess;
+
   /// No description provided for @authConnectApple.
   ///
   /// In en, this message translates to:
@@ -7943,6 +8027,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Not available'**
   String get playUnavailablePrice;
+
+  /// No description provided for @appleSubscribe.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscribe with the App Store'**
+  String get appleSubscribe;
+
+  /// No description provided for @appleCheckoutTerms.
+  ///
+  /// In en, this message translates to:
+  /// **'{price} / {period}. Auto-renews until canceled in the App Store.'**
+  String appleCheckoutTerms(String price, String period);
+
+  /// No description provided for @applePending.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment is pending. Access starts when the App Store confirms it.'**
+  String get applePending;
+
+  /// No description provided for @appleInactive.
+  ///
+  /// In en, this message translates to:
+  /// **'This subscription is inactive. Check its status in the App Store.'**
+  String get appleInactive;
+
+  /// No description provided for @appleUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'App Store billing is unavailable. Check your connection and try again.'**
+  String get appleUnavailable;
+
+  /// No description provided for @appleDemoUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with a real account to use App Store billing.'**
+  String get appleDemoUnavailable;
+
+  /// No description provided for @billingRestoreEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No active purchases were found in this store account.'**
+  String get billingRestoreEmpty;
 
   /// No description provided for @playSubscribe.
   ///

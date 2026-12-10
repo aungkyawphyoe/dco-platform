@@ -6,6 +6,8 @@ import 'package:flutter/widgets.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:intl/intl.dart';
 
+import '../domain/vehicle_alerts.dart';
+
 /// Localized copy for OS reminder banners and in-app feed rows.
 class ReminderCopy {
   ReminderCopy(this.locale);
@@ -52,6 +54,18 @@ class ReminderCopy {
     };
     return ReminderPolicy.clip(raw, ReminderPolicy.bodyMax);
   }
+
+  static String vehicleTitle(AppLocalizations s, VehicleAlertKind kind) => switch (kind) {
+    VehicleAlertKind.monthlyRecap => s.vehicleRecapTitle,
+    VehicleAlertKind.estimatedRefuel => s.estimatedRefuelTitle,
+    VehicleAlertKind.updateOdometer => s.odometerAlertTitle,
+  };
+
+  static String vehicleBody(AppLocalizations s, VehicleAlertKind kind) => switch (kind) {
+    VehicleAlertKind.monthlyRecap => s.vehicleRecapReady,
+    VehicleAlertKind.estimatedRefuel => s.estimatedRefuelBody,
+    VehicleAlertKind.updateOdometer => s.odometerAlertBody,
+  };
 
   String _date(DateTime value) => DateFormat.yMMMd(locale.toString()).format(value);
 }

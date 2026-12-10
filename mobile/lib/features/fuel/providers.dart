@@ -27,11 +27,16 @@ final fuelCatalogProvider = StreamProvider<List<FuelCatalogType>>((ref) {
   return ref.watch(fuelRepositoryProvider).watchFuelTypes(userId);
 });
 
+final fuelTypesForCatalogProvider =
+    Provider.family<List<FuelCatalogType>, FuelCatalogKind>((ref, kind) {
+      final types = ref.watch(fuelCatalogProvider).valueOrNull ?? const <FuelCatalogType>[];
+      return types.where((type) => type.kind == kind).toList();
+    });
+
 final matchingFuelTypesProvider = Provider<List<FuelCatalogType>>((ref) {
   final kind = ref.watch(vehicleFuelLogKindProvider)?.catalogKind;
-  final types = ref.watch(fuelCatalogProvider).valueOrNull ?? const <FuelCatalogType>[];
   if (kind == null) return const [];
-  return types.where((type) => type.kind == kind).toList();
+  return ref.watch(fuelTypesForCatalogProvider(kind));
 });
 
 final vehicleFuelLogsProvider = StreamProvider<List<FuelLog>>((ref) {

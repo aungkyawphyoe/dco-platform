@@ -317,3 +317,5 @@ Apple in-app subscriptions, local payment integrations, provider reconciliation 
 - Connected revocation applies on subsequent authorization checks. Admin-issued personal and Fleet offline access is bounded to 24 hours and the actual access deadline. Old clients must be upgraded to honor the new mobile restrictions.
 - Short terms receive the current applicable reminder on the next scheduled reminder run. Renewal/extensions suppress obsolete prior-term reminders. Email transport is at-least-once across a crash after delivery but before database commit; ordinary retries/concurrent runs deduplicate persisted milestones.
 - Complimentary extensions should start when paid service/grace ends; overlapping paid dates are rejected. A renewal conflicting with an extension requires an explicit audited correction before recording the new term.
+
+The [App Store release FRD](app-store-release.md) defines App Store checkout and cross-platform restore requirements for the next release.

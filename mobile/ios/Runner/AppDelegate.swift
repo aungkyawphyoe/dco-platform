@@ -1,4 +1,5 @@
 import Flutter
+import StoreKit
 import UIKit
 import UserNotifications
 
@@ -29,5 +30,37 @@ import UserNotifications
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
+    let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "AutoXStoreKit")!
+    let store = FlutterMethodChannel(name: "com.dco.dcoMobile/storekit", binaryMessenger: registrar.messenger())
+    store.setMethodCallHandler { call, result in
+      guard call.method == "entitlements" else {
+        result(FlutterMethodNotImplemented)
+        return
+      }
+      Task { @MainActor in
+        do {
+          if call.arguments as? Bool == true { try await AppStore.sync() }
+          var purchases: [String: [String: String]] = [:]
+          for await candidate in Transaction.currentEntitlements {
+            guard case .verified(let transaction) = candidate else {
+              throw StoreKitError.unknown
+            }
+            purchases[String(transaction.id)] = [
+              "productId": transaction.productID, "jws": candidate.jwsRepresentation
+            ]
+          }
+          for await candidate in Transaction.unfinished {
+            guard case .verified(let transaction) = candidate else { continue }
+            let id = String(transaction.id)
+            purchases[id] = [
+              "productId": transaction.productID, "jws": candidate.jwsRepresentation, "unfinishedId": id
+            ]
+          }
+          result(Array(purchases.values))
+        } catch {
+          result(FlutterError(code: "store_unavailable", message: nil, details: nil))
+        }
+      }
+    }
   }
 }

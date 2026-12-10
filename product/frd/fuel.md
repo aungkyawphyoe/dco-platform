@@ -12,6 +12,10 @@ Liquid defaults: 95 Octane gasoline (petrol), 92 Octane gasoline (petrol), Diese
 
 **As built (28 Aug 2026): Done.** `petrol` / `hybrid_plugin` → Refuel only; `electric` → Charge. Status index: `product/frd/README.md`.
 
+## Estimated next refuel
+
+The [estimated refuel alert](offline-vehicle-alerts.md#2-estimated-next-refuel) uses recent consistent full fill-up logs. Saving a new fill-up clears the previous estimate. The alert opens Add refuel for the vehicle.
+
 ## Saved Places
 
 **Status** · Planned with the [shared Places picker](trips.md#saved-places).

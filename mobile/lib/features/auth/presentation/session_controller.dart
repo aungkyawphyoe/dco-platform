@@ -1,11 +1,17 @@
 import 'package:drift/drift.dart';
+
 import '../../../core/database/app_database.dart';
+
 import 'package:flutter/painting.dart';
+
 import '../../../core/storage/account_lifecycle.dart';
 import '../account_security_providers.dart';
+
 import 'dart:convert';
+
 import '../../../core/storage/entry_preferences.dart';
 import '../../../core/router/routes.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/analytics/analytics.dart';
@@ -300,11 +306,15 @@ class SessionController extends AsyncNotifier<Session?> {
     }
   }
 
-  Future<void> signOut({bool discardUnsynced = false}) async {
+  Future<void> signOut({
+    bool discardUnsynced = false,
+    String? expectedUserId,
+  }) async {
     await _awaitRestore();
     await _withAccountChange(() async {
       final lifecycle = ref.read(accountLifecycleProvider);
       final userId = state.valueOrNull?.user.id ?? lifecycle.lockedUserId;
+      if (expectedUserId != null && expectedUserId != userId) return;
       if (userId != null) await lifecycle.lock(userId);
       _publishLifecycle();
       if (!discardUnsynced) {

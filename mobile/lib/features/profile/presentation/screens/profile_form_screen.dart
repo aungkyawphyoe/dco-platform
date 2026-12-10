@@ -1,4 +1,11 @@
+import 'package:flutter/foundation.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../../../auth/account_security_providers.dart';
+import '../../../auth/presentation/widgets/auth_feedback.dart';
+
 import 'dart:io';
+
 import 'package:dco_mobile/core/widgets/license_delete_button.dart';
 
 import 'package:dco_mobile/core/entities/driving_license.dart';
@@ -85,9 +92,8 @@ class _ProfileFormScreenState extends ConsumerState<ProfileFormScreen> {
         }
       } catch (e) {
         if (mounted) {
-          ScaffoldMessenger.of(
-            context,
-          ).showSnackBar(SnackBar(content: Text('$e')));
+          ScaffoldMessenger.of(context)
+              .showSnackBar(SnackBar(content: Text('$e')));
         }
       }
     }
@@ -109,15 +115,13 @@ class _ProfileFormScreenState extends ConsumerState<ProfileFormScreen> {
       ref.read(sessionControllerProvider.notifier).updateUser(updated);
       if (mounted) {
         final s = AppLocalizations.of(context)!;
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(s.profileSaved)));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(s.profileSaved)));
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('$e')));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('$e')));
       }
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -167,9 +171,8 @@ class _ProfileFormScreenState extends ConsumerState<ProfileFormScreen> {
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('$e')));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('$e')));
       }
     } finally {
       if (mounted) setState(() => _licenseSaving = false);
@@ -196,62 +199,108 @@ class _ProfileFormScreenState extends ConsumerState<ProfileFormScreen> {
     }
   }
 
-  Future<void> _deleteAccount() async {
-    final s = AppLocalizations.of(context)!;
-    final user = ref.read(sessionControllerProvider).valueOrNull?.user;
-    if (user == null) return;
+  bool _deleting = false;
 
-    final passwordController = TextEditingController();
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(s.profileDeleteAccountTitle),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(s.profileDeleteAccountBody),
-            const SizedBox(height: 16),
-            DcoTextField(
-              label: s.profileDeleteAccountPassword,
-              controller: passwordController,
-              obscureText: true,
+  Future<void> _deleteAccount() async {
+    if (_deleting) return;
+    final s = AppLocalizations.of(context)!;
+    final userId = ref.read(sessionControllerProvider).valueOrNull?.user.id;
+    if (userId == null) return;
+    final session = ref.read(sessionControllerProvider.notifier);
+    setState(() => _deleting = true);
+    final password = TextEditingController();
+    try {
+      final api = ref.read(accountSecurityProvider);
+      final connections = await api.connections();
+      if (!mounted) return;
+      final hasPassword = connections['has_password'] == true;
+      final providers = connections['providers'] as List? ?? [];
+      final ios = !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
+      final method = await showDialog<String>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text(s.profileDeleteAccountTitle),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(s.profileDeleteAccountBody),
+                TextButton(
+                  onPressed: () => launchUrl(
+                    Uri.https('apps.apple.com', '/account/subscriptions'),
+                  ),
+                  child: const Text('App Store'),
+                ),
+                if (!ios)
+                  TextButton(
+                    onPressed: () => launchUrl(
+                      Uri.https(
+                        'play.google.com',
+                        '/store/account/subscriptions',
+                      ),
+                    ),
+                    child: const Text('Google Play'),
+                  ),
+                if (hasPassword)
+                  DcoTextField(
+                    label: s.profileDeleteAccountPassword,
+                    controller: password,
+                    obscureText: true,
+                  ),
+              ],
             ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: Text(s.cancel),
+            ),
+            if (hasPassword)
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, 'password'),
+                child: Text(s.delete),
+              ),
+            if (providers.contains('google'))
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, 'google'),
+                child: Text(s.authGoogle),
+              ),
+            if (ios && providers.contains('apple'))
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, 'apple'),
+                child: Text(s.authApple),
+              ),
           ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: Text(s.cancel),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: Text(
-              s.delete,
-              style: TextStyle(color: Theme.of(ctx).colorScheme.error),
-            ),
-          ),
-        ],
-      ),
-    );
-
-    if (confirmed != true || passwordController.text.isEmpty) return;
-
-    try {
-      final repo = ref.read(profileRepositoryProvider);
-      await repo.deleteAccount(password: passwordController.text);
+      );
+      if (!mounted || method == null) return;
+      final proof = method == 'password'
+          ? {'password': password.text}
+          : await api.authorize(method);
+      if (!mounted ||
+          ref.read(sessionControllerProvider).valueOrNull?.user.id != userId) {
+        return;
+      }
+      if (method == 'password' && password.text.isEmpty) return;
+      await api.request('/users/me/erase', proof);
       if (mounted) {
         ScaffoldMessenger.of(
           context,
         ).showSnackBar(SnackBar(content: Text(s.profileDeleteAccountSuccess)));
-        await ref.read(sessionControllerProvider.notifier).signOut();
       }
-    } catch (e) {
+      await session.signOut(discardUnsynced: true, expectedUserId: userId);
+    } catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('$e')));
+        final message = authFeedback(context, error);
+        if (message.isNotEmpty) {
+          ScaffoldMessenger.of(context)
+              .showSnackBar(SnackBar(content: Text(message)));
+        }
       }
+    } finally {
+      password.dispose();
+      if (mounted) setState(() => _deleting = false);
     }
   }
 
@@ -325,9 +374,8 @@ class _ProfileFormScreenState extends ConsumerState<ProfileFormScreen> {
           Center(
             child: Text(
               s.profilePhotoTapToChange,
-              style: Theme.of(
-                context,
-              ).textTheme.bodySmall?.copyWith(color: tokens.text.caption),
+              style: Theme.of(context).textTheme.bodySmall
+                  ?.copyWith(color: tokens.text.caption),
             ),
           ),
           SizedBox(height: tokens.space.s5),
@@ -393,9 +441,8 @@ class _ProfileFormScreenState extends ConsumerState<ProfileFormScreen> {
           if (user?.createdAt != null)
             Text(
               '${s.profileMemberSince} ${DateFormat.yMMMd().format(DateTime.parse(user!.createdAt!))}',
-              style: Theme.of(
-                context,
-              ).textTheme.bodySmall?.copyWith(color: tokens.text.caption),
+              style: Theme.of(context).textTheme.bodySmall
+                  ?.copyWith(color: tokens.text.caption),
             ),
           SizedBox(height: tokens.space.s5),
           if (credential.hasError)
@@ -429,7 +476,7 @@ class _ProfileFormScreenState extends ConsumerState<ProfileFormScreen> {
           DcoButton(
             label: s.profileDeleteAccount,
             variant: DcoButtonVariant.destructive,
-            onPressed: _deleteAccount,
+            onPressed: _deleting ? null : _deleteAccount,
           ),
           SizedBox(height: tokens.space.s5),
         ],

@@ -17,11 +17,13 @@
     "db:migrate:compiled": "node dist/db/run-migrate.js",
     "seed:org": "tsx src/scripts/seed-org.ts",
     "license:key": "tsx src/scripts/generate-license-key.ts",
+    "billing:reconcile-apple": "tsx src/scripts/reconcile-apple.ts",
     "billing:reconcile": "tsx src/scripts/reconcile-play.ts",
     "billing:reminders": "tsx src/scripts/subscription-reminders.ts",
     "fleet:agreement-reminders": "node dist/scripts/fleet-agreement-reminders.js"
   },
   "dependencies": {
+    "@apple/app-store-server-library": "^3.1.0",
     "@azure/communication-email": "^1.0.0",
     "@azure/storage-blob": "^12.26.0",
     "@fastify/cors": "^11.0.1",

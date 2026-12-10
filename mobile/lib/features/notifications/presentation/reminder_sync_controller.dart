@@ -15,6 +15,11 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/document_phone_reminders.dart';
+import '../data/vehicle_phone_alerts.dart';
+import '../domain/entities/notification.dart';
+import '../domain/vehicle_alerts.dart';
+import '../vehicle_alert_providers.dart';
+import 'vehicle_alert_routes.dart';
 import '../expiry_providers.dart';
 
 /// Keeps local phone alerts in sync with maintenance and document deadlines.
@@ -106,6 +111,21 @@ class ReminderSyncController {
         ? expiry.tracked
         : expiry.tracked.where((source) => source.vehicleId == null).toList();
 
+    final vehicleAlerts = _ref.read(vehicleAlertCandidatesProvider);
+    final vehicleStore = _ref.read(vehicleAlertStoreProvider);
+    final phoneKinds = _ref
+        .read(vehicleAlertPhonePreferencesProvider)
+        .asData
+        ?.value;
+    final now = DateTime.now();
+    if (vehicleStore != null && vehicleAlerts != null) {
+      await vehicleStore.record(
+        vehicleAlerts.where((alert) => !alert.fireAt.isAfter(now)).toList(),
+        now,
+      );
+    }
+    if (!isCurrent()) return;
+
     final allowed = await _ref
         .read(reminderSyncServiceProvider)
         .sync(
@@ -115,14 +135,21 @@ class ReminderSyncController {
           lengthUnit: _ref.read(lengthUnitProvider),
           thresholds: _ref.read(reminderThresholdsProvider),
           locale: locale,
-          hasDocumentReminders: tracked.any(
-            (source) => source.expiresOn != null,
-          ),
+          hasAdditionalReminders:
+              tracked.any((source) => source.expiresOn != null) ||
+              (vehicleAlerts?.any(
+                    (alert) =>
+                        phoneKinds?.contains(alert.kind) == true &&
+                        (alert.kind != VehicleAlertKind.monthlyRecap ||
+                            alert.fireAt.isAfter(now)),
+                  ) ??
+                  false),
         );
-    if (store == null || leadDays == null || !isCurrent()) return;
-
-    await DocumentPhoneReminders(_ref.read(localNotificationClientProvider))
-        .sync(
+    if (!isCurrent()) return;
+    final client = _ref.read(localNotificationClientProvider);
+    if (store != null && leadDays != null) {
+      try {
+        await DocumentPhoneReminders(client).sync(
           store: store,
           userId: userId,
           sources: tracked,
@@ -133,10 +160,74 @@ class ReminderSyncController {
           locale: locale,
           isCurrent: isCurrent,
         );
+      } catch (error) {
+        debugPrint(
+          'Document phone reminder refresh failed: ${error.runtimeType}',
+        );
+      }
+    }
+    if (vehicleStore != null &&
+        vehicleAlerts != null &&
+        phoneKinds != null &&
+        isCurrent()) {
+      await VehiclePhoneAlerts(client).sync(
+        alerts: vehicleAlerts,
+        enabled: allowed ? phoneKinds : const {},
+        store: vehicleStore,
+        userId: userId,
+        locale: locale,
+        now: DateTime.now(),
+        isCurrent: isCurrent,
+      );
+    }
   }
 
   Future<void> openPayload(String payload) async {
     if (_disposed) return;
+    final vehicleTap = VehiclePhoneAlerts.parseTap(payload);
+    if (vehicleTap != null) {
+      final userId = await _waitForUserId();
+      if (_disposed || userId != vehicleTap.userId) return;
+      if (!_ref.read(appConfigProvider).mockAuth &&
+          _ref.read(entitlementsProvider).valueOrNull == null) {
+        try {
+          final entitlements = await _ref.read(entitlementsProvider.future);
+          if (entitlements == null) return;
+        } catch (_) {
+          return;
+        }
+      }
+      if (_disposed ||
+          _ref.read(currentUserIdProvider) != userId ||
+          _ref.read(accountTransitionProvider) ||
+          _ref.read(driverOrganizationIdProvider) != null) {
+        return;
+      }
+      final alert = vehicleTap.alert;
+      if (alert.vehicleId case final vehicleId?) {
+        final vehicle = await _ref
+            .read(vehicleRepositoryProvider)
+            .getById(vehicleId);
+        if (vehicle == null || vehicle.archived || vehicle.userId != userId) {
+          return;
+        }
+      }
+      if (_disposed ||
+          _ref.read(currentUserIdProvider) != userId ||
+          _ref.read(accountTransitionProvider) ||
+          _ref.read(driverOrganizationIdProvider) != null) {
+        return;
+      }
+      final store = _ref.read(vehicleAlertStoreProvider);
+      if (store != null) {
+        await store.record([alert], DateTime.now());
+        await store.setStatus(alert.key, NotificationStatus.read);
+      }
+      if (!_disposed && _ref.read(currentUserIdProvider) == userId) {
+        _ref.read(goRouterProvider).go(vehicleAlertRoute(alert));
+      }
+      return;
+    }
     final documentUser = DocumentPhoneReminders.tapUser(payload);
     if (documentUser != null) {
       final userId = await _waitForUserId();
@@ -217,6 +308,14 @@ final reminderSyncControllerProvider =
       );
       ref.listen(
         documentExpiryLeadDaysProvider,
+        (_, _) => controller.schedule(),
+      );
+      ref.listen(
+        vehicleAlertCandidatesProvider,
+        (_, _) => controller.schedule(),
+      );
+      ref.listen(
+        vehicleAlertPhonePreferencesProvider,
         (_, _) => controller.schedule(),
       );
       unawaited(controller.start());

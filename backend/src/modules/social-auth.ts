@@ -1,11 +1,12 @@
 import { signupCurrency } from '../lib/operational-currency.js';
 import { createHash } from "node:crypto";
 import { and, eq, gt, isNull } from "drizzle-orm";
-import { createRemoteJWKSet, importPKCS8, jwtVerify, SignJWT } from "jose";
+import { createRemoteJWKSet, jwtVerify } from "jose";
 import type { FastifyPluginAsync } from "fastify";
 import { z } from "zod";
 import { authFlows, authIdentities, fuelTypes, users } from "../db/schema.js";
 import type { Db } from "../db/client.js";
+import { appleClientSecret, encryptAppleCredential } from "../lib/apple-auth.js";
 import { newId, randomToken, sha256 } from "../lib/crypto.js";
 import { DEFAULT_FUEL_TYPES, defaultFuelTypeId } from "../lib/catalog.js";
 import { generateUniqueUsername } from "../lib/username.js";
@@ -53,11 +54,7 @@ export const socialAuthPlugin: FastifyPluginAsync = async (app) => {
     try {
       if (body.error || !body.code) throw new Error("cancelled");
       const { client, redirect } = configuration(provider);
-      let clientSecret = app.env.GOOGLE_CLIENT_SECRET!;
-      if (provider === "apple") {
-        const key = await importPKCS8(app.env.APPLE_PRIVATE_KEY!.replace(/\\n/g, "\n"), "ES256");
-        clientSecret = await new SignJWT({}).setProtectedHeader({ alg: "ES256", kid: app.env.APPLE_KEY_ID! }).setIssuer(app.env.APPLE_TEAM_ID!).setSubject(client).setAudience("https://appleid.apple.com").setIssuedAt().setExpirationTime("5m").sign(key);
-      }
+      const clientSecret = provider === "apple" ? await appleClientSecret(app.env, client) : app.env.GOOGLE_CLIENT_SECRET!;
       const response = await fetch(provider === "google" ? "https://oauth2.googleapis.com/token" : "https://appleid.apple.com/auth/token", {
         method: "POST", signal: AbortSignal.timeout(15000), body: new URLSearchParams({ grant_type: "authorization_code", code: body.code, client_id: client, client_secret: clientSecret, redirect_uri: redirect, ...(provider === "google" ? { code_verifier: flow.verifier } : {}) }),
       });
@@ -78,6 +75,59 @@ export const socialAuthPlugin: FastifyPluginAsync = async (app) => {
     return reply.header("Cache-Control", "no-store").header("Referrer-Policy", "no-referrer").redirect(`${appReturn}?flow_id=${flow.id}`);
   } });
 
+  function requireNativeApple() {
+    if (app.env.APPLE_NATIVE_AUTH_ENABLED !== "on" || !app.env.APPLE_CREDENTIAL_KEY ||
+        !app.env.APPLE_PRIVATE_KEY || !app.env.APPLE_KEY_ID || !app.env.APPLE_TEAM_ID) {
+      throw new AppError(503, "provider_not_configured", "Apple sign-in is unavailable");
+    }
+  }
+  app.post("/auth/apple/native/start", { config: { public: true } }, async request => {
+    requireNativeApple();
+    await authLimit(app.db, `social-start:${request.ip}`, 30);
+    const id = newId(), secret = randomToken(), nonce = randomToken();
+    await app.db.insert(authFlows).values({
+      id, provider: "apple", state: randomToken(), nonce, verifier: "apple_native",
+      secretHash: sha256(secret), expiresAt: new Date(Date.now() + 600000),
+    });
+    return { flow_id: id, secret, nonce };
+  });
+  app.post("/auth/apple/native/authorize", { config: { public: true } }, async request => {
+    requireNativeApple();
+    await authLimit(app.db, `social-complete:${request.ip}`, 60);
+    const body = flowBody.extend({ code: z.string().min(1).max(4096) }).strict().parse(request.body);
+    const [flow] = await app.db.update(authFlows).set({ claimedAt: new Date() }).where(and(
+      eq(authFlows.id, body.flow_id), eq(authFlows.provider, "apple"),
+      eq(authFlows.verifier, "apple_native"), eq(authFlows.secretHash, sha256(body.secret)),
+      isNull(authFlows.claimedAt), gt(authFlows.expiresAt, new Date()),
+    )).returning();
+    if (!flow) throw new AppError(400, "invalid_flow", "Sign-in expired. Please start again");
+    const client = app.env.APPLE_BUNDLE_ID;
+    try {
+      const response = await fetch("https://appleid.apple.com/auth/token", {
+        method: "POST", signal: AbortSignal.timeout(15000),
+        body: new URLSearchParams({
+          grant_type: "authorization_code", code: body.code, client_id: client,
+          client_secret: await appleClientSecret(app.env, client),
+        }),
+      });
+      if (!response.ok) throw new Error();
+      const tokens = z.object({ id_token: z.string(), refresh_token: z.string().min(1) }).parse(await response.json());
+      const { payload } = await jwtVerify(tokens.id_token, appleKeys, {
+        issuer: "https://appleid.apple.com", audience: client, algorithms: ["RS256"],
+      });
+      if (!payload.sub || payload.nonce !== flow.nonce) throw new Error();
+      const email = typeof payload.email === "string" ? payload.email.toLowerCase() : undefined;
+      const verified = Boolean(email) && (payload.email_verified === true || payload.email_verified === "true");
+      await app.db.update(authFlows).set({
+        claims: { subject: payload.sub, email, verified },
+        appleCredential: encryptAppleCredential(app.env, tokens.refresh_token),
+      }).where(eq(authFlows.id, flow.id));
+    } catch {
+      throw new AppError(400, "invalid_flow", "Apple sign-in did not complete");
+    }
+    return { authorized: true };
+  });
+
   app.post("/auth/social/complete", { config: { public: true } }, async (request) => {
     const body = flowBody.extend({ create_account: z.boolean().default(false) }).parse(request.body);
     await authLimit(app.db, `social-complete:${request.ip}`, 60);
@@ -97,11 +147,14 @@ export const socialAuthPlugin: FastifyPluginAsync = async (app) => {
         }
         const id = newId();
         [user] = await tx.insert(users).values({ currency: await signupCurrency(tx as unknown as Db,request.body), id, email: claims.email ?? null, username: await generateUniqueUsername(tx as unknown as Db, claims.email ?? id), passwordHash: null, emailVerified: claims.verified, role: "owner", plan: "free" }).returning();
-        await tx.insert(authIdentities).values({ id: newId(), userId: id, provider: flow.provider, subject: claims.subject });
+        await tx.insert(authIdentities).values({ id: newId(), userId: id, provider: flow.provider, subject: claims.subject, appleCredential: flow.appleCredential });
         for (const ft of DEFAULT_FUEL_TYPES) await tx.insert(fuelTypes).values({ id: defaultFuelTypeId(id, ft.name), userId: id, name: ft.name, kind: ft.kind, unit: ft.unit });
       }
       if (!user || user.status !== "active" || user.role !== "owner") throw new AppError(403, "forbidden", "This account cannot sign in here");
-      await tx.update(authFlows).set({ consumedAt: new Date() }).where(eq(authFlows.id, flow.id));
+      if (identity && flow.appleCredential) {
+        await tx.update(authIdentities).set({ appleCredential: flow.appleCredential }).where(eq(authIdentities.id, identity.id));
+      }
+      await tx.update(authFlows).set({ consumedAt: new Date(), appleCredential: null, claims: null }).where(eq(authFlows.id, flow.id));
       return { ...await issueSession({ env: app.env, db: tx as unknown as Db }, user), is_new: !identity };
     });
   });
@@ -115,9 +168,10 @@ export const socialAuthPlugin: FastifyPluginAsync = async (app) => {
       if (!flow || flow.consumedAt || flow.expiresAt <= new Date() || !flow.claims || flow.claims.error) throw new AppError(400, "invalid_flow", "Sign-in expired or was cancelled");
       const [identity] = await tx.select().from(authIdentities).where(and(eq(authIdentities.provider, flow.provider), eq(authIdentities.subject, flow.claims.subject)));
       if (identity && identity.userId !== user.id) throw new AppError(409, "identity_in_use", "This provider belongs to another account");
-      if (!identity) await tx.insert(authIdentities).values({ id: newId(), userId: user.id, provider: flow.provider, subject: flow.claims.subject });
+      if (!identity) await tx.insert(authIdentities).values({ id: newId(), userId: user.id, provider: flow.provider, subject: flow.claims.subject, appleCredential: flow.appleCredential });
+      if (identity && flow.appleCredential) await tx.update(authIdentities).set({ appleCredential: flow.appleCredential }).where(eq(authIdentities.id, identity.id));
       if (flow.claims.verified && flow.claims.email === user.email) await tx.update(users).set({ emailVerified: true }).where(eq(users.id, user.id));
-      await tx.update(authFlows).set({ consumedAt: new Date() }).where(eq(authFlows.id, flow.id));
+      await tx.update(authFlows).set({ consumedAt: new Date(), appleCredential: null, claims: null }).where(eq(authFlows.id, flow.id));
       return { linked: true };
     });
   });

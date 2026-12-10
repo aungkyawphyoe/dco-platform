@@ -117,3 +117,5 @@ See [Google's billing test guide](https://developer.android.com/google/play/bill
 - All purchase lifecycle cases above pass using license testers.
 - Store listing, privacy policy, Data safety/account deletion, subscription terms and any Console-mandated testing/review steps completed for this developer account.
 - Enable production sales only after those checks. No Console configuration, cloud deployment, keystore generation, credential installation, or publishing is performed by the code change itself.
+
+See the [App Store release plan](app-store-release-plan.md) for iOS checkout and the Android restore update.

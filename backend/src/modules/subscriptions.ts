@@ -1,8 +1,9 @@
-import { and, desc, eq, sql } from 'drizzle-orm';
+import { hasUnresolvedStoreSubscription, publicAppleSubscription } from '../lib/apple-store.js';
+import { and, desc, eq, gt, inArray, sql } from 'drizzle-orm';
 import type { FastifyPluginAsync } from 'fastify';
 import { z } from 'zod';
 import type { Db } from '../db/client.js';
-import { auditEvents, giftGrants, organizations, plans, playSubscriptions, subscriptionTerms, users, vehicles } from '../db/schema.js';
+import { appleSubscriptions, auditEvents, giftGrants, organizations, plans, playSubscriptions, subscriptionTerms, users, vehicles } from '../db/schema.js';
 import { AppError } from '../lib/errors.js';
 import { newId, sha256 } from '../lib/crypto.js';
 import { effectiveSubscription } from '../lib/gifts.js';
@@ -28,8 +29,7 @@ async function lockSubscriber(db: Db, kind: 'user' | 'organization', id: string)
     }
 }
 async function assertNoStore(db: Db, id: string) {
-    const rows = await db.select().from(playSubscriptions).where(eq(playSubscriptions.userId, id));
-    if (rows.some(p => !['SUBSCRIPTION_STATE_EXPIRED', 'SUBSCRIPTION_STATE_PENDING_PURCHASE_CANCELED', 'REPLACED'].includes(p.state) && (p.expiresAt > new Date() || ['SUBSCRIPTION_STATE_ON_HOLD', 'SUBSCRIPTION_STATE_PAUSED', 'SUBSCRIPTION_STATE_PENDING'].includes(p.state))))
+    if (await hasUnresolvedStoreSubscription(db, id))
         throw new AppError(409, 'store_subscription_exists', 'Resolve the existing store subscription and wait for access to expire');
     const gifts = await db.select().from(giftGrants).where(eq(giftGrants.userId, id));
     if (gifts.some(g => g.endsAt > new Date()))
@@ -40,7 +40,7 @@ export const subscriptionsPlugin: FastifyPluginAsync = async (app) => {
         requireOwner(req);
         const sub = await effectiveSubscription(app.db, req.authUser!.sub);
         return { plan: sub.plan, free_vehicle_id: sub.user.freeVehicleId, managed: sub.user.billingManaged,
-            terms: (await subscriberTerms(app.db, 'user', sub.user.id)).map(publicTerm), store: sub.play ? { plan: sub.play.plan, state: sub.play.state, expiresAt: sub.play.expiresAt } : null };
+            apple: sub.apple ? publicAppleSubscription(sub.apple) : null, terms: (await subscriberTerms(app.db, 'user', sub.user.id)).map(publicTerm), store: sub.play ? { plan: sub.play.plan, state: sub.play.state, expiresAt: sub.play.expiresAt } : null };
     });
     app.post('/me/free-vehicle', async (req) => {
         requireOwner(req);
@@ -86,7 +86,7 @@ export const subscriptionsPlugin: FastifyPluginAsync = async (app) => {
             });
         });
         admin.get('/admin/subscriptions', async (req) => {
-            const q = z.object({ q: z.string().max(200).default(''), kind: z.enum(['user', 'organization']).optional(), id: z.string().uuid().optional(), source: z.enum(['','direct','complimentary','google_play','gift','legacy']).optional(), status: z.enum(['','active','scheduled','grace','expired','revoked']).optional(), plan: z.enum(['','free','lite','standard','fleet']).optional(), offset: z.coerce.number().int().min(0).default(0) }).parse(req.query);
+            const q = z.object({ q: z.string().max(200).default(''), kind: z.enum(['user', 'organization']).optional(), id: z.string().uuid().optional(), source: z.enum(['','direct','complimentary','google_play','app_store','gift','legacy']).optional(), status: z.enum(['','active','scheduled','grace','expired','revoked']).optional(), plan: z.enum(['','free','lite','standard','fleet']).optional(), offset: z.coerce.number().int().min(0).default(0) }).parse(req.query);
             const now = new Date();
             const state = sql<string> `CASE WHEN ${subscriptionTerms.revokedAt} IS NOT NULL THEN 'revoked' WHEN ${subscriptionTerms.startsAt} > ${now} THEN 'scheduled' WHEN ${subscriptionTerms.endsAt} > ${now} THEN 'active' WHEN ${subscriptionTerms.source} = 'direct' AND ${subscriptionTerms.endsAt} + interval '7 days' > ${now} THEN 'grace' ELSE 'expired' END`;
             const conditions = [sql `coalesce(${users.email}, ${organizations.name}, '') ILIKE ${'%' + q.q + '%'}`];
@@ -108,11 +108,21 @@ export const subscriptionsPlugin: FastifyPluginAsync = async (app) => {
             const storeState = sql<string>`CASE WHEN ${playSubscriptions.state} = 'SUBSCRIPTION_STATE_IN_GRACE_PERIOD' AND ${playSubscriptions.expiresAt} > ${now} THEN 'grace' WHEN ${playSubscriptions.state} IN ('SUBSCRIPTION_STATE_ACTIVE','SUBSCRIPTION_STATE_CANCELED') AND ${playSubscriptions.expiresAt} > ${now} THEN 'active' WHEN ${playSubscriptions.state} = 'SUBSCRIPTION_STATE_PENDING' THEN 'scheduled' ELSE 'expired' END`;
             const giftState = sql<string>`CASE WHEN ${giftGrants.startsAt} > ${now} THEN 'scheduled' WHEN ${giftGrants.endsAt} > ${now} THEN 'active' ELSE 'expired' END`;
             const stores = q.kind === 'organization' || q.source && q.source !== 'google_play' ? [] : await app.db.select({ userId: playSubscriptions.userId, plan: playSubscriptions.plan, state: playSubscriptions.state, expiresAt: playSubscriptions.expiresAt, autoRenewing: playSubscriptions.autoRenewing, email: users.email }).from(playSubscriptions).innerJoin(users, eq(users.id, playSubscriptions.userId)).where(and(...personalConditions, ...(q.plan ? [eq(playSubscriptions.plan, q.plan as 'lite' | 'standard')] : []), q.status ? sql`${storeState} = ${q.status}` : undefined)).orderBy(desc(playSubscriptions.expiresAt)).limit(51).offset(q.offset);
+            const appleState = sql<string>`CASE WHEN ${appleSubscriptions.state} IN ('active','grace') AND ${appleSubscriptions.expiresAt} > ${now} THEN ${appleSubscriptions.state} WHEN ${appleSubscriptions.state} = 'revoked' THEN 'revoked' ELSE 'expired' END`;
+            const apple = q.kind === 'organization' || q.source && q.source !== 'app_store' ? [] : await app.db.select({ userId: appleSubscriptions.userId, plan: appleSubscriptions.plan, state: appleSubscriptions.state, expiresAt: appleSubscriptions.expiresAt, autoRenewing: appleSubscriptions.autoRenewing, email: users.email }).from(appleSubscriptions).innerJoin(users, eq(users.id, appleSubscriptions.userId)).where(and(...personalConditions, eq(appleSubscriptions.environment, 'Production'), q.plan ? eq(appleSubscriptions.plan, q.plan) : undefined, q.status ? sql`${appleState} = ${q.status}` : undefined)).orderBy(desc(appleSubscriptions.expiresAt)).limit(51).offset(q.offset);
             const gifts = q.kind === 'organization' || q.source && q.source !== 'gift' ? [] : await app.db.select({ id: giftGrants.id, userId: giftGrants.userId, email: users.email, plan: giftGrants.plan, startsAt: giftGrants.startsAt, endsAt: giftGrants.endsAt }).from(giftGrants).innerJoin(users, eq(users.id, giftGrants.userId)).where(and(...personalConditions, q.plan ? eq(giftGrants.plan, q.plan as 'lite'|'standard') : undefined, q.status ? sql`${giftState} = ${q.status}` : undefined)).orderBy(desc(giftGrants.endsAt)).limit(51).offset(q.offset);
             const legacy = q.status && q.status !== 'active' || q.kind === 'organization' || q.source && q.source !== 'legacy' ? [] : await app.db.select({ id: users.id, email: users.email, plan: users.plan }).from(users).where(and(...personalConditions, eq(users.billingManaged, false), eq(users.role, 'owner'), q.plan ? eq(users.plan, q.plan as 'free'|'lite'|'standard'|'fleet') : undefined, sql `${users.plan} <> 'free'`)).orderBy(users.id).limit(51).offset(q.offset);
             const review = q.source && q.source !== 'legacy' || q.kind === 'user' ? [] : await app.db.select({ id: organizations.id, name: organizations.name }).from(organizations).where(and(eq(organizations.billingMigrated, false), q.id ? eq(organizations.id, q.id) : undefined, sql `${organizations.name} ILIKE ${'%' + q.q + '%'}`)).orderBy(organizations.id).limit(51).offset(q.offset);
             const conflictUsers = new Set((await app.db.select({ userId: subscriptionTerms.userId }).from(subscriptionTerms).where(sql `${subscriptionTerms.userId} IS NOT NULL AND ${state} IN ('active','grace','scheduled')`)).map(t => t.userId));
-            return { items: filtered.slice(0, 50), next_offset: [rows, stores, gifts, legacy, review].some(r => r.length > 50) ? q.offset + 50 : null, stores: stores.slice(0, 50).map(s => ({ ...s, conflict: conflictUsers.has(s.userId) && s.expiresAt > now && !['SUBSCRIPTION_STATE_EXPIRED','REPLACED','SUBSCRIPTION_STATE_PENDING_PURCHASE_CANCELED'].includes(s.state) })), gifts: gifts.slice(0, 50), legacy: legacy.slice(0, 50), awaiting_review: review.slice(0, 50) };
+            const storeRows = [
+                ...stores.map(row => ({ ...row, source: 'google_play' })),
+                ...apple.map(row => ({ ...row, source: 'app_store' })),
+            ];
+            const playUserIds = new Set((await app.db.select({ userId: playSubscriptions.userId }).from(playSubscriptions)
+                .where(and(gt(playSubscriptions.expiresAt, now), inArray(playSubscriptions.state, ['SUBSCRIPTION_STATE_ACTIVE', 'SUBSCRIPTION_STATE_IN_GRACE_PERIOD', 'SUBSCRIPTION_STATE_CANCELED'])))).map(row => row.userId));
+            const appleUserIds = new Set((await app.db.select({ userId: appleSubscriptions.userId }).from(appleSubscriptions)
+                .where(and(eq(appleSubscriptions.environment, 'Production'), gt(appleSubscriptions.expiresAt, now), inArray(appleSubscriptions.state, ['active', 'grace'])))).map(row => row.userId));
+            return { items: filtered.slice(0, 50), next_offset: [rows, stores, apple, gifts, legacy, review].some(r => r.length > 50) ? q.offset + 50 : null, stores: storeRows.map(s => ({ ...s, conflict: (conflictUsers.has(s.userId) || (playUserIds.has(s.userId) && appleUserIds.has(s.userId))) && s.expiresAt > now && !['SUBSCRIPTION_STATE_EXPIRED','REPLACED','SUBSCRIPTION_STATE_PENDING_PURCHASE_CANCELED'].includes(s.state) })), gifts: gifts.slice(0, 50), legacy: legacy.slice(0, 50), awaiting_review: review.slice(0, 50) };
         });
         admin.get('/admin/subscriptions/history', async (req) => {
             const { id } = z.object({ id: z.string().uuid() }).parse(req.query);

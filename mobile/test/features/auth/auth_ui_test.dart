@@ -57,16 +57,16 @@ void main() {
 
   Future<void> capture(WidgetTester tester, GlobalKey key, String name) async {
     if (Platform.environment['DCO_CAPTURE_AUTH'] != '1') return;
-    final dark =
-        Platform.environment['DCO_CAPTURE_AUTH_DARK'] == '1' ? '-dark' : '';
+    final dark = Platform.environment['DCO_CAPTURE_AUTH_DARK'] == '1'
+        ? '-dark'
+        : '';
     await tester.runAsync(() async {
       final boundary =
           key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
       final picture = await boundary.toImage(pixelRatio: 2);
       final data = await picture.toByteData(format: ui.ImageByteFormat.png);
-      await File('/tmp/dco-auth-$name$dark.png').writeAsBytes(
-        data!.buffer.asUint8List(),
-      );
+      await File('/tmp/dco-auth-$name$dark.png')
+          .writeAsBytes(data!.buffer.asUint8List());
       picture.dispose();
     });
   }
@@ -105,6 +105,18 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     await db.close();
   });
+
+  testWidgets('iOS sign-in offers Apple and Google', (tester) async {
+    final db = await pumpAuthScreen(
+      tester,
+      const LoginScreen(),
+      key: GlobalKey(),
+    );
+    expect(find.byKey(const Key('social-apple')), findsOneWidget);
+    expect(find.byKey(const Key('social-google')), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    await db.close();
+  }, variant: const TargetPlatformVariant({TargetPlatform.iOS}));
 
   testWidgets('signup screen follows the reference layout', (tester) async {
     final key = GlobalKey();

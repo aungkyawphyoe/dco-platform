@@ -1,3 +1,4 @@
+import { appleBillingPlugin } from "./modules/apple-billing.js";
 import { erpPlugin } from "./modules/erp.js";
 import { tripTracksPlugin } from "./modules/trip-tracks.js";
 import { fleetRoutesPlugin } from "./modules/fleet-routes.js";
@@ -125,6 +126,7 @@ export async function buildApp(deps: { env: Env; db: Db; mailer: Mailer; media: 
       await v1.register(subscriptionsPlugin);
       await v1.register(promotionsPlugin);
       await v1.register(playBillingPlugin);
+      await v1.register(appleBillingPlugin);
       await v1.register(authPlugin);
       await v1.register(accountSecurityPlugin);
       await v1.register(socialAuthPlugin);

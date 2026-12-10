@@ -1,4 +1,11 @@
-enum LocalNotificationKind { maintenance, documentExpiry }
+enum LocalNotificationKind { maintenance, documentExpiry, vehicleUpdate }
+
+const firstVehicleUpdateNotificationId = -0x80000000;
+const vehicleUpdateNotificationIdCount = 0x10000;
+
+bool isVehicleUpdateNotificationId(int id) =>
+    id >= firstVehicleUpdateNotificationId &&
+    id < firstVehicleUpdateNotificationId + vehicleUpdateNotificationIdCount;
 
 /// Platform-agnostic local OS notifications. Implementations must work offline.
 abstract class LocalNotificationClient {

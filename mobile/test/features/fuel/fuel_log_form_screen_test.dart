@@ -136,4 +136,53 @@ void main() {
       }
     }
   }
+  testWidgets('a refuel alert opens the non-active vehicle with its fuel type and currency', (tester) async {
+    final car = fixtures.vehicle('refuel-target', 'user');
+    final active = fixtures.vehicle('another-car', 'user');
+    final repo = FuelRepo();
+    final type = FuelCatalogType(
+      id: 'gas', userId: 'user', name: 'Target petrol',
+      kind: FuelLogKind.refuel.catalogKind, unit: 'L',
+      updatedAt: DateTime(2026), createdAt: DateTime(2026),
+    );
+    when(() => repo.ensureDefaultFuelTypes('user')).thenAnswer((_) async {});
+    when(() => repo.watchFuelTypes('user', kind: type.kind))
+        .thenAnswer((_) => Stream.value([type]));
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        currentUserIdProvider.overrideWithValue('user'),
+        driverOrganizationIdProvider.overrideWithValue(null),
+        fuelRepositoryProvider.overrideWithValue(repo),
+        activeVehicleProvider.overrideWith((ref) => Stream.value(active)),
+        vehicleByIdProvider(car.id).overrideWith((ref) => Stream.value(car)),
+        matchingFuelTypesProvider.overrideWithValue(const []),
+        fuelTypesForCatalogProvider(type.kind).overrideWithValue([type]),
+        vehicleAccessProvider(car).overrideWithValue(
+          VehicleAccess.of(car, 'user', writable: true),
+        ),
+        vehicleCurrencyForProvider(car.id).overrideWith(
+          (ref) => Stream.value({'currency': 'USD'}),
+        ),
+        selectedCurrencyStateProvider.overrideWith((ref) => Stream.value({'currency': 'MMK'})),
+        lengthUnitProvider.overrideWithValue(MileageUnit.km),
+        documentsForVehicleProvider(car.id).overrideWith((ref) => Stream.value([])),
+      ],
+      child: MaterialApp(
+        theme: buildDcoTheme(Brightness.light),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: FuelLogEntryScreen(vehicleId: car.id),
+      ),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.text(car.displayName), findsOneWidget);
+    expect(find.text(active.displayName), findsNothing);
+    final typeField = tester.widget<DcoTextField>(find.byKey(const Key('fuel-log-type')));
+    expect(typeField.controller.text, type.name);
+    await tester.scrollUntilVisible(find.byKey(const Key('fuel-log-cost')), 120,
+        scrollable: find.byType(Scrollable).first);
+    expect(find.text('USD'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
 }

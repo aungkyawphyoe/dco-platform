@@ -108,6 +108,7 @@ export const users = pgTable("users", {
   passwordHash: text("password_hash"),
   billingManaged: boolean("billing_managed").notNull().default(false),
   freeVehicleId: uuid("free_vehicle_id"),
+  appleCheckoutPendingUntil: timestamp("apple_checkout_pending_until", { withTimezone: true }),
   authVersion: integer("auth_version").notNull().default(0),
   displayName: text("display_name"),
   profilePhotoMediaId: uuid("profile_photo_media_id"),
@@ -1014,10 +1015,12 @@ export const authLimits = pgTable("auth_limits", {
   key: text("key").primaryKey(), count: integer("count").notNull().default(0), expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
 }, (table) => [index("auth_limits_expires_at_idx").on(table.expiresAt)]);
 export const authIdentities = pgTable("auth_identities", {
+  appleCredential: text("apple_credential"),
   id: uuid("id").primaryKey(), userId: uuid("user_id").notNull().references(() => users.id),
   provider: text("provider").notNull(), subject: text("subject").notNull(), createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [unique().on(t.provider, t.subject)]);
 export const authFlows = pgTable("auth_flows", {
+  appleCredential: text("apple_credential"),
   id: uuid("id").primaryKey(), provider: text("provider").notNull(), secretHash: text("secret_hash").notNull(),
   state: text("state").notNull().unique(), nonce: text("nonce").notNull(), verifier: text("verifier").notNull(),
   claims: jsonb("claims").$type<{ subject: string; email?: string; verified: boolean; error?: string }>(),
@@ -1106,6 +1109,18 @@ export const playSubscriptions = pgTable("play_subscriptions", {
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 }, t => ({ userIndex: index("play_subscriptions_user_idx").on(t.userId) }));
 
+export const appleSubscriptions = pgTable("apple_subscriptions", {
+  environment: text("environment", { enum: ["Production", "Sandbox"] }).notNull(),
+  originalTransactionId: text("original_transaction_id").notNull(),
+  userId: uuid("user_id").notNull().references(() => users.id),
+  productId: text("product_id").notNull(),
+  plan: planEnum("plan").notNull(),
+  state: text("state").notNull(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  autoRenewing: boolean("auto_renewing").notNull().default(false),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}, t => [primaryKey({ columns: [t.environment, t.originalTransactionId] }), index("apple_subscriptions_user_idx").on(t.userId)]);
+
 export const subscriptionTerms = pgTable("subscription_terms", {
   id: uuid("id").primaryKey(), userId: uuid("user_id").references(() => users.id),
   organizationId: uuid("organization_id").references(() => organizations.id),
@@ -1157,3 +1172,10 @@ export const erpExpenseVersions = pgTable("erp_expense_versions", {
   primaryKey({ columns: [table.orgId, table.expenseId, table.position] }),
   uniqueIndex("erp_expense_change_position").on(table.orgId, table.position).where(sql`position > 0`),
 ]);
+
+export const accountDeletionCleanup = pgTable("account_deletion_cleanup", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  kind: text("kind", { enum: ["media", "apple"] }).notNull(),
+  payload: text("payload").notNull(),
+  nextAttemptAt: timestamp("next_attempt_at", { withTimezone: true }).notNull().defaultNow(),
+});

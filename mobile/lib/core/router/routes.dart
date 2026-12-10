@@ -13,9 +13,13 @@ abstract final class AppRoutes {
   static const vehicleNew = '/dashboard/garage/new';
   static String vehicleEdit(String id) => '/dashboard/garage/$id/edit';
   static const notifications = '/dashboard/notifications';
+  static String vehicleRecap(DateTime month) =>
+      '$notifications/recap?month=${month.toIso8601String().substring(0, 7)}';
   static const serviceHistory = '/dashboard/services';
   static const fuelLogs = '/dashboard/fuel';
   static const fuelLogNew = '/dashboard/fuel/new';
+  static String refuelForVehicle(String id) =>
+      '$fuelLogNew?vehicle=${Uri.encodeQueryComponent(id)}';
   static const fuelLogSuccess = '/dashboard/fuel/success';
   static String fuelLogDetail(String id) => '/dashboard/fuel/$id';
   static String fuelLogEdit(String id) => '/dashboard/fuel/$id/edit';

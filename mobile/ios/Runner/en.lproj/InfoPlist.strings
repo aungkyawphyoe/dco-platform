@@ -1,0 +1,2 @@
+"NSCameraUsageDescription" = "AutoX uses the camera to take attachment photos and scan vehicle-sharing QR codes.";
+"NSPhotoLibraryUsageDescription" = "AutoX uses your photo library to add profile, vehicle, receipt, and document photos.";

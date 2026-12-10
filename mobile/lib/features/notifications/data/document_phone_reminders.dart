@@ -73,7 +73,8 @@ class DocumentPhoneReminders {
 
     bool canReconcile(int id) =>
         candidates.containsKey(id) ||
-        (_isLicenseId(id) ? licenseReady : vehiclesReady);
+        ((!isVehicleUpdateNotificationId(id) || previous.containsKey(id)) &&
+            (_isLicenseId(id) ? licenseReady : vehiclesReady));
     final reserved = pending.where((id) => id >= 0 || !canReconcile(id)).length;
     var remaining =
         (_client.pendingLimit ?? (reserved + candidates.length)) - reserved;
@@ -185,7 +186,10 @@ class DocumentPhoneReminders {
       '$userId:${source.alertKey(phase)}',
     );
     final bits = int.parse(hash.substring(0, 8), radix: 16) & 0x3fffffff;
-    return -1 - (bits | (source.vehicleId == null ? 0x40000000 : 0));
+    final id = -1 - (bits | (source.vehicleId == null ? 0x40000000 : 0));
+    return isVehicleUpdateNotificationId(id)
+        ? id + vehicleUpdateNotificationIdCount
+        : id;
   }
 
   static bool _isLicenseId(int id) => id < -0x40000000;

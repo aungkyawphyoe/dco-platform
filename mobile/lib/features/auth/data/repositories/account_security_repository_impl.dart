@@ -1,16 +1,17 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/foundation.dart';
+import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 import 'package:flutter_web_auth_2/flutter_web_auth_2.dart';
 
 import '../../../../core/analytics/analytics.dart';
 
 import '../../domain/repositories/account_security_repository.dart';
 
-typedef BrowserAuthenticate =
-    Future<String> Function({
-      required String url,
-      required String callbackUrlScheme,
-    });
+typedef BrowserAuthenticate = Future<String> Function({
+  required String url,
+  required String callbackUrlScheme,
+});
 
 class AccountSecurityRepositoryImpl implements AccountSecurityRepository {
   AccountSecurityRepositoryImpl(
@@ -106,6 +107,37 @@ class AccountSecurityRepositoryImpl implements AccountSecurityRepository {
       _call('GET', '/auth/connections', null);
   @override
   Future<Map<String, dynamic>> authorize(String provider) async {
+    if (provider == 'apple' &&
+        !kIsWeb &&
+        defaultTargetPlatform == TargetPlatform.iOS) {
+      return _observe('apple_native', () async {
+        final flow = await request('/auth/apple/native/start');
+        final nonce = flow['nonce'];
+        final flowId = flow['flow_id'];
+        final secret = flow['secret'];
+        if (nonce is! String || flowId is! String || secret is! String) {
+          throw const AccountSecurityException('invalid_flow');
+        }
+        final AuthorizationCredentialAppleID credential;
+        try {
+          credential = await SignInWithApple.getAppleIDCredential(
+            scopes: [AppleIDAuthorizationScopes.email],
+            nonce: nonce,
+          );
+        } on SignInWithAppleAuthorizationException catch (error) {
+          if (error.code == AuthorizationErrorCode.canceled) {
+            throw PlatformException(code: 'CANCELED');
+          }
+          throw const AccountSecurityException('invalid_flow');
+        }
+        final proof = {'flow_id': flowId, 'secret': secret};
+        await request('/auth/apple/native/authorize', {
+          ...proof,
+          'code': credential.authorizationCode,
+        });
+        return proof;
+      });
+    }
     final flow = await request('/auth/social/$provider/start');
     final url = flow['authorization_url'];
     final id = flow['flow_id'];

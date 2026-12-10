@@ -1,6 +1,8 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
 import '../../../../core/router/routes.dart';
 import '../../../../core/storage/entry_preferences.dart';
 import '../../../../generated/app_localizations.dart';
@@ -161,18 +163,35 @@ class _AccountConnectionsScreenState
                     else
                       SocialButtons(
                         connect: true,
+                        connectProvider: 'google',
                         onConnected: () => ref.invalidate(connectionsProvider),
                       ),
                   ],
                 ),
               ),
-              if (providers.contains('apple')) ...[
+              if (providers.contains('apple') ||
+                  (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS)) ...[
                 SizedBox(height: tokens.space.s3),
                 DcoCard(
-                  child: ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: const Text('Apple'),
-                    subtitle: Text(s.authLinked),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text('Apple', style: theme.textTheme.titleMedium),
+                      if (providers.contains('apple')) ...[
+                        Text(s.authLinked, style: theme.textTheme.bodyMedium),
+                        if (!hasGoogle && needsPassword)
+                          Text(
+                            s.authAppleAndroidAccess,
+                            style: theme.textTheme.bodySmall,
+                          ),
+                      ] else
+                        SocialButtons(
+                          connect: true,
+                          connectProvider: 'apple',
+                          onConnected: () =>
+                              ref.invalidate(connectionsProvider),
+                        ),
+                    ],
                   ),
                 ),
               ],

@@ -16,11 +16,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../../data/reminder_copy.dart';
 import '../../domain/document_expiry.dart';
 import '../../domain/entities/notification.dart';
 import '../../domain/reminder_policy.dart';
+import '../../domain/vehicle_alerts.dart';
 import '../../expiry_providers.dart';
 import '../../providers.dart';
+import '../../vehicle_alert_providers.dart';
+import '../vehicle_alert_routes.dart';
 
 typedef _AttentionRow = ({bool urgent, int priority, Widget tile});
 typedef _RecentRow = ({DateTime time, Widget tile});
@@ -139,6 +143,29 @@ class NotificationFeedScreen extends ConsumerWidget {
         ),
       ));
     }
+    final ownerAlerts = ref.watch(vehicleAlertCandidatesProvider) ?? const [];
+    for (final alert in ownerAlerts) {
+      if (alert.kind == VehicleAlertKind.monthlyRecap ||
+          alert.fireAt.isAfter(DateTime.now())) {
+        continue;
+      }
+      final vehicle = vehicles[alert.vehicleId];
+      if (vehicle == null) continue;
+      attention.add((
+        urgent: false,
+        priority: 0,
+        tile: _AttentionTile(
+          icon: _vehicleAlertIcon(alert.kind),
+          title: ReminderCopy.vehicleTitle(s, alert.kind),
+          details: [
+            vehicle.displayName,
+            ReminderCopy.vehicleBody(s, alert.kind),
+          ],
+          urgent: false,
+          onTap: () => context.push(vehicleAlertRoute(alert)),
+        ),
+      ));
+    }
     attention.sort((a, b) {
       if (a.urgent != b.urgent) return a.urgent ? -1 : 1;
       return a.priority.compareTo(b.priority);
@@ -232,6 +259,34 @@ class NotificationFeedScreen extends ConsumerWidget {
         ),
       ));
     }
+    for (final event in ref.watch(vehicleAlertEventsProvider)) {
+      final alert = event.alert;
+      Future<void> setStatus(NotificationStatus status) async {
+        await ref.read(vehicleAlertStoreProvider)?.setStatus(alert.key, status);
+      }
+
+      recent.add((
+        time: event.createdAt,
+        tile: _RecentTile(
+          key: ValueKey(alert.key),
+          icon: _vehicleAlertIcon(alert.kind),
+          title: ReminderCopy.vehicleTitle(s, alert.kind),
+          subtitle: alert.kind == VehicleAlertKind.monthlyRecap
+              ? DateFormat.yMMMM(s.localeName).format(alert.recapMonth)
+              : ReminderCopy.vehicleBody(s, alert.kind),
+          sourceLabel: vehicles[alert.vehicleId]?.displayName,
+          time: date(event.createdAt.toLocal()),
+          status: event.status,
+          setStatus: setStatus,
+          onTap: () async {
+            if (event.status == NotificationStatus.unread) {
+              await setStatus(NotificationStatus.read);
+            }
+            if (context.mounted) context.push(vehicleAlertRoute(alert));
+          },
+        ),
+      ));
+    }
     recent.sort((a, b) => b.time.compareTo(a.time));
 
     return Scaffold(
@@ -260,6 +315,12 @@ class NotificationFeedScreen extends ConsumerWidget {
     );
   }
 }
+
+IconData _vehicleAlertIcon(VehicleAlertKind kind) => switch (kind) {
+  VehicleAlertKind.monthlyRecap => Icons.bar_chart_outlined,
+  VehicleAlertKind.estimatedRefuel => Icons.local_gas_station_outlined,
+  VehicleAlertKind.updateOdometer => Icons.speed_outlined,
+};
 
 class _SectionTitle extends StatelessWidget {
   const _SectionTitle(this.label);

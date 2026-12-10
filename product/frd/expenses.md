@@ -12,7 +12,7 @@ Expenses is the ownership-cost log for a vehicle. The owner records category, am
 
 A **fuel expense** is money spent on fuel. It is not a refuel log: volume, kWh, and fuel type on a log belong to the Fuel module (`fuel.md`). An **insurance expense** is a payment; it is not a policy record.
 
-Maintenance **service record costs** stay on the Maintenance module. They do not auto-create an expense. Dashboard "total spent" and "this month" use this Expenses module only.
+Priced Personal service and refuel records create linked expenses. The [monthly vehicle recap](offline-vehicle-alerts.md#1-monthly-vehicle-recap) totals the expense ledger once and groups spending by currency.
 
 Source of truth for scope: `product/mvp-scope.md`.
 

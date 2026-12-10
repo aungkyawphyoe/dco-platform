@@ -8,6 +8,8 @@ import 'package:dco_mobile/features/auth/presentation/session_controller.dart';
 import 'package:dco_mobile/features/maintenance/domain/due_calculator.dart';
 import 'package:dco_mobile/features/notifications/data/document_expiry_store.dart';
 import 'package:dco_mobile/features/notifications/expiry_providers.dart';
+import 'package:dco_mobile/features/notifications/domain/vehicle_alerts.dart';
+import 'package:dco_mobile/features/notifications/vehicle_alert_providers.dart';
 import 'package:dco_mobile/features/settings/domain/entities/email_reminder_settings.dart';
 import 'package:dco_mobile/features/settings/domain/entities/user_preferences.dart';
 import 'package:dco_mobile/features/settings/providers.dart';
@@ -173,6 +175,10 @@ class _RemindersScreenState extends ConsumerState<RemindersScreen> {
               s.remindersDocumentSaveError,
               style: TextStyle(color: tokens.status.dangerFg),
             ),
+          if (ref.watch(driverOrganizationIdProvider) == null) ...[
+            SizedBox(height: tokens.space.s6),
+            const _VehiclePhonePreferences(),
+          ],
           SizedBox(height: tokens.space.s6),
           Center(
             child: DcoButton(
@@ -196,6 +202,44 @@ class _RemindersScreenState extends ConsumerState<RemindersScreen> {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _VehiclePhonePreferences extends ConsumerWidget {
+  const _VehiclePhonePreferences();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = AppLocalizations.of(context)!;
+    final tokens = context.tokens;
+    final preferences = ref.watch(vehicleAlertPhonePreferencesProvider);
+    final enabled = preferences.asData?.value;
+    final labels = {
+      VehicleAlertKind.monthlyRecap: s.vehicleRecapPhone,
+      VehicleAlertKind.estimatedRefuel: s.estimatedRefuelPhone,
+      VehicleAlertKind.updateOdometer: s.odometerAlertPhone,
+    };
+    return Column(
+      children: [
+        for (final entry in labels.entries)
+          SwitchListTile(
+            contentPadding: EdgeInsets.symmetric(horizontal: tokens.space.s2),
+            title: Text(entry.value),
+            value: enabled?.contains(entry.key) ?? false,
+            onChanged: enabled == null ? null : (value) async {
+              try {
+                await ref.read(vehicleAlertStoreProvider)?.setPhonePreference(entry.key, value);
+              } catch (_) {
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text(s.vehicleAlertSettingsError)),
+                  );
+                }
+              }
+            },
+          ),
+      ],
     );
   }
 }

@@ -1,8 +1,10 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
+
 import '../../../core/providers.dart';
 import '../../../core/gating/providers.dart';
+import '../data/app_store_billing_store.dart';
 import '../data/play_billing_backend.dart';
 import '../data/play_billing_store.dart';
 import '../providers.dart';
@@ -12,22 +14,34 @@ final playBillingProvider =
     StateNotifierProvider<PlayBillingController, PlayBillingState>((ref) {
       final userId = ref.watch(currentUserIdProvider);
       final keyring = ref.watch(licenseKeyringProvider).valueOrNull ?? [];
+      final apple = !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
       final supported =
-          !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+          apple || (!kIsWeb && defaultTargetPlatform == TargetPlatform.android);
       final mock = ref.watch(appConfigProvider).mockAuth;
       final enabled =
           supported &&
           userId != null &&
           ref.watch(authUserProvider.select((u) => u?.role)) != 'org_driver' &&
           !mock;
+      final dio = enabled ? ref.watch(dioProvider) : null;
       return PlayBillingController(
+        onPending: dio != null && apple
+            ? () async {
+                await dio.post<void>('/me/apple-billing/pending');
+              }
+            : null,
         supported: supported,
         initialMessage: supported && mock ? 'mock_auth' : null,
-        store: enabled ? GooglePlayStore(InAppPurchase.instance) : null,
-        backend: enabled
+        store: enabled
+            ? (apple
+                  ? AppleAppStore(InAppPurchase.instance)
+                  : GooglePlayStore(InAppPurchase.instance))
+            : null,
+        backend: dio != null
             ? PlayBillingBackend(
-                ref.watch(dioProvider),
+                dio,
                 keyring.map((k) => k.kid).toSet(),
+                apple: apple,
               )
             : null,
         isCurrentAccount: () => ref.read(currentUserIdProvider) == userId,

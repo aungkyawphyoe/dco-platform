@@ -1875,7 +1875,7 @@ class AppLocalizationsMy extends AppLocalizations {
 
   @override
   String get profileDeleteAccountBody =>
-      'ဤသည်က သင့်အကောင့်ကို ပိတ်ပြီး သင့်ယာဉ်အားလုံးကို သိမ်းဆည်းမည်။ ထပ်မံ အကောင့်ဝင်၍ မရတော့ပါ။';
+      'သင့် AutoX အကောင့်နှင့် ကိုယ်ရေးအချက်အလက်များကို အပြီးတိုင် ဖျက်ရန် ချိတ်ဆက်ထားသော အကောင့်ဝင်နည်းဖြင့် အတည်ပြုပါ။ အခပေးစာရင်းသွင်းမှုရှိပါက ဝယ်ယူခဲ့သည့် စတိုးတွင် သက်တမ်းတိုးခြင်းကို ပယ်ဖျက်ပါ။';
 
   @override
   String get profileDeleteAccountPassword => 'အတည်ပြုရန် သင့်စကားဝှက် ထည့်ပါ';
@@ -2083,6 +2083,52 @@ class AppLocalizationsMy extends AppLocalizations {
 
   @override
   String get notificationsDocumentDeadline => 'စာရွက်စာတမ်း သက်တမ်းကုန်ဆုံးမှု';
+
+  @override
+  String get vehicleRecapTitle => 'လစဉ် ယာဉ်မှတ်တမ်း အနှစ်ချုပ်';
+
+  @override
+  String get vehicleRecapReady =>
+      'သင့်လစဉ် ယာဉ်မှတ်တမ်း အနှစ်ချုပ်ကို ကြည့်နိုင်ပါပြီ။';
+
+  @override
+  String get vehicleRecapSpent => 'မှတ်တမ်းတင်ထားသော အသုံးစရိတ်';
+
+  @override
+  String get vehicleRecapReading => 'နောက်ဆုံး ခရီးမိုင်ဖတ်ချက်';
+
+  @override
+  String get vehicleRecapEmpty => 'ဤလအတွက် ယာဉ်မှတ်တမ်း မရှိပါ';
+
+  @override
+  String get vehicleRecapPhone =>
+      'လစဉ် အနှစ်ချုပ်ကို ဖုန်းတွင် အကြောင်းကြားရန်';
+
+  @override
+  String get estimatedRefuelPhone =>
+      'ခန့်မှန်း ဆီဖြည့်ချိန်ကို ဖုန်းတွင် အကြောင်းကြားရန်';
+
+  @override
+  String get odometerAlertPhone =>
+      'ခရီးမိုင်ဖတ်ချက် အသစ်အတွက် ဖုန်းတွင် အကြောင်းကြားရန်';
+
+  @override
+  String get vehicleAlertSettingsError =>
+      'အကြောင်းကြားချက် ဆက်တင်များကို မသိမ်းဆည်းနိုင်ပါ။';
+
+  @override
+  String get estimatedRefuelTitle => 'ဆီဖြည့်ရန် အချိန်နီးလာနိုင်ပါသည်';
+
+  @override
+  String get estimatedRefuelBody =>
+      'ဆီဖြည့်ပြီးပြီလား။ AutoX တွင် မှတ်တမ်းတင်ပါ။';
+
+  @override
+  String get odometerAlertTitle => 'ခရီးမိုင်ဖတ်ချက် အသစ်ထည့်ပါ';
+
+  @override
+  String get odometerAlertBody =>
+      'ပြုပြင်ထိန်းသိမ်းမှု သတိပေးချက်များ ပိုတိကျစေရန် ဖတ်ချက်အသစ် ထည့်ပါ။';
 
   @override
   String get notificationsTitle => 'အကြောင်းကြားချက်များ';
@@ -3995,6 +4041,10 @@ class AppLocalizationsMy extends AppLocalizations {
   String get authConnectGoogle => 'Google ချိတ်ဆက်မည်';
 
   @override
+  String get authAppleAndroidAccess =>
+      'ဤ AutoX အကောင့်ကို Android တွင် သုံးရန် Google နှင့် ချိတ်ဆက်ပါ သို့မဟုတ် အတည်ပြုပြီးသော အီးမေးလ်အတွက် စကားဝှက် သတ်မှတ်ပါ။';
+
+  @override
   String get authConnectApple => 'Apple ချိတ်ဆက်မည်';
 
   @override
@@ -4287,6 +4337,34 @@ class AppLocalizationsMy extends AppLocalizations {
 
   @override
   String get playUnavailablePrice => 'မရရှိနိုင်ပါ';
+
+  @override
+  String get appleSubscribe => 'App Store မှ စာရင်းသွင်းရန်';
+
+  @override
+  String appleCheckoutTerms(String price, String period) {
+    return '$price / $period။ App Store တွင် မပယ်ဖျက်မချင်း အလိုအလျောက် သက်တမ်းတိုးပါမည်။';
+  }
+
+  @override
+  String get applePending =>
+      'ငွေပေးချေမှု ဆိုင်းငံ့နေပါသည်။ App Store မှ အတည်ပြုပြီးမှ အသုံးပြုနိုင်ပါမည်။';
+
+  @override
+  String get appleInactive =>
+      'ဤစာရင်းသွင်းမှု အသက်မဝင်ပါ။ App Store တွင် အခြေအနေ စစ်ဆေးပါ။';
+
+  @override
+  String get appleUnavailable =>
+      'App Store ငွေပေးချေမှု မရနိုင်ပါ။ အင်တာနက် စစ်ပြီး ထပ်ကြိုးစားပါ။';
+
+  @override
+  String get appleDemoUnavailable =>
+      'App Store ငွေပေးချေမှု သုံးရန် သင့်အကောင့်ဖြင့် ဝင်ပါ။';
+
+  @override
+  String get billingRestoreEmpty =>
+      'ဤစတိုးအကောင့်တွင် လက်ရှိ အသက်ဝင်သော ဝယ်ယူမှု မတွေ့ပါ။';
 
   @override
   String get playSubscribe => 'Google Play ဖြင့် စာရင်းသွင်းရန်';

@@ -2,10 +2,6 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 	<dict>
-		<key>NSLocationWhenInUseUsageDescription</key>
-		<string>AutoX records your path when you turn on GPS for a trip.</string>
-		<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
-		<string>AutoX can continue recording the GPS path of a trip you started while the screen is locked.</string>
 		<key>CADisableMinimumFrameDurationOnPhone</key>
 		<true/>
 		<key>CFBundleDevelopmentRegion</key>
@@ -41,6 +37,12 @@
 		</array>
 		<key>CFBundleVersion</key>
 		<string>$(FLUTTER_BUILD_NUMBER)</string>
+		<key>GOOGLE_ANALYTICS_DEFAULT_ALLOW_AD_PERSONALIZATION_SIGNALS</key>
+		<false/>
+		<key>GOOGLE_ANALYTICS_REGISTRATION_WITH_AD_NETWORK_ENABLED</key>
+		<false/>
+		<key>GOOGLE_ADS_ON_DEVICE_CONVERSION_EVENT_DATA_ENABLED</key>
+		<false/>
 		<key>FlutterDeepLinkingEnabled</key>
 		<true/>
 		<key>LSRequiresIPhoneOS</key>
@@ -72,9 +74,9 @@
 			<false/>
 		</dict>
 		<key>NSPhotoLibraryUsageDescription</key>
-		<string>AutoX uses your photo library to attach vehicle and receipt photos.</string>
+		<string>AutoX uses your photo library to add profile, vehicle, receipt, and document photos.</string>
 		<key>NSCameraUsageDescription</key>
-		<string>AutoX uses the camera to take vehicle and receipt photos.</string>
+		<string>AutoX uses the camera to take attachment photos and scan vehicle-sharing QR codes.</string>
 		<key>UIApplicationSupportsIndirectInputEvents</key>
 		<true/>
 		<key>UILaunchStoryboardName</key>
@@ -93,10 +95,6 @@
 			<string>UIInterfaceOrientationPortraitUpsideDown</string>
 			<string>UIInterfaceOrientationLandscapeLeft</string>
 			<string>UIInterfaceOrientationLandscapeRight</string>
-		</array>
-		<key>UIBackgroundModes</key>
-		<array>
-			<string>location</string>
 		</array>
 		<key>UIStatusBarHidden</key>
 		<false/>

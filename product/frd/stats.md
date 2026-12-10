@@ -1,5 +1,9 @@
 # Stats Module
 
+## Monthly vehicle recap
+
+The [monthly vehicle recap](offline-vehicle-alerts.md#1-monthly-vehicle-recap) shows logged costs by vehicle and currency and the latest dated odometer reading for the closed calendar month. It opens from Notifications.
+
 ## Overview
 
 Stats is the read-only analytics section for the **active vehicle**. It renders KPI cards and charts over data the owner already logged — no new record types, no stats API. Open **Stats Report** from the mobile drawer. It has a horizontally scrollable tab bar in this order.

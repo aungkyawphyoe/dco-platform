@@ -1850,7 +1850,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get profileDeleteAccountBody =>
-      'This will deactivate your account and archive all your vehicles. You will not be able to sign in again.';
+      'Confirm with a connected sign-in method to permanently delete your AutoX account and personal data. If you have a paid subscription, stop renewal in the store where you purchased it.';
 
   @override
   String get profileDeleteAccountPassword => 'Enter your password to confirm';
@@ -2061,6 +2061,47 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get notificationsDocumentDeadline => 'Document expiry';
+
+  @override
+  String get vehicleRecapTitle => 'Monthly vehicle recap';
+
+  @override
+  String get vehicleRecapReady => 'Your monthly vehicle recap is ready.';
+
+  @override
+  String get vehicleRecapSpent => 'Logged spending';
+
+  @override
+  String get vehicleRecapReading => 'Latest odometer reading';
+
+  @override
+  String get vehicleRecapEmpty => 'No vehicle activity for this month';
+
+  @override
+  String get vehicleRecapPhone => 'Monthly recap on phone';
+
+  @override
+  String get estimatedRefuelPhone => 'Estimated refuel on phone';
+
+  @override
+  String get odometerAlertPhone => 'Odometer updates on phone';
+
+  @override
+  String get vehicleAlertSettingsError =>
+      'Could not save notification settings.';
+
+  @override
+  String get estimatedRefuelTitle => 'You may be due for a refill';
+
+  @override
+  String get estimatedRefuelBody => 'Already refueled? Log it in AutoX.';
+
+  @override
+  String get odometerAlertTitle => 'Update odometer';
+
+  @override
+  String get odometerAlertBody =>
+      'Add a fresh reading for more accurate maintenance reminders.';
 
   @override
   String get notificationsTitle => 'Notifications';
@@ -3957,6 +3998,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get authConnectGoogle => 'Connect Google';
 
   @override
+  String get authAppleAndroidAccess =>
+      'To use this AutoX account on Android, connect Google or set a password for your verified email.';
+
+  @override
   String get authConnectApple => 'Connect Apple';
 
   @override
@@ -4250,6 +4295,34 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get playUnavailablePrice => 'Not available';
+
+  @override
+  String get appleSubscribe => 'Subscribe with the App Store';
+
+  @override
+  String appleCheckoutTerms(String price, String period) {
+    return '$price / $period. Auto-renews until canceled in the App Store.';
+  }
+
+  @override
+  String get applePending =>
+      'Payment is pending. Access starts when the App Store confirms it.';
+
+  @override
+  String get appleInactive =>
+      'This subscription is inactive. Check its status in the App Store.';
+
+  @override
+  String get appleUnavailable =>
+      'App Store billing is unavailable. Check your connection and try again.';
+
+  @override
+  String get appleDemoUnavailable =>
+      'Sign in with a real account to use App Store billing.';
+
+  @override
+  String get billingRestoreEmpty =>
+      'No active purchases were found in this store account.';
 
   @override
   String get playSubscribe => 'Subscribe with Google Play';

@@ -1,17 +1,22 @@
+import { revokeAppleCredential } from "../lib/apple-auth.js";
+import { authLimit } from "./account-security.js";
 import { credentialFields, saveCredentials } from "../lib/driver-credentials.js";
-import { eq } from "drizzle-orm";
+import { and, asc, eq, gt, isNull, lte, sql } from "drizzle-orm";
 import type { FastifyPluginAsync } from "fastify";
 import { z } from "zod";
 import {
   auditEvents,
   mediaObjects,
   refreshTokens,
-  users,
   vehicleShares,
   vehicleShareInvitations,
+  accountDeletionCleanup,
+  authFlows,
+  authIdentities,
+  users,
   vehicles,
 } from "../db/schema.js";
-import { verifyPassword } from "../lib/crypto.js";
+import { sha256, verifyPassword } from "../lib/crypto.js";
 import { AppError } from "../lib/errors.js";
 import { recordChange } from "../lib/dbx.js";
 import { publicUser } from "../lib/serialize.js";
@@ -155,6 +160,40 @@ export const profilePlugin: FastifyPluginAsync = async (app) => {
     };
   });
 
+  let cleaning = false;
+  async function cleanDeletedAccounts() {
+    if (cleaning) return;
+    cleaning = true;
+    try {
+      for (let count = 0; count < 50; count++) {
+        const found = await app.db.transaction(async tx => {
+          const [work] = await tx.select().from(accountDeletionCleanup)
+            .where(lte(accountDeletionCleanup.nextAttemptAt, new Date()))
+            .orderBy(asc(accountDeletionCleanup.nextAttemptAt))
+            .limit(1).for("update", { skipLocked: true });
+          if (!work) return false;
+          try {
+            if (work.kind === "apple") await revokeAppleCredential(app.env, work.payload);
+            else await app.media.delete(work.payload);
+            await tx.delete(accountDeletionCleanup).where(eq(accountDeletionCleanup.id, work.id));
+          } catch {
+            await tx.update(accountDeletionCleanup).set({ nextAttemptAt: new Date(Date.now() + 3600000) })
+              .where(eq(accountDeletionCleanup.id, work.id));
+            app.log.warn({ kind: work.kind }, "Account deletion cleanup will retry");
+          }
+          return true;
+        });
+        if (!found) break;
+      }
+    } catch {
+      app.log.warn("Could not process account deletion cleanup");
+    } finally { cleaning = false; }
+  }
+  const cleanupTimer = setInterval(() => void cleanDeletedAccounts(), 300000);
+  cleanupTimer.unref();
+  app.addHook("onClose", async () => clearInterval(cleanupTimer));
+
+  // Older releases describe this action as deactivation and retain their original behavior.
   app.post("/users/me/delete", async (request, reply) => {
     requireOwner(request);
     const userId = request.authUser!.sub;
@@ -189,6 +228,49 @@ export const profilePlugin: FastifyPluginAsync = async (app) => {
     await app.db.update(users).set({ status: "deactivated" }).where(eq(users.id, userId));
     await app.db.update(refreshTokens).set({ revokedAt: new Date() }).where(eq(refreshTokens.userId, userId));
 
+    return reply.code(204).send();
+  });
+
+  app.post("/users/me/erase", async (request, reply) => {
+    requireOwner(request);
+    const userId = request.authUser!.sub;
+    await authLimit(app.db, `account-delete:${userId}`, 10);
+    const proof = z.union([
+      z.object({ password: z.string().min(1).max(1024), reason: z.string().optional() }).strict(),
+      z.object({ flow_id: z.string().uuid(), secret: z.string().min(32).max(128) }).strict(),
+    ]).parse(request.body);
+
+    await app.db.transaction(async tx => {
+      const [user] = await tx.select().from(users).where(eq(users.id, userId)).for("update");
+      if (!user || user.status !== "active") throw new AppError(401, "unauthorized", "Sign in again");
+      let appleCredential: string | null = null;
+      if ("password" in proof) {
+        if (!await verifyPassword(proof.password, user.passwordHash)) {
+          throw new AppError(401, "invalid_password", "Incorrect password");
+        }
+      } else {
+        const [flow] = await tx.select().from(authFlows).where(and(
+          eq(authFlows.id, proof.flow_id), eq(authFlows.secretHash, sha256(proof.secret)),
+          isNull(authFlows.consumedAt), gt(authFlows.expiresAt, new Date()),
+        )).for("update");
+        if (!flow?.claims || flow.claims.error) throw new AppError(401, "reauth_required", "Sign in again");
+        const [identity] = await tx.select().from(authIdentities).where(and(
+          eq(authIdentities.userId, userId), eq(authIdentities.provider, flow.provider),
+          eq(authIdentities.subject, flow.claims.subject),
+        ));
+        if (!identity) throw new AppError(401, "reauth_required", "Use a sign-in method connected to this account");
+        if (flow.provider === "apple") appleCredential = flow.appleCredential;
+      }
+      const [apple] = await tx.select().from(authIdentities).where(and(
+        eq(authIdentities.userId, userId), eq(authIdentities.provider, "apple"),
+      ));
+      appleCredential ??= apple?.appleCredential ?? null;
+      if (appleCredential) {
+        await tx.insert(accountDeletionCleanup).values({ kind: "apple", payload: appleCredential });
+      }
+      await tx.execute(sql`select erase_personal_account(${userId}::uuid)`);
+    });
+    void cleanDeletedAccounts();
     return reply.code(204).send();
   });
 };

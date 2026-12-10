@@ -86,7 +86,7 @@ void main() {
       lengthUnit: MileageUnit.km,
       thresholds: DueThresholds.defaults,
       locale: locale,
-      hasDocumentReminders: true,
+      hasAdditionalReminders: true,
     );
 
     expect(allowed, isTrue);

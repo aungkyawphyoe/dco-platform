@@ -1,6 +1,7 @@
 import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:in_app_purchase_android/in_app_purchase_android.dart';
 import 'package:in_app_purchase_android/billing_client_wrappers.dart';
+
 import '../domain/play_billing.dart';
 
 /// Native prices/offer tokens are queried live, never reconstructed from API prices.
@@ -83,10 +84,20 @@ class GooglePlayStore implements BillingStore {
   }
 
   @override
-  Future<void> restore() => _iap.restorePurchases();
+  Future<List<BillingEvent>> restore({required bool interactive}) async {
+    final response = await _iap
+        .getPlatformAddition<InAppPurchaseAndroidPlatformAddition>()
+        .queryPastPurchases();
+    if (response.error != null) throw const BillingFailure('unavailable');
+    return [
+      for (final purchase in response.pastPurchases)
+        if (products.containsKey(purchase.productID)) _event(purchase),
+    ];
+  }
+
   @override
   Future<void> complete(BillingEvent event) async {
-    final purchase = _purchases[event.token];
+    final purchase = _purchases.remove(event.token);
     if (purchase?.pendingCompletePurchase == true) {
       await _iap.completePurchase(purchase!);
     }

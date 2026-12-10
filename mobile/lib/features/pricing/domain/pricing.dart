@@ -42,6 +42,7 @@ class SubscriptionStatus {
     required this.plan,
     this.gift,
     this.play,
+    this.apple,
     this.managed = false,
     this.freeVehicleId,
     this.adminTerm,
@@ -53,7 +54,7 @@ class SubscriptionStatus {
   final List<Map<String, dynamic>> terms;
   final String plan;
   final GiftAccess? gift;
-  final PlaySubscription? play;
+  final PlaySubscription? play, apple;
   factory SubscriptionStatus.fromJson(Map<String, dynamic> json) =>
       SubscriptionStatus(
         managed: json['managed'] == true,
@@ -65,6 +66,9 @@ class SubscriptionStatus {
         play: json['play'] == null
             ? null
             : PlaySubscription.fromJson(json['play'] as Map<String, dynamic>),
+        apple: json['apple'] == null
+            ? null
+            : PlaySubscription.fromJson(json['apple'] as Map<String, dynamic>),
         gift: json['gift'] == null
             ? null
             : GiftAccess.fromJson(json['gift'] as Map<String, dynamic>),

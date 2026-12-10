@@ -15,9 +15,11 @@ import 'package:dco_mobile/features/fuel/domain/fuel_failure.dart';
 import 'package:dco_mobile/features/fuel/domain/fuel_validators.dart';
 import 'package:dco_mobile/features/fuel/providers.dart';
 import 'package:dco_mobile/features/garage/access_provider.dart';
+import 'package:dco_mobile/features/garage/domain/entities/vehicle.dart';
 import 'package:dco_mobile/features/garage/providers.dart';
 import 'package:dco_mobile/features/maintenance/presentation/widgets/sticky_actions.dart';
 import 'package:dco_mobile/features/settings/providers.dart';
+import 'package:dco_mobile/features/settings/domain/entities/user_preferences.dart';
 import 'package:dco_mobile/generated/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -48,22 +50,41 @@ class ChargeFormScreen extends ConsumerWidget {
 
 class FuelLogEntryScreen extends ConsumerWidget {
   final String? tripId;
-  const FuelLogEntryScreen({super.key, this.logId, this.tripId});
+  const FuelLogEntryScreen({super.key, this.logId, this.tripId, this.vehicleId});
+
+  final String? vehicleId;
 
   final String? logId;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final vehicle = ref.watch(activeVehicleProvider).valueOrNull;
-    if (vehicle != null && fuelLogKindFor(vehicle) == FuelLogKind.charge) {
-      return FuelLogForm(kind: FuelLogKind.charge, logId: logId, tripId: tripId);
+    final selection = ref.watch(
+      vehicleId == null ? activeVehicleProvider : vehicleByIdProvider(vehicleId!),
+    );
+    if (vehicleId != null && selection.isLoading) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
-    return FuelLogForm(kind: FuelLogKind.refuel, logId: logId, tripId: tripId);
+    final vehicle = selection.valueOrNull;
+    if (vehicleId != null && (vehicle == null || vehicle.archived)) {
+      final s = AppLocalizations.of(context)!;
+      return Scaffold(
+        appBar: AppBar(),
+        body: Center(child: Text(s.vehicleNotFound)),
+      );
+    }
+    return FuelLogForm(
+      kind: vehicle == null ? FuelLogKind.refuel : fuelLogKindFor(vehicle),
+      logId: logId,
+      tripId: tripId,
+      vehicleId: vehicleId,
+    );
   }
 }
 
 class FuelLogForm extends ConsumerStatefulWidget {
-  const FuelLogForm({super.key, required this.kind, this.logId, this.tripId});
+  const FuelLogForm({super.key, required this.kind, this.logId, this.tripId, this.vehicleId});
+
+  final String? vehicleId;
 
   final String? tripId;
   final FuelLogKind kind;
@@ -76,6 +97,10 @@ class FuelLogForm extends ConsumerStatefulWidget {
 }
 
 class _FuelLogFormState extends ConsumerState<FuelLogForm> {
+  ProviderListenable<AsyncValue<Vehicle?>> get _vehicleProvider => widget.vehicleId == null
+      ? activeVehicleProvider
+      : vehicleByIdProvider(widget.vehicleId!);
+
   String? _recordCurrency;
   bool _attachTrip = true;
   final _attachments = GlobalKey<LogAttachmentsState>();
@@ -114,7 +139,7 @@ class _FuelLogFormState extends ConsumerState<FuelLogForm> {
   }
 
   Future<void> _hydrate() async {
-    final vehicle = ref.read(activeVehicleProvider).valueOrNull;
+    final vehicle = ref.read(_vehicleProvider).valueOrNull;
     final catalogUserId = ref.read(currentUserIdProvider);
     if (catalogUserId != null) {
       await ref
@@ -224,7 +249,7 @@ class _FuelLogFormState extends ConsumerState<FuelLogForm> {
 
   bool _canWrite() {
     final access = ref.read(
-      vehicleAccessProvider(ref.read(activeVehicleProvider).valueOrNull),
+      vehicleAccessProvider(ref.read(_vehicleProvider).valueOrNull),
     );
     return widget.isEditing
         ? (access.canEditRecord(_createdBy) &&
@@ -240,7 +265,7 @@ class _FuelLogFormState extends ConsumerState<FuelLogForm> {
     final attachments = _attachments.currentState;
     final draft = _draftOrNull();
     if (draft == null) return;
-    final vehicle = ref.read(activeVehicleProvider).valueOrNull;
+    final vehicle = ref.read(_vehicleProvider).valueOrNull;
     if (vehicle == null) return;
     final currentUserId = ref
         .read(sessionControllerProvider)
@@ -391,8 +416,19 @@ class _FuelLogFormState extends ConsumerState<FuelLogForm> {
     }
     final s = AppLocalizations.of(context)!;
     final tokens = context.tokens;
-    final types = ref.watch(matchingFuelTypesProvider);
-    final currency = _recordCurrency ?? ref.watch(currencyProvider).code;
+    final vehicleId = widget.vehicleId;
+    final types = vehicleId == null
+        ? ref.watch(matchingFuelTypesProvider)
+        : ref.watch(fuelTypesForCatalogProvider(widget.kind.catalogKind));
+    final selectedCurrency = vehicleId == null
+        ? ref.watch(currencyProvider)
+        : AppCurrency.parse(
+            (ref.watch(vehicleCurrencyForProvider(vehicleId)).valueOrNull ??
+                     ref.watch(selectedCurrencyStateProvider).valueOrNull)?['currency']
+                 as String? ??
+                'MMK',
+          );
+    final currency = _recordCurrency ?? selectedCurrency.code;
     final lengthUnit = ref.watch(lengthUnitProvider);
     FuelCatalogType? selected;
     for (final type in types) {
@@ -417,7 +453,7 @@ class _FuelLogFormState extends ConsumerState<FuelLogForm> {
       );
     }
 
-    final vehicle = ref.watch(activeVehicleProvider).valueOrNull;
+    final vehicle = ref.watch(_vehicleProvider).valueOrNull;
     final access = ref.watch(vehicleAccessProvider(vehicle));
     return PopScope(
       canPop: _allowPop || !(_attachments.currentState?.hasChanges ?? false),
@@ -436,6 +472,10 @@ class _FuelLogFormState extends ConsumerState<FuelLogForm> {
               child: ListView(
                 padding: EdgeInsets.all(tokens.space.s5),
                 children: [
+                  if (vehicleId != null && vehicle != null) ...[
+                    Text(vehicle.displayName, style: Theme.of(context).textTheme.titleMedium),
+                    SizedBox(height: tokens.space.s3),
+                  ],
                   if (widget.tripId != null)
                     CheckboxListTile(value: _attachTrip, title: Text(s.tripAttachToTrip),
                       onChanged: (value) => setState(() => _attachTrip = value ?? false)),

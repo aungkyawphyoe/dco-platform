@@ -2,7 +2,7 @@ import { exportJWK, exportPKCS8, generateKeyPair, SignJWT } from "jose";
 import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
 import { eq } from "drizzle-orm";
 import { createTestApp } from "./helpers.js";
-import { authChallenges, authFlows, authIdentities, authLimits, users } from "../src/db/schema.js";
+import { authChallenges, authFlows, authIdentities, authLimits, users, vehicles } from "../src/db/schema.js";
 import { newId, sha256 } from "../src/lib/crypto.js";
 
 describe("onboarding account security", () => {
@@ -154,6 +154,24 @@ describe("onboarding account security", () => {
     expect((await ctx.app.inject({ method: "POST", url: "/v1/auth/email-code/confirm", headers: bearer(access), payload: { challenge_id: old, code: oldCode } })).statusCode).toBe(400);
     expect((await ctx.app.inject({ method: "POST", url: "/v1/auth/email-code/confirm", headers: bearer(access), payload: { challenge_id: corrected.json().challenge_id, code } })).statusCode).toBe(200);
     expect((await ctx.db.select().from(users).where(eq(users.id, userId)))[0].email).toBe("corrected@test.local");
+  });
+
+  it("deletes a social-only account after fresh proof and erases its private garage", async () => {
+    await ctx.db.update(users).set({ passwordHash: null, contactPhone: "123" }).where(eq(users.id, userId));
+    await ctx.db.insert(authIdentities).values({ id: newId(), userId, provider: "apple", subject: "delete-owner" });
+    await ctx.db.insert(vehicles).values({ id: newId(), userId, name: "My car", make: "Toyota",
+      model: "Corolla", year: 2024, licensePlate: "1234", fuelType: "petrol", mileage: "0" });
+    const remove = (proof: { flow_id: string; secret: string }) => ctx.app.inject({
+      method: "POST", url: "/v1/users/me/erase", headers: bearer(access), payload: proof,
+    });
+    expect((await remove(await flow("wrong-apple-account"))).statusCode).toBe(401);
+    const deleted = await remove(await flow("delete-owner"));
+    expect(deleted.statusCode, deleted.body).toBe(204);
+    expect((await ctx.db.select().from(users).where(eq(users.id, userId)))[0])
+      .toMatchObject({ email: null, contactPhone: null, status: "deactivated" });
+    expect(await ctx.db.select().from(authIdentities).where(eq(authIdentities.userId, userId))).toEqual([]);
+    expect(await ctx.db.select().from(vehicles).where(eq(vehicles.userId, userId))).toEqual([]);
+    expect((await ctx.app.inject({ method: "GET", url: "/v1/me", headers: bearer(access) })).statusCode).toBe(401);
   });
 
   it("validates Apple's form-post callback and private relay email", async () => {

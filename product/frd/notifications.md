@@ -6,6 +6,10 @@ Notifications tell the owner that a maintenance plan item is due. MVP delivery i
 
 Source of truth for scope: `product/production-scope.md`.
 
+## Offline vehicle alerts
+
+The approved [offline vehicle alerts](offline-vehicle-alerts.md) ship in order: monthly vehicle recap, estimated next refuel, then an odometer update prompt. The existing Notifications screen displays all three.
+
 ## Mobile document expiry and the Notifications screen
 
 The dashboard bell opens **Notifications**. **Needs attention** lists maintenance and document deadlines currently in their warning window or overdue, one row per unresolved item. **Recent alerts** is the reverse-chronological record of alerts. The deadline stays active after its alert is opened or dismissed. Opening an alert navigates to the relevant service, document, or personal license.

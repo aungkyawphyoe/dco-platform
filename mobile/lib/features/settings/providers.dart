@@ -57,6 +57,15 @@ final vehicleCurrencyStateProvider = StreamProvider<Map<String, dynamic>?>((
   ).watch(user, vehicleId: vehicle.id);
 });
 
+final vehicleCurrencyForProvider = StreamProvider.autoDispose
+    .family<Map<String, dynamic>?, String>((ref, vehicleId) {
+      final user = ref.watch(currentUserIdProvider);
+      if (user == null) return Stream.value(null);
+      return CurrencyStore(
+        ref.watch(recordDatabaseProvider),
+      ).watch(user, vehicleId: vehicleId);
+    });
+
 final currencyProvider = Provider<AppCurrency>((ref) {
   final state = ref.watch(selectedCurrencyStateProvider).valueOrNull;
   final vehicle = ref.watch(vehicleCurrencyStateProvider).valueOrNull;

@@ -1,5 +1,9 @@
 # Garage Module
 
+## Odometer update prompt
+
+The [odometer update prompt](offline-vehicle-alerts.md#3-update-odometer) opens Add odometer reading for the vehicle when its last dated reading is stale and a mileage-based maintenance item still needs a future reading.
+
 ## Overview
 
 The Garage is the central feature of the platform. It represents the user's digital collection of vehicles and acts as the entry point to all vehicle-related information.

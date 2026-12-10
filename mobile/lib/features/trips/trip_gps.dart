@@ -9,7 +9,9 @@ import 'package:uuid/uuid.dart';
 
 import '../../core/database/app_database.dart';
 
-const tripGpsEnabled = bool.fromEnvironment('DCO_TRIP_GPS');
+bool get tripGpsEnabled =>
+    defaultTargetPlatform != TargetPlatform.iOS &&
+    const bool.fromEnvironment('DCO_TRIP_GPS');
 
 String trackPath(String tripId, String? organization) => organization == null
     ? '/trips/$tripId/track'

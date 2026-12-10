@@ -23,11 +23,12 @@ class BillingEvent {
 class BillingEligibility {
   const BillingEligibility({
     required this.enabled,
+    this.pending = false,
     required this.canPurchase,
     required this.accountId,
     required this.packageName,
   });
-  final bool enabled, canPurchase;
+  final bool enabled, canPurchase, pending;
   final String accountId, packageName;
 }
 
@@ -44,7 +45,7 @@ abstract interface class BillingStore {
   Future<bool> available();
   Future<List<BillingOffer>> offers();
   Future<bool> buy(BillingOffer offer, String accountId);
-  Future<void> restore();
+  Future<List<BillingEvent>> restore({required bool interactive});
   Future<void> complete(BillingEvent event);
 }
 

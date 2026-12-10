@@ -138,7 +138,7 @@ export const PRIVACY_DOC: LegalDoc = {
       blocks: [
         {
           type: "p",
-          text: "We retain your personal data and vehicle records only as long as your account remains active or as needed to provide the Service. You can delete your account at any time from Settings → Profile → Edit Profile → Delete Account: this deactivates your account and archives your vehicles, and your records are retained so that the account can be restored — email us if you would prefer permanent erasure instead; the ",
+          text: "We retain your personal data and vehicle records only as long as your account remains active or as needed to provide the Service. To permanently delete your account and private garage data, go to Settings → Profile → Edit Profile → Delete Account. The ",
           link: {
             href: "/account-deletion",
             label: "Account and Data Deletion",

@@ -50,6 +50,7 @@ import '../../features/maintenance/presentation/screens/service_detail_screen.da
 import '../../features/maintenance/presentation/screens/service_history_screen.dart';
 import '../../features/maintenance/presentation/screens/suggested_items_screen.dart';
 import '../../features/notifications/presentation/screens/notification_feed_screen.dart';
+import '../../features/notifications/presentation/screens/vehicle_recap_screen.dart';
 import '../../features/notes/presentation/screens/note_form_screen.dart';
 import '../../features/notes/presentation/screens/notes_screen.dart';
 import '../../features/onboarding/presentation/screens/help_screen.dart';
@@ -254,6 +255,15 @@ final goRouterProvider = Provider<GoRouter>((ref) {
                     path: 'notifications',
                     parentNavigatorKey: rootNavigatorKey,
                     builder: (context, state) => const NotificationFeedScreen(),
+                    routes: [
+                      GoRoute(
+                        path: 'recap',
+                        parentNavigatorKey: rootNavigatorKey,
+                        builder: (context, state) => VehicleRecapScreen(
+                          month: state.uri.queryParameters['month'],
+                        ),
+                      ),
+                    ],
                   ),
                   GoRoute(
                     path: 'services',
@@ -268,7 +278,10 @@ final goRouterProvider = Provider<GoRouter>((ref) {
                       GoRoute(
                         path: 'new',
                         parentNavigatorKey: rootNavigatorKey,
-                        builder: (context, state) => FuelLogEntryScreen(tripId: state.extra is String ? state.extra as String : null),
+                        builder: (context, state) => FuelLogEntryScreen(
+                          tripId: state.extra is String ? state.extra as String : null,
+                          vehicleId: state.uri.queryParameters['vehicle'],
+                        ),
                       ),
                       GoRoute(
                         path: 'success',

@@ -77,6 +77,8 @@ export function Subscriptions({
   const viewSource =
     view === "play"
       ? "google_play"
+      : view === "apple"
+      ? "app_store"
       : view === "gifts"
       ? "gift"
       : "";
@@ -85,6 +87,7 @@ export function Subscriptions({
       "Direct payments and complimentary access. Open a record to review payments, adjust dates, or inspect its audit history.",
     play:
       "Verified Google Play records. Store dates and charges are read-only.",
+    apple: "Verified App Store records. Store dates and charges are read-only.",
     gifts: "Access granted through promotions, with each gift’s expiry date."
   };
   const views = [
@@ -92,6 +95,7 @@ export function Subscriptions({
     ...(initialKind !== "organization"
       ? [
           { value: "play", label: "Google Play" },
+          { value: "apple", label: "App Store" },
           { value: "gifts", label: "Promotional gifts" }
         ]
       : [])
@@ -722,7 +726,7 @@ export function Subscriptions({
                   )}
                 </>
               )}
-              {view === "play" && (
+              {(view === "play" || view === "apple") && (
                 <HistoryTable
                   headings={[
                     "Account",
@@ -732,7 +736,7 @@ export function Subscriptions({
                     "Renewal"
                   ]}
                   empty={!query.data.stores.length}
-                  emptyText="No matching Google Play records. Try another search or filter."
+                  emptyText="No matching store records. Try another search or filter."
                 >
                   {query.data.stores.map((s, index) => (
                     <tr key={`${s.userId}-${s.expiresAt}-${index}`}>
@@ -752,8 +756,7 @@ export function Subscriptions({
                           .toLowerCase()}
                         {s.conflict && (
                           <p className="mt-2 text-warning">
-                            Needs reconciliation: overlapping admin-issued
-                            access
+                            Needs reconciliation for overlapping paid access
                           </p>
                         )}
                       </td>

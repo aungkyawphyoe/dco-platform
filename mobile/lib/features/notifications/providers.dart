@@ -4,6 +4,7 @@ import 'package:dco_mobile/features/notifications/domain/entities/notification.d
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'expiry_providers.dart';
+import 'vehicle_alert_providers.dart';
 
 final notificationsProvider = StreamProvider<List<NotificationItem>>((ref) {
   final userId = ref.watch(sessionControllerProvider).valueOrNull?.user.id;
@@ -16,9 +17,11 @@ final unreadNotificationsCountProvider = Provider.autoDispose<int>((ref) {
   final sources = ref.watch(documentExpirySourcesProvider).available;
   final expiryAlerts =
       ref.watch(documentExpiryAlertsProvider).asData?.value ?? const [];
-  return items
-          .where((item) => item.status == NotificationStatus.unread)
+  final vehicleAlerts = ref.watch(vehicleAlertEventsProvider);
+  return vehicleAlerts
+          .where((event) => event.status == NotificationStatus.unread)
           .length +
+      items.where((item) => item.status == NotificationStatus.unread).length +
       expiryAlerts
           .where(
             (alert) =>
