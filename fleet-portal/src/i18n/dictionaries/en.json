@@ -664,6 +664,24 @@
     }
   },
   "routes": {
+    "gpsCoverage": "GPS coverage",
+    "gpsMissing": "Missing or incomplete",
+    "gpsCovered": "Complete",
+    "plannedPath": "Planned path",
+    "destination": "Destination",
+    "stopsOnly": "Stops only · No saved path",
+    "draftPath": "Stops only · Add a path before publishing",
+    "coordinates": "Latitude, longitude · one pair per line",
+    "coordinateHelp": "Enter the starting point and each bend in travel order. End each section at its stop. Continue the next section without repeating the previous point. The final stop is the destination.",
+    "invalidCoordinate": "Stop {stop}, line {line} needs latitude from −90 to 90 and longitude from −180 to 180, separated by a comma.",
+    "missingLeg": "Add coordinates for stop {stop}.",
+    "repeatPoint": "Stop {stop}, line {line} repeats the previous point.",
+    "pointLimit": "Use up to 4,096 points per route.",
+    "shortPath": "Enter at least two different points.",
+    "pathRequired": "Keep a path on this template.",
+    "northUp": "North up · Offline preview",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
     "routes": "Routes",
     "fleetAdminOrManagerAccessIsRequired": "Fleet Admin or Manager access is required.",
     "driver": "Driver",
@@ -1773,7 +1791,7 @@
         {
           "title": "Publish a route",
           "steps": [
-            "On Route templates, choose New template. Enter the stops in order and set an expected distance, budget, or alert threshold.",
+            "Enter the stops in order and the expected distance. For each leg, paste latitude and longitude pairs, one per line. End each leg at its stop. Review the path and save.",
             "Choose Publish, select a vehicle and its assigned driver, and enter the start time in the reporting timezone.",
             "Ask the driver to open Routes while connected before working offline."
           ]

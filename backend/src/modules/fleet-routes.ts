@@ -135,7 +135,8 @@ export const fleetRoutesPlugin: FastifyPluginAsync = async app => {
       .refine(value => value.plan !== undefined || value.archived !== undefined).parse(request.body);
     const [row] = await app.db.update(routeTemplates).set({
       plan: input.plan, archived: input.archived, revision: input.revision + 1,
-    }).where(and(eq(routeTemplates.id, templateId), eq(routeTemplates.orgId, id), eq(routeTemplates.revision, input.revision))).returning();
+    }).where(and(eq(routeTemplates.id, templateId), eq(routeTemplates.orgId, id), eq(routeTemplates.revision, input.revision),
+      input.plan && !input.plan.path ? sql`NOT (${routeTemplates.plan} ? 'path')` : undefined)).returning();
     if (!row) throw stale();
     return row;
   });
@@ -155,11 +156,13 @@ export const fleetRoutesPlugin: FastifyPluginAsync = async app => {
       const [template] = await tx.select().from(routeTemplates).where(and(eq(routeTemplates.id, input.template_id),
         eq(routeTemplates.orgId, id), eq(routeTemplates.archived, false), eq(routeTemplates.revision, input.template_revision))).for("share");
       if (!template) throw stale();
+      const plan = planInput.parse(template.plan);
+      if (!plan.path) throw new AppError(422, "route_path_required", "Add the planned path before publishing this route");
       const assignment = await findAssignment(tx, id, input.vehicle_id, input.driver_id);
       const [row] = await tx.insert(routeRuns).values({
         id: input.id, orgId: id, vehicleId: input.vehicle_id, driverId: input.driver_id, assignmentId: assignment.id,
         ownershipPeriodId: assignment.periodId, templateId: template.id, templateRevision: template.revision,
-        plan: template.plan, scheduledAt: new Date(input.scheduled_at),
+        plan, scheduledAt: new Date(input.scheduled_at),
       }).onConflictDoNothing().returning();
       if (!row) throw stale();
       reply.code(201);

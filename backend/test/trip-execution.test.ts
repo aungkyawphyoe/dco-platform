@@ -10,7 +10,7 @@ it("publishes a frozen route, accepts competing offline work only through review
   const { app, db, client, headers, userId, vehicleId, orgId } = await analyticsFixture();
   const base = `/v1/organizations/${orgId}`;
   const originalGps = app.env.TRIP_GPS_ENABLED;
-  app.env.TRIP_GPS_ENABLED = "on";
+  app.env.TRIP_GPS_ENABLED = "off";
   async function driver(name: string) {
     const id = uuid();
     await db.insert(users).values({ id, email: `${name}@test.local`, username: name,
@@ -27,9 +27,30 @@ it("publishes a frozen route, accepts competing offline work only through review
     const t = Date.now() + 2000;
     const timestamp = (n: number) => new Date(t + n * 1000).toISOString();
     const template = uuid(), run = uuid(), firstStop = uuid(), lastStop = uuid();
-    const plan = { name: "Warehouse loop", expected_distance_km: 100, distance_alert_percent: 10,
+    const path = [
+      { lat: 16.81, lng: 96.15, stop_id: firstStop },
+      { lat: 16.815, lng: 96.153 },
+      { lat: 16.82, lng: 96.16, stop_id: lastStop },
+    ];
+    const plan = { path, name: "Warehouse loop", expected_distance_km: 100, distance_alert_percent: 10,
       expected_energy: { quantity: 9, unit: "L" }, energy_alert_percent: 20,
       stops: [{ id: firstStop, name: "Load" }, { id: lastStop, name: "Unload" }] };
+    for (const invalid of [
+      [path[0]], [path[0], { lat: 91, lng: 0 }, path[2]], [path[2], path[0]],
+      [path[0], path[1]], [path[0], path[2], path[1]], [path[0], { ...path[0], stop_id: lastStop }],
+    ]) {
+      const rejected = await app.inject({ method: "POST", url: `${base}/route-templates`, headers,
+        payload: { id: uuid(), plan: { ...plan, path: invalid } } });
+      expect(rejected.statusCode).toBe(422);
+    }
+    const draft = uuid();
+    const legacy = await app.inject({ method: "POST", url: `${base}/route-templates`, headers,
+      payload: { id: draft, plan: { ...plan, path: undefined } } });
+    expect(legacy.statusCode).toBe(201);
+    const incomplete = await app.inject({ method: "POST", url: `${base}/route-runs`, headers, payload: {
+      id: uuid(), vehicle_id: vehicleId, driver_id: one.id, template_id: draft, template_revision: 1, scheduled_at: timestamp(0),
+    } });
+    expect(incomplete.statusCode).toBe(422);
     const create = await app.inject({ method: "POST", url: `${base}/route-templates`, headers, payload: { id: template, plan } });
     expect(create.statusCode, create.body).toBe(201);
     const published = await app.inject({ method: "POST", url: `${base}/route-runs`, headers, payload: {
@@ -37,13 +58,16 @@ it("publishes a frozen route, accepts competing offline work only through review
     } });
     expect(published.statusCode, published.body).toBe(201);
     const editTemplate = await app.inject({ method: "PATCH", url: `${base}/route-templates/${template}`, headers,
-      payload: { revision: 1, plan: { ...plan, expected_distance_km: 150 } } });
+      payload: { revision: 1, plan: { ...plan, path: [path[0], { lat: 16.818, lng: 96.158 }, path[2]], expected_distance_km: 150 } } });
     expect(editTemplate.statusCode, editTemplate.body).toBe(200);
+    const stripped = await app.inject({ method: "PATCH", url: `${base}/route-templates/${template}`, headers,
+      payload: { revision: 2, plan: { ...plan, path: undefined } } });
+    expect(stripped.statusCode).toBe(409);
 
     const pending = await app.inject({ url: `${base}/driver-routes`, headers: two.headers });
     expect(pending.json().items).toEqual([]);
     const assigned = await app.inject({ url: `${base}/driver-routes`, headers: one.headers });
-    expect(assigned.json().items[0].plan).toMatchObject({ expected_distance_km: 100 });
+    expect(assigned.json().items[0].plan).toMatchObject({ expected_distance_km: 100, path });
 
     const submit = (actor: Awaited<ReturnType<typeof driver>>, payload: object) => app.inject({
       method: "POST", url: `${base}/driver-routes/${run}/events`, headers: actor.headers, payload,
@@ -75,6 +99,8 @@ it("publishes a frozen route, accepts competing offline work only through review
     const handoff = await app.inject({ method: "PATCH", url: `${base}/route-runs/${run}`, headers,
       payload: { revision: 1, driver_id: two.id } });
     expect(handoff.statusCode, handoff.body).toBe(200);
+    const next = await app.inject({ url: `${base}/driver-routes`, headers: two.headers });
+    expect(next.json().items).toMatchObject([{ revision: 2, template_revision: 1, plan: { path } }]);
     const stale = uuid();
     expect((await submit(one, { id: stale, revision: 1, event_at: timestamp(50), action: {
       kind: "stop", state: "completed", stop_id: lastStop,
@@ -99,6 +125,7 @@ it("publishes a frozen route, accepts competing offline work only through review
     const routes = await app.inject({ url: `${base}/route-runs`, headers });
     expect(routes.statusCode, routes.body).toBe(200);
     expect(routes.json().items[0]).toMatchObject({ state: "completed", metrics: {
+      gps_complete: false, gps_distance_km: null,
       distance_km: 112, distance_variance_km: 12, alerts: ["distance", "energy"],
       linked_costs: [{ amount: 1000, source_id: toll }], recorded_spend: 1000, estimated_operating_cost: 45800,
     } });
@@ -107,6 +134,7 @@ it("publishes a frozen route, accepts competing offline work only through review
       recorded_spend_per_km: 1000 / 112, estimated_cost_per_km: 45800 / 112 });
     expect(await db.select().from(routeEvents).where(eq(routeEvents.id, start.id))).toHaveLength(1);
 
+    app.env.TRIP_GPS_ENABLED = "on";
     const track = `${base}/records/trips/${first}/track`;
     const batch = uuid();
     const points = [{ at: timestamp(2), lat: 16.8, lon: 96.15, accuracy: 5 },

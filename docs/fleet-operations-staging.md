@@ -47,9 +47,10 @@ The default queue groups open reviews and unresolved repairs. The Incidents filt
 
 ### 3. Add exact paths to Routes and retain Trips
 
-The [route schema](../backend/src/lib/route-plans.ts) stores ordered stops and expected distance. Several roads can connect the same stops. An ordered list cannot specify the chosen road.
+The [route schema](../backend/src/lib/route-plans.ts) now stores an ordered path alongside the stops and expected distance. Managers enter coordinates by leg. Both clients draw the saved line locally without external maps or routing requests.
 
-- Extend the template editor with a destination, map preview and editable path. Save ordered coordinates or an encoded polyline with the published run revision. Display that same line and stops in the driver app after download, including offline. Label legacy plans as stops only. Require a path for new exact-path assignments. Defer live rerouting and turn-by-turn navigation.
+- The final stop is the destination. Template drafts and legacy runs may contain stops alone. Publishing a new assignment requires a path. Editing the template does not affect a published revision or a driver handoff.
+- Release the API before the portal so older servers cannot discard coordinates. The Driver App reads the path from the existing offline run cache. No schema migration, location permission, live rerouting or turn-by-turn navigation is involved.
 - Keep [Trips](../backend/src/modules/fleet-trips.ts) as accepted driver actuals. Reuse the [existing run and revision references](../mobile/lib/features/trips/trip_repository.dart#L267) for multiple segments and handoffs. Standalone trips stay valid. Keep spend, estimates and missing coverage distinct.
 - The [GPS pilot](../product/frd/trips.md) is optional and author-only for raw tracks. Managers review distance and coverage. Never substitute the planned line for missing actuals. Manager access to actual tracks or mandatory tracking requires a separate product decision.
 

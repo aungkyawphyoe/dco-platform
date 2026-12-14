@@ -14120,6 +14120,13 @@ export interface components {
         };
         RoutePlan: {
             name: string;
+            /** @description Ordered WGS84 coordinates required for new publication. Mark each stop once in stop order using stop_id. The last point marks the destination. Adjacent points must differ. Omitted on stops-only drafts and legacy runs. */
+            path?: {
+                lat: number;
+                lng: number;
+                /** Format: uuid */
+                stop_id?: string;
+            }[];
             stops: {
                 /** Format: uuid */
                 id: string;

@@ -5353,6 +5353,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tripGpsRemove => 'Remove GPS path';
 
   @override
+  String get routesDestination => 'Destination';
+
+  @override
+  String get routesStopsOnly => 'Stops only · No saved path';
+
+  @override
+  String get routesPlannedPath => 'Planned path · North up · Pinch to zoom';
+
+  @override
+  String get routesCoordinates => 'Path coordinates';
+
+  @override
   String get routesTitle => 'Routes';
 
   @override

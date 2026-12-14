@@ -4,7 +4,9 @@
 
 ## Implemented contracts
 
-Migrations `0053_trip_log.sql` and `0054_trip_execution.sql` add trips, amendment audit, linked expenses, GPS batches, versioned route plans and dispatch events. Drift schema 33 adds corrections, route references, and a location upload queue to scope-isolated mobile data. Deploy the migration with the migration role before enabling clients.
+The [baseline](../backend/drizzle/migrations/0000_baseline.sql) contains trips, amendments, linked expenses, GPS batches, route plans and dispatch events. Route geometry uses the existing JSONB plan on templates and runs. The optional `path` array contains ordered `{lat, lng, stop_id?}` points. Every stop occurs exactly once in order. The last point marks the destination. Publication validates the selected template under a revision lock and copies its complete plan. A client omitting geometry cannot overwrite an exact-path template. Existing stops-only runs and offline events remain valid.
+
+The mobile organization sync cache stores the complete run snapshot. The offline preview projects the saved points with north up and unwraps longitude across the dateline. The separately entered expected distance is the comparison baseline. The path never supplies missing trip measurements or GPS coverage.
 
 Personal and Fleet sync accept completed trip upserts and revision-bound amendments. Fleet conflicts use Submission Review. Drivers download route snapshots and send events through their existing organization engine. Route event revisions capture reassignment. An authorized Fleet Admin or Manager can review conflicting events without overwriting accepted stop state.
 

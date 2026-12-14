@@ -9876,6 +9876,30 @@ abstract class AppLocalizations {
   /// **'Remove GPS path'**
   String get tripGpsRemove;
 
+  /// No description provided for @routesDestination.
+  ///
+  /// In en, this message translates to:
+  /// **'Destination'**
+  String get routesDestination;
+
+  /// No description provided for @routesStopsOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Stops only · No saved path'**
+  String get routesStopsOnly;
+
+  /// No description provided for @routesPlannedPath.
+  ///
+  /// In en, this message translates to:
+  /// **'Planned path · North up · Pinch to zoom'**
+  String get routesPlannedPath;
+
+  /// No description provided for @routesCoordinates.
+  ///
+  /// In en, this message translates to:
+  /// **'Path coordinates'**
+  String get routesCoordinates;
+
   /// No description provided for @routesTitle.
   ///
   /// In en, this message translates to:

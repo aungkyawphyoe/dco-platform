@@ -7126,6 +7126,19 @@ components:
       required: [name, stops, expected_distance_km]
       properties:
         name: { type: string, maxLength: 160 }
+        path:
+          description: Ordered WGS84 coordinates required for new publication. Mark each stop once in stop order using stop_id. The last point marks the destination. Adjacent points must differ. Omitted on stops-only drafts and legacy runs.
+          type: array
+          minItems: 2
+          maxItems: 4096
+          items:
+            type: object
+            additionalProperties: false
+            required: [lat, lng]
+            properties:
+              lat: { type: number, minimum: -90, maximum: 90 }
+              lng: { type: number, minimum: -180, maximum: 180 }
+              stop_id: { type: string, format: uuid }
         stops:
           type: array
           minItems: 1

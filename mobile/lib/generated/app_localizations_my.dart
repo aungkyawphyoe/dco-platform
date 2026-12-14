@@ -5401,6 +5401,19 @@ class AppLocalizationsMy extends AppLocalizations {
   String get tripGpsRemove => 'GPS လမ်းကြောင်း ဖယ်ရှားမည်';
 
   @override
+  String get routesDestination => 'ခရီးဆုံး';
+
+  @override
+  String get routesStopsOnly => 'မှတ်တိုင်များသာ · လမ်းကြောင်း မသိမ်းထားပါ';
+
+  @override
+  String get routesPlannedPath =>
+      'စီစဉ်ထားသည့်လမ်းကြောင်း · မြောက်ဘက် အပေါ် · လက်နှစ်ချောင်းဖြင့် ချဲ့ကြည့်ပါ';
+
+  @override
+  String get routesCoordinates => 'လမ်းကြောင်း တည်နေရာများ';
+
+  @override
   String get routesTitle => 'လမ်းကြောင်းများ';
 
   @override

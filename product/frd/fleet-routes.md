@@ -12,12 +12,16 @@ The access model lets a Fleet Admin or Fleet Manager manage templates, publish a
 
 A template stores a name, ordered stops, and expected distance. A stop has a stable identifier and a display label. A template can include address or location details, expected duration, and an estimated fuel or charging budget with a currency. Archiving a template removes it from new assignments and preserves prior runs.
 
+The portal accepts WGS84 latitude and longitude pairs, one per line. Each leg ends at a numbered stop and the last stop is the destination. Enter intermediate bends explicitly. Preview the line before publication. A draft may omit the path entirely. New assignments require 2–4,096 points. Existing stops-only assignments remain usable and are labeled accordingly.
+
+Both clients draw the saved coordinates directly. Neither client contacts a map or routing provider. The driver can zoom and inspect the coordinate list offline after sync. The preview does not request GPS permission or provide turn-by-turn navigation.
+
 ## Publish and execute a route
 
 The Fleet Portal opens **Routes** on **Route templates**. Open **Published runs** to review assignments, stop progress, and the cost report. Create or edit a template, publish a run, choose a new driver, and set a report date range in dialogs.
 
 1. Select a template, eligible vehicle, driver, and scheduled start in the organization's timezone. Review the ordered stops and expected values. Publish a dated route run that copies the plan and records its template revision.
-2. Show the route in the driver's in-app assignments. After the app downloads the route and its assignment, show the stops offline. An in-page **Routes** User Guide explains publishing, reassignment, and stop progress in the Fleet Portal.
+2. Show the route in the driver's in-app assignments. After the app downloads the route and its assignment, show the saved path and stops offline. An in-page **Routes** User Guide explains publishing, reassignment, and stop progress in the Fleet Portal.
 3. Offer the existing pre-trip inspection alongside the route. An inspection remains a separate record and follows its own connectivity and permission rules. The driver starts a trip from the route to record the odometer and attach execution to the plan.
 4. Let the driver mark a stop **Arrived**, **Completed**, or **Skipped**, with the event time. Require a reason for **Skipped**. A driver may complete a pending stop directly if arrival was missed. Preserve the published stop order for comparison even if work happens in another order.
 5. Finish the run after the final trip segment is complete and each stop is completed or skipped. A completed trip segment alone does not finish a run with unfinished stops.
@@ -36,7 +40,7 @@ Show one portal alert per completed run and metric when verified distance or est
 
 ## Acceptance
 
-- Editing or archiving a template leaves each published run's expected distance and stop order intact.
+- Editing or archiving a template leaves each published run's path, expected distance and stop order intact.
 - A driver opens a route online, records stop progress offline, then reconnects. The portal shows each accepted event once with the correct actor and event time.
 - Reassignment during an offline session preserves eligible conflicting work for review. A handoff keeps completed stops and attributes distance to the driver who recorded each segment.
 - A skipped stop shows its reason. A route run with unfinished stops remains open even if its last trip segment ended.

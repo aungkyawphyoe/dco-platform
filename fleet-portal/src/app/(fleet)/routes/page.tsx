@@ -1,5 +1,7 @@
 "use client";
 
+import { parsePath, splitPath, type RoutePoint } from "@/lib/route-path";
+import { PathPreview } from "./path-preview";
 import { useFleetMessageState } from "@/i18n/message-state";
 import { useFleetCopy } from "@/i18n/context";
 import { formatMessage, lookupLabel } from "@/i18n/format";
@@ -21,7 +23,7 @@ import { useOrgId, useOrgRole } from "@/lib/auth/session-context";
 
 type Stop = { id: string; name: string; address?: string | null };
 type Plan = {
-  name: string; stops: Stop[]; expected_distance_km: number;
+  name: string; stops: Stop[]; path?: RoutePoint[]; expected_distance_km: number;
   expected_duration_min?: number | null;
   energy_budget?: { amount: number; currency: string } | null;
   expected_energy?: { quantity: number; unit: "L" | "kWh" } | null;
@@ -152,12 +154,13 @@ function Workspace({ org }: { org: string }) {
         {templates.data?.items.map(template => <div key={template.id} className="flex flex-wrap items-center justify-between gap-3 border-b border-line-subtle px-5 py-4 last:border-0">
           <div><p className="font-semibold">{template.plan.name}</p><p className="text-sm text-ink-caption">
             {format.format(template.plan.expected_distance_km)}{" "}{formatMessage(copy.kmStops, { length: String(template.plan.stops.length ?? "") })}
+             · {template.plan.path ? copy.destination + " · " + template.plan.stops.at(-1)?.name : copy.draftPath}
             {template.archived ? copy.archived : ""}</p></div>
           <div className="flex flex-wrap gap-2">
             <Button variant="secondary" onClick={() => openDialog(() => setEditing(template))}>{copy.edit}</Button>
             <Button variant="secondary" disabled={save.isPending} onClick={() => mutate(`/route-templates/${template.id}`, "PATCH",
               { revision: template.revision, archived: !template.archived })}>{template.archived ? copy.restore : copy.archive}</Button>
-            {!template.archived && <Button onClick={() => openDialog(() => { setDraftId(crypto.randomUUID()); setPublishing(template); })}>{copy.publish}</Button>}
+            {!template.archived && template.plan.path && <Button onClick={() => openDialog(() => { setDraftId(crypto.randomUUID()); setPublishing(template); })}>{copy.publish}</Button>}
           </div>
         </div>)}
         {(templatePage > 1 || templates.data?.has_more) && pageControls(templatePage, setTemplatePage, templates.data?.has_more)}
@@ -214,7 +217,7 @@ function Workspace({ org }: { org: string }) {
         ? mutate("/route-templates", "POST", { id: draftId, plan })
         : mutate(`/route-templates/${editing.id}`, "PATCH", { revision: editing.revision, plan })}
     />}
-    {publishing && <PublishForm key={publishing.id} vehicles={vehicleOptions} drivers={drivers} timezone={timezone}
+    {publishing && <PublishForm plan={publishing.plan} key={publishing.id} vehicles={vehicleOptions} drivers={drivers} timezone={timezone}
       busy={save.isPending} failure={failure} cancel={closeDialog(() => setPublishing(null))}
       publish={(vehicle, driver, date) => mutate("/route-runs", "POST", {
         id: draftId, template_id: publishing.id, template_revision: publishing.revision,
@@ -316,6 +319,7 @@ function RunDetails({ run, formatTime, decide }: { run: Run; formatTime: Intl.Da
     [copy.plannedDistance, metric(run.plan.expected_distance_km, "km")],
     [copy.odometerDistance, metric(m.distance_km, "km")],
     [copy.gpsDistance, metric(m.gps_distance_km, "km")],
+    [copy.gpsCoverage, m.gps_complete ? copy.gpsCovered : copy.gpsMissing],
     [copy.distanceVariance, metric(m.distance_variance_percent, "%")],
     [copy.recordedSpend, metric(m.recorded_spend, currency)],
     [copy.recordedSpendPerKm, metric(m.recorded_spend_per_km, `${currency}/km`)],
@@ -332,10 +336,11 @@ function RunDetails({ run, formatTime, decide }: { run: Run; formatTime: Intl.Da
     {m.cross_currency_records > 0 && <p className="text-sm text-ink-caption">{m.cross_currency_records}{" "}{copy.linkedExpensesUseAnotherCurrency}</p>}
     {m.linked_costs.length > 0 && <ul className="space-y-1 text-sm">{m.linked_costs.map(cost =>
       <li key={`${cost.kind}:${cost.source_id}`}>{words(cost.category)}: {metric(cost.amount, cost.currency)}</li>)}</ul>}
-    <ol className="space-y-2">{run.plan.stops.map(stop => {
+    <PathPreview path={run.plan.path} stops={run.plan.stops} />
+    <ol className="space-y-2">{run.plan.stops.map((stop, index) => {
       const event = lastStop.get(stop.id);
       return <li key={stop.id} className="flex flex-wrap justify-between gap-2 border-b border-line pb-2">
-        <span>{stop.name}{stop.address && <span className="block text-sm text-ink-caption">{stop.address}</span>}</span>
+        <span>{index + 1}. {stop.name}{stop.address && <span className="block text-sm text-ink-caption">{stop.address}</span>}</span>
         <span className="text-sm text-ink-caption">
           {event ? `${event.action.state ? words(event.action.state) : ""} · ${formatTime.format(new Date(event.event_at))}` : copy.pending}
           {event?.action.reason && <span className="block">{event.action.reason}</span>}
@@ -359,7 +364,11 @@ function TemplateEditor({ template, busy, failure, cancel, onSave }: {
   const copy = useFleetCopy("routes");
   const common = useFleetCopy("common");
   const p = template?.plan;
+  const [legs, setLegs] = useState(() => splitPath(p?.path));
   const [stops, setStops] = useState(() => p?.stops ?? [{ id: crypto.randomUUID(), name: "", address: "" }]);
+  const parsed = parsePath(stops, legs);
+  const pathError = parsed.error ? formatMessage(copy[parsed.error], { stop: parsed.stop, line: parsed.line })
+    : p?.path && !parsed.path ? copy.pathRequired : "";
   const [error, setError] = useFleetMessageState("routes", "");
   function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -369,9 +378,10 @@ function TemplateEditor({ template, busy, failure, cancel, onSave }: {
     const budget = number("budget"), quantity = number("quantity"), unit = string("unit");
     if (budget != null && !/^[A-Z]{3}$/.test(string("currency"))) { setError({ key: "enterAThreeLetterBudgetCurrency" }); return; }
     if (quantity != null && unit !== "L" && unit !== "kWh") { setError({ key: "chooseAnEnergyUnit" }); return; }
-    if (busy) return;
+    if (busy || pathError) return;
     setError("");
     onSave({
+      path: parsed.path,
       name: string("name"), stops: stops.map(stop => ({ ...stop, name: stop.name.trim(), address: stop.address?.trim() || null })),
       expected_distance_km: Number(string("distance")), expected_duration_min: number("duration"),
       energy_budget: budget == null ? null : { amount: budget, currency: string("currency") },
@@ -385,7 +395,7 @@ function TemplateEditor({ template, busy, failure, cancel, onSave }: {
   return <FleetModal open title={template ? copy.editTemplate : copy.newTemplate} onClose={cancel} wide footer={
     <div className="flex justify-end gap-3">
       <Button type="button" variant="secondary" onClick={cancel} disabled={busy}>{common.cancel}</Button>
-      <Button type="submit" form="route-template" disabled={busy}>{copy.saveTemplate}</Button>
+      <Button type="submit" form="route-template" disabled={busy || !!pathError}>{copy.saveTemplate}</Button>
     </div>
   }>
     <form id="route-template" onSubmit={save} className="space-y-4">
@@ -396,17 +406,29 @@ function TemplateEditor({ template, busy, failure, cancel, onSave }: {
       </div>
       <div className="space-y-2">
         <p className="font-medium">{copy.stopsInPlannedOrder}</p>
-        {stops.map((stop, index) => <div key={stop.id} className="grid items-end gap-2 sm:grid-cols-[1fr_1fr_auto_auto]">
+        <p className="text-sm text-ink-caption">{copy.coordinateHelp}</p>
+        {stops.map((stop, index) => <div key={stop.id} className="space-y-2 rounded-lg border border-line p-3">
+          <div className="grid items-end gap-2 sm:grid-cols-[1fr_1fr_auto_auto]">
           <Input label={formatMessage(copy.stop, { value: String(index + 1) })} required maxLength={160} value={stop.name} onChange={event => change(stop.id, "name", event.target.value)} />
           <Input label={copy.address} maxLength={300} value={stop.address ?? ""} onChange={event => change(stop.id, "address", event.target.value)} />
           <Button type="button" variant="secondary" disabled={index === 0} onClick={() => setStops(current => {
             const next = [...current]; [next[index - 1], next[index]] = [next[index], next[index - 1]]; return next;
           })}>{copy.moveUp}</Button>
           <Button type="button" variant="secondary" disabled={stops.length === 1} onClick={() => setStops(current => current.filter(item => item.id !== stop.id))}>{copy.remove}</Button>
+          </div>
+          <label className="flex flex-col gap-1 text-xs text-ink-caption">
+            {copy.coordinates}{index === stops.length - 1 ? " · " + copy.destination : ""}
+            <textarea className="rounded-md border border-line-strong bg-field p-2 font-mono text-sm text-ink"
+              rows={3} spellCheck={false} placeholder={"16.805, 96.155\n16.811, 96.161"}
+              value={legs[stop.id] ?? ""} onChange={e => setLegs({ ...legs, [stop.id]: e.target.value })} />
+          </label>
         </div>)}
         <Button type="button" variant="secondary" disabled={stops.length >= 100}
           onClick={() => setStops(current => [...current, { id: crypto.randomUUID(), name: "", address: "" }])}>{copy.addStop}</Button>
       </div>
+      {pathError ? <p role="alert" className="text-sm text-danger">{pathError}</p>
+        : parsed.path ? <PathPreview path={parsed.path} stops={stops} />
+        : <p className="text-sm text-ink-caption">{copy.draftPath}</p>}
       <div className="grid gap-3 sm:grid-cols-3">
         <Input label={copy.energyBudget} name="budget" type="number" min="0" step="any" defaultValue={p?.energy_budget?.amount} />
         <Input label={copy.budgetCurrency} name="currency" maxLength={3} defaultValue={p?.energy_budget?.currency} />
@@ -437,8 +459,8 @@ function toInstant(value: string, timeZone: string) {
   return null;
 }
 
-function PublishForm({ vehicles, drivers, timezone, busy, failure, cancel, publish }: {
-  vehicles: { value: string; label: string }[]; drivers: { value: string; label: string }[];
+function PublishForm({ plan, vehicles, drivers, timezone, busy, failure, cancel, publish }: {
+  plan: Plan; vehicles: { value: string; label: string }[]; drivers: { value: string; label: string }[];
   timezone: string; busy: boolean; failure: string; cancel: () => void; publish: (vehicle: string, driver: string, date: string) => void;
 }) {
   const copy = useFleetCopy("routes");
@@ -464,6 +486,7 @@ function PublishForm({ vehicles, drivers, timezone, busy, failure, cancel, publi
       }
       catch (error) { setError(error instanceof Error ? error.message : { key: "checkTheSchedule" }); }
     }}>
+      <PathPreview path={plan.path} stops={plan.stops} />
       <div className="grid gap-3">
         <Select label={copy.vehicle} value={vehicle} onChange={setVehicle} options={vehicles} placeholder={copy.chooseVehicle} />
         <Select label={copy.assignedDriver} value={driver} onChange={setDriver} options={drivers} placeholder={copy.chooseDriver} />

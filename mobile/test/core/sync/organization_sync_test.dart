@@ -24,13 +24,17 @@ void main() {
 
   test('sends cached-route work through the driver event endpoint', () async {
     final dio = Dio();
+    final path = [
+      {'lat': 16.8, 'lng': 96.1},
+      {'lat': 16.83, 'lng': 96.18, 'stop_id': 'depot'},
+    ];
     final requests = <String>[];
     dio.interceptors.add(InterceptorsWrapper(
       onRequest: (options, handler) {
         requests.add(options.path);
         final payload = switch (options.path.split('/').last) {
           'events' => {'status': 'review'},
-          'driver-routes' => {'items': [{'id': 'route'}], 'review': [{'id': 'event', 'status': 'review'}]},
+          'driver-routes' => {'items': [{'id': 'route', 'revision': 2, 'plan': {'path': path}}], 'review': [{'id': 'event', 'status': 'review'}]},
           'reviews' => {'items': []},
           _ => {'cursor': '2', 'assigned_vehicle_ids': [], 'changes': []},
         };
@@ -50,6 +54,9 @@ void main() {
     expect(requests, containsAllInOrder(['/organizations/org/driver-routes/route/events',
       '/organizations/org/sync/changes', '/organizations/org/driver-routes']));
     final cached = (await db.select(db.appMeta).get()).singleWhere((row) => row.key == 'driver_routes');
+    final run = jsonDecode(cached.value!)['items'].single;
+    expect(run['revision'], 2);
+    expect(run['plan']['path'], path);
     expect(jsonDecode(cached.value!)['review'], [{'id': 'event', 'status': 'review'}]);
   });
 

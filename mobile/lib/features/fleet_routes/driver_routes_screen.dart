@@ -8,6 +8,7 @@ import '../../generated/app_localizations.dart';
 import '../garage/providers.dart';
 import '../trips/trip_repository.dart';
 import 'route_workspace.dart';
+import 'route_path.dart';
 
 class DriverRoutesScreen extends ConsumerWidget {
   const DriverRoutesScreen({super.key});
@@ -86,6 +87,11 @@ class _RouteCard extends ConsumerWidget {
       (event) => (event['action'] as Map)['kind'] == 'finish',
     );
     final stops = (plan['stops'] as List).cast<RouteRun>();
+    final points = plannedPoints(plan);
+    final locations = {
+      for (final point in points)
+        if (point.stopId != null) point.stopId!: point,
+    };
     final states = <String, String>{
       for (final event in events)
         if ((event['action'] as Map)['kind'] == 'stop')
@@ -117,9 +123,8 @@ class _RouteCard extends ConsumerWidget {
         await queueRouteEvent(ref, run, action);
       } catch (_) {
         if (context.mounted) {
-          ScaffoldMessenger.of(
-            context,
-          ).showSnackBar(SnackBar(content: Text(s.tripSaveFailed)));
+          ScaffoldMessenger.of(context)
+              .showSnackBar(SnackBar(content: Text(s.tripSaveFailed)));
         }
       }
     }
@@ -139,6 +144,11 @@ class _RouteCard extends ConsumerWidget {
               '${local.formatShortDate(scheduled)} ${local.formatTimeOfDay(TimeOfDay.fromDateTime(scheduled))}',
             ),
             Text('${plan['expected_distance_km']} km'),
+            RoutePathPreview(
+              key: ValueKey((id, revision)),
+              points: points,
+              destination: stops.last['name'] as String,
+            ),
             if (pending.isNotEmpty) Text(s.tripPending),
             const SizedBox(height: 12),
             if (!linkedInspection && !finishing)
@@ -186,7 +196,7 @@ class _RouteCard extends ConsumerWidget {
                 ),
               ),
             const SizedBox(height: 12),
-            for (final stop in stops)
+            for (final (index, stop) in stops.indexed)
               ListTile(
                 contentPadding: EdgeInsets.zero,
                 leading: Icon(switch (states[stop['id']]) {
@@ -195,10 +205,12 @@ class _RouteCard extends ConsumerWidget {
                   'arrived' => Icons.place,
                   _ => Icons.radio_button_unchecked,
                 }),
-                title: Text(stop['name'] as String),
+                title: Text('${index + 1}. ${stop['name']}'),
                 subtitle: Text(
                   [
                     if (stop['address'] case final String address) address,
+                    if (locations[stop['id']] case final point?)
+                      '${point.lat}, ${point.lng}',
                     switch (states[stop['id']]) {
                       'completed' => s.routesCompleted,
                       'skipped' => s.routesSkipped,

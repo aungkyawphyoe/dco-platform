@@ -215,7 +215,7 @@ export default [
         "kind": "steps",
         "items": [
           "Open a trip in history to link its fuel, charging, toll, or parking records. A revision that conflicts with a Fleet Admin correction can go to Submission Review.",
-          "For a dispatched trip, open Routes while connected and check your assigned vehicle and stop list. Complete the pre-trip inspection while online. Select Start trip from the route card.",
+          "Open Routes while connected to download your assignment. Check the destination and numbered stops. Pinch to zoom or open Path coordinates offline. Older routes may show stops only. Complete the pre-trip inspection online, then select Start trip.",
           "Mark each stop Arrived, Completed, or Skipped. Enter a reason for a skipped stop. End the trip and select Finish route when the stop list is finished. For a handoff, finish and sync your trip before the manager assigns the next driver."
         ]
       }
