@@ -2,6 +2,10 @@
 
 Offline-first digital garage. Agent contract: [AGENTS.md](AGENTS.md).
 
+## Clean-break release
+
+The first launch of the version 36 storage build clears earlier personal and organization databases, pending writes, cached files, credentials, licenses and scheduled notifications before session restore. Unsynced data is permanently lost. The reset marker survives logout. Later launches retain new records. See the [cutover guide](../docs/database-baseline.md).
+
 ## Run
 
 ```bash

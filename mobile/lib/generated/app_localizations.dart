@@ -5430,6 +5430,48 @@ abstract class AppLocalizations {
   /// **'In progress'**
   String get fleetWoStatusInProgress;
 
+  /// No description provided for @fleetWoStatusCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled'**
+  String get fleetWoStatusCancelled;
+
+  /// No description provided for @fleetIssueSeverity.
+  ///
+  /// In en, this message translates to:
+  /// **'Severity'**
+  String get fleetIssueSeverity;
+
+  /// No description provided for @fleetIssueOtherRepair.
+  ///
+  /// In en, this message translates to:
+  /// **'Other repair'**
+  String get fleetIssueOtherRepair;
+
+  /// No description provided for @fleetIssueBreakdownHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A breakdown opens an incident review and a linked repair.'**
+  String get fleetIssueBreakdownHint;
+
+  /// No description provided for @fleetIssueBreakdownSubmitted.
+  ///
+  /// In en, this message translates to:
+  /// **'Breakdown reported and repair opened.'**
+  String get fleetIssueBreakdownSubmitted;
+
+  /// No description provided for @fleetIssueLinkedRepairs.
+  ///
+  /// In en, this message translates to:
+  /// **'Linked repairs'**
+  String get fleetIssueLinkedRepairs;
+
+  /// No description provided for @fleetIssueRepairNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Incident review and repairs are tracked separately.'**
+  String get fleetIssueRepairNote;
+
   /// No description provided for @fleetWoStatusCompleted.
   ///
   /// In en, this message translates to:
@@ -5979,7 +6021,7 @@ abstract class AppLocalizations {
   /// No description provided for @driverInspectionNoTemplatesBody.
   ///
   /// In en, this message translates to:
-  /// **'Ask an org admin to create a checklist template.'**
+  /// **'Ask a fleet admin or manager to create or restore a checklist.'**
   String get driverInspectionNoTemplatesBody;
 
   /// No description provided for @driverInspectionRequired.
@@ -6015,7 +6057,7 @@ abstract class AppLocalizations {
   /// No description provided for @driverInspectionFailed.
   ///
   /// In en, this message translates to:
-  /// **'Inspection failed - a work order was created'**
+  /// **'Inspection saved with failed items.'**
   String get driverInspectionFailed;
 
   /// No description provided for @driverInspectionsEmpty.
@@ -9231,19 +9273,19 @@ abstract class AppLocalizations {
   /// No description provided for @incidentOther.
   ///
   /// In en, this message translates to:
-  /// **'Other'**
+  /// **'Other incident'**
   String get incidentOther;
 
   /// No description provided for @incidentOpen.
   ///
   /// In en, this message translates to:
-  /// **'Open'**
+  /// **'Awaiting review'**
   String get incidentOpen;
 
   /// No description provided for @incidentClosed.
   ///
   /// In en, this message translates to:
-  /// **'Closed'**
+  /// **'Reviewed'**
   String get incidentClosed;
 
   /// No description provided for @incidentAccess.
@@ -9315,13 +9357,13 @@ abstract class AppLocalizations {
   /// No description provided for @incidentSubmissionConflict.
   ///
   /// In en, this message translates to:
-  /// **'This incident may already have been submitted. Check Reports before submitting again.'**
+  /// **'This report may already have been submitted. Check Reports before submitting again.'**
   String get incidentSubmissionConflict;
 
   /// No description provided for @incidentSubmitError.
   ///
   /// In en, this message translates to:
-  /// **'Could not submit the incident. Check your connection and try again.'**
+  /// **'Could not submit your report. Check your connection and try again.'**
   String get incidentSubmitError;
 
   /// No description provided for @incidentEventTime.

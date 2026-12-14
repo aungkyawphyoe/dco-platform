@@ -8,6 +8,7 @@ import 'package:dco_mobile/features/fleet/domain/entities/driver_plan_item.dart'
 import 'package:dco_mobile/features/fleet/domain/entities/driver_service_record.dart';
 import 'package:dco_mobile/features/fleet/domain/entities/entitlements.dart';
 import 'package:dco_mobile/features/fleet/domain/entities/inspection.dart';
+import 'package:dco_mobile/features/fleet/domain/entities/issue_report.dart';
 import 'package:dco_mobile/features/fleet/domain/entities/work_order.dart';
 import 'package:dco_mobile/features/fleet/domain/repositories/fleet_repository.dart';
 import 'package:dco_mobile/features/fuel/domain/entities/fuel_log.dart';
@@ -60,28 +61,37 @@ class FleetRepositoryImpl implements FleetRepository {
   // ── Work orders (driver) ───────────────────────────────────────────
 
   @override
-  Future<WorkOrder> createWorkOrder(
-    String orgId, {
-    required String vehicleId,
-    required int odometerKm,
-    required String issueType,
-    required String description,
-    required String urgency,
-    String? planItemId,
-  }) => _call(() async {
-    final response = await _dio.post<Map<String, dynamic>>(
-      '/organizations/$orgId/work-orders',
-      data: {
-        'vehicle_id': vehicleId,
-        'odometer_km': odometerKm,
-        'issue_type': issueType,
-        'description': description,
-        'urgency': urgency,
-        'plan_item_id': ?planItemId,
-      },
-    );
-    return WorkOrder.fromJson(response.data!);
-  });
+  Future<void> submitIssueReport(String orgId, IssueReport report) =>
+      _call(() async {
+        if (report.category.isIncident) {
+          for (final photo in report.photos) {
+            await _dio.post(
+              '/media',
+              data: FormData.fromMap({
+                'id': photo.id,
+                'purpose': 'incident_photo',
+                'vehicle_id': report.vehicleId,
+                'file': await MultipartFile.fromFile(photo.path),
+              }),
+            );
+          }
+        }
+        try {
+          await _dio.post(
+            '/organizations/$orgId/issue-reports',
+            data: report.toJson(),
+          );
+        } on DioException catch (e) {
+          final response = e.response?.data;
+          final problem = response is Map ? response['error'] : null;
+          if (e.response?.statusCode == 409 &&
+              problem is Map &&
+              problem['code'] == 'issue_report_conflict') {
+            throw const IssueReportConflict();
+          }
+          rethrow;
+        }
+      });
 
   // ── Inspections (driver) ───────────────────────────────────────────
 

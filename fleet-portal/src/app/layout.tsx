@@ -55,7 +55,7 @@ export default async function RootLayout({
         className={`${barlow.variable} ${plexSans.variable} ${plexMono.variable} ${myanmar.variable} bg-bg font-sans text-ink antialiased`}
       >
         <script nonce={nonce} dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
-        <Providers copy={copy}>{children}</Providers>
+        <Providers copy={copy} unifiedInbox={process.env.FLEET_UNIFIED_INBOX !== "off"}>{children}</Providers>
       </body>
     </html>
   );

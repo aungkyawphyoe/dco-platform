@@ -290,6 +290,14 @@
     "active": "{length} active"
   },
   "incidents": {
+    "actions": {
+      "fleet_incident_reported": "Reported",
+      "fleet_incident_updated": "Edited",
+      "fleet_incident_repair_created": "Repair created",
+      "fleet_incident_repair_linked": "Repair linked",
+      "fleet_incident_closed": "Reviewed",
+      "fleet_incident_reopened": "Reopened"
+    },
     "incidents": "Incidents",
     "fleetStaffAccessIsRequired": "Fleet staff access is required.",
     "reviewVehicleIncidentsAndTheWorkOrdersThey": "Review vehicle incidents and the work orders they generate.",
@@ -366,12 +374,12 @@
   },
   "inspections": {
     "inspections": "Inspections",
-    "newTemplate": "New template",
+    "newTemplate": "New checklist",
     "runsLogged": "Runs logged",
     "completed": "Completed",
     "inProgress": "In progress",
     "runsWithFailures": "Runs with failures",
-    "inspectionHistory": "Inspection history",
+    "inspectionHistory": "History",
     "inspectionHistoryCouldNotBeLoaded": "Inspection history could not be loaded.",
     "tryAgain": "Try again",
     "noInspectionsYet": "No inspections yet",
@@ -386,16 +394,12 @@
     "failed2": "Failed",
     "passed": "Passed",
     "noChecklistResultsRecordedYet": "No checklist results recorded yet.",
-    "checklistTemplates": "Checklist templates",
-    "noTemplates": "No templates",
-    "createAChecklistTemplateToRunInspections": "Create a checklist template to run inspections.",
-    "delete": "Delete",
-    "newInspectionTemplate": "New inspection template",
+    "checklistTemplates": "Checklists",
+    "noTemplates": "No checklists yet",
+    "createAChecklistTemplateToRunInspections": "Create a checklist so drivers can start an inspection.",
+    "newInspectionTemplate": "New checklist",
     "create": "Create",
-    "templateName": "Template name",
-    "checklistItemsOnePerLine": "Checklist items (one per line)",
-    "nameAndAtLeastOneChecklistItemAre": "Name and at least one checklist item are required",
-    "failedToCreateTemplate": "Failed to create template",
+    "templateName": "Checklist name",
     "runsLoggedWithFailures": "{length} runs logged, {failedRuns} with failures",
     "vehicle2": "Vehicle {vehicle_id}",
     "types": {
@@ -407,7 +411,23 @@
       "in_progress": "in progress",
       "completed": "completed",
       "failed": "failed"
-    }
+    },
+    "edit": "Edit",
+    "editChecklist": "Edit checklist",
+    "save": "Save changes",
+    "archive": "Archive",
+    "restore": "Restore",
+    "active": "Active",
+    "archived": "Archived",
+    "item": "Item",
+    "required": "Required",
+    "optional": "optional",
+    "addItem": "Add item",
+    "remove": "Remove",
+    "invalidChecklist": "Enter a checklist name and a distinct name for each item.",
+    "saveError": "Could not save the checklist. Try again.",
+    "moveUp": "Move up",
+    "moveDown": "Move down"
   },
   "fleetLayout": {
     "restoringSession": "Restoring session…",
@@ -1035,6 +1055,25 @@
     "none": "None"
   },
   "workOrders": {
+    "openRepairs": "{count} open repairs",
+    "all": "Needs attention",
+    "incidents": "Incidents",
+    "repairs": "Repairs",
+    "history": "History",
+    "search": "Search",
+    "query": "Vehicle or description",
+    "empty": "No matching reports",
+    "summary": "{reviews} awaiting review · {repairs} open repairs · {urgent} high or critical",
+    "reviewed": "Reviewed",
+    "pending": "Awaiting review",
+    "manage": "Edit or assign",
+    "assigned": "Assigned to",
+    "original": "Original report",
+    "severity": "Severity",
+    "changes": "Change history",
+    "clear": "Clear filters",
+    "independent": "Reviewing an incident leaves repair status unchanged.",
+    "matches": "{count} results",
     "cancelled": "cancelled",
     "cancelled2": "Cancelled: {cancellation_reason}",
     "km": "km",
@@ -1708,22 +1747,21 @@
       "note": "Set dates, odometer targets, and repeat intervals on each vehicle."
     },
     "workOrders": {
-      "overview": "Track a vehicle issue from the first report through repair or cancellation. Work orders can come from driver reports, failed inspections, or linked incident repairs.",
+      "overview": "Track a driver report or an incident repair from intake through repair or cancellation.",
       "tasks": [
         {
           "title": "Find and start a repair",
           "steps": [
-            "Open the vehicle filter and search by name or plate. You can also select View work orders on Vehicle Detail.",
-            "Under Reported, check the issue, urgency, and odometer. Select Start work and choose an assignee if needed.",
-            "Select Start and check that the order moves to In progress."
+            "Open Work Orders. Search by vehicle or description. Needs attention includes pending reviews and open repairs.",
+            "Select Incident details to check the original report, correct details or link a repair. You can close or reopen the review independently of repairs.",
+            "Use Edit or assign to choose an active manager or mechanic, change the assignment or clear it. Select Start work when the repair begins."
           ]
         },
         {
           "title": "Record the outcome",
           "steps": [
-            "After the repair, select Mark completed. Enter the cost in the displayed currency and record what was done in the resolution notes.",
-            "Select Complete. Find the order under Completed and use View service record to open the record created for the repair.",
-            "If the repair will not go ahead, select Cancel repair and enter the reason. Find the order under Cancelled."
+            "Select Mark completed, enter the cost in the displayed currency and add notes. Select Complete. Find the order under Repairs and open its service record.",
+            "Use Cancel repair and record a reason if the repair will not go ahead."
           ]
         }
       ],
@@ -1815,16 +1853,16 @@
         {
           "title": "Create a checklist",
           "steps": [
-            "As Fleet Admin, select New template and enter a name the driver will recognize, such as Van pre-trip check.",
-            "Enter one check per line under Checklist items and select Create.",
-            "Confirm the template appears under Checklist templates. Tell the driver which checklist to select when starting an inspection."
+            "Fleet Admins and Managers can select New checklist and enter a name drivers will recognize.",
+            "Use Add item to list each check. Clear Required for checks drivers may skip. Select Create.",
+            "Edit changes future inspections. Archive hides the checklist from new runs. Restore makes it available again."
           ]
         },
         {
           "title": "Review a result",
           "steps": [
-            "Find the run under Inspection history and select View details.",
-            "Review the completed checks and look for items marked as failed. Follow the linked work order when one is shown."
+            "Open History and select View details for the vehicle and date.",
+            "Review failed items and notes. Failed checks stay in history without opening a work order or incident."
           ]
         }
       ]

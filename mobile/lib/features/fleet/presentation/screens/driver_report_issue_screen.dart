@@ -4,11 +4,11 @@ import 'package:dco_mobile/core/widgets/dco_button.dart';
 import 'package:dco_mobile/core/widgets/dco_card.dart';
 import 'package:dco_mobile/core/widgets/dco_empty_state.dart';
 import 'package:dco_mobile/core/widgets/dco_text_field.dart';
+import 'package:dco_mobile/features/fleet/domain/entities/issue_report.dart';
 import 'package:dco_mobile/features/fleet/presentation/fleet_labels.dart';
 import 'package:dco_mobile/features/fleet/providers.dart';
 import 'package:dco_mobile/features/garage/providers.dart';
 import 'package:dco_mobile/generated/app_localizations.dart';
-import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -29,7 +29,7 @@ class DriverReportIssueScreen extends ConsumerWidget {
     final vehicle = activeVehicle.valueOrNull;
     if (orgId != null && vehicle != null) {
       return _ReportForm(
-        key: ValueKey((orgId, vehicle.id)),
+        key: ValueKey((ref.watch(currentUserIdProvider), orgId, vehicle.id)),
         orgId: orgId,
         vehicleId: vehicle.id,
         vehicleName: vehicle.displayName,
@@ -67,27 +67,27 @@ class _ReportForm extends ConsumerStatefulWidget {
 }
 
 class _ReportFormState extends ConsumerState<_ReportForm> {
-  static const _issueTypes = <String, IconData>{
-    'accident': Icons.car_crash_outlined,
-    'breakdown': Icons.build_outlined,
-    'wear_tear': Icons.tire_repair_outlined,
-    'scheduled_service': Icons.event_outlined,
-    'other': Icons.more_horiz,
+  static const _issueTypes = {
+    IssueCategory.accident: Icons.car_crash_outlined,
+    IssueCategory.breakdown: Icons.build_outlined,
+    IssueCategory.damage: Icons.broken_image_outlined,
+    IssueCategory.otherEvent: Icons.report_problem_outlined,
+    IssueCategory.wearTear: Icons.tire_repair_outlined,
+    IssueCategory.scheduledService: Icons.event_outlined,
+    IssueCategory.other: Icons.more_horiz,
   };
   static const _photoLimit = 5;
 
   final _odometer = TextEditingController();
   final _description = TextEditingController();
-  final _incidentId = const Uuid().v4();
+  final _submissionId = const Uuid().v4();
   final _photos = <({String id, XFile file})>[];
-  DateTime? _event;
-  String? _issueType;
-  String _urgency = 'medium';
+  DateTime _event = DateTime.now();
+  IssueCategory? _issueType;
+  String _severity = 'medium';
   String? _descriptionError, _odometerError, _requestError;
   bool _saving = false;
   bool _picking = false;
-
-  bool get _accident => _issueType == 'accident';
 
   @override
   void dispose() {
@@ -97,7 +97,7 @@ class _ReportFormState extends ConsumerState<_ReportForm> {
   }
 
   Future<void> _chooseTime() async {
-    final initial = _event ?? DateTime.now();
+    final initial = _event;
     final date = await showDatePicker(
       context: context,
       initialDate: initial,
@@ -168,13 +168,13 @@ class _ReportFormState extends ConsumerState<_ReportForm> {
     final description = _description.text.trim();
     final odometer = int.tryParse(_odometer.text.trim());
     setState(() {
-      _descriptionError = description.length < (_accident ? 1 : 10)
-          ? (_accident
+      _descriptionError = description.length < (issue.isIncident ? 1 : 10)
+          ? (issue.isIncident
                 ? s.incidentDescriptionRequired
                 : s.fleetWoDescriptionHint)
           : null;
       _odometerError =
-          !_accident &&
+          issue.opensRepair &&
               (odometer == null || odometer < 0 || odometer > 2147483647)
           ? s.required
           : null;
@@ -185,69 +185,43 @@ class _ReportFormState extends ConsumerState<_ReportForm> {
     FocusScope.of(context).unfocus();
     setState(() => _saving = true);
     try {
-      if (_accident) {
-        final dio = ref.read(dioProvider);
-        for (final photo in _photos) {
-          await dio.post(
-            '/media',
-            data: FormData.fromMap({
-              'id': photo.id,
-              'purpose': 'incident_photo',
-              'vehicle_id': widget.vehicleId,
-              'file': await MultipartFile.fromFile(photo.file.path),
-            }),
-          );
-        }
-        await dio.post(
-          '/organizations/${widget.orgId}/incidents',
-          data: {
-            'id': _incidentId,
-            'vehicle_id': widget.vehicleId,
-            'event_at': (_event ?? DateTime.now()).toUtc().toIso8601String(),
-            'category': 'accident',
-            'description': description,
-            'photo_ids': _photos.map((photo) => photo.id).toList(),
-          },
-        );
-      } else {
-        await ref
-            .read(fleetRepositoryProvider)
-            .createWorkOrder(
-              widget.orgId,
+      await ref
+          .read(fleetRepositoryProvider)
+          .submitIssueReport(
+            widget.orgId,
+            IssueReport(
+              id: _submissionId,
               vehicleId: widget.vehicleId,
-              odometerKm: odometer!,
-              issueType: issue,
+              category: issue,
+              severity: _severity,
               description: description,
-              urgency: _urgency,
-            );
-      }
+              eventAt: _event,
+              odometerKm: issue.opensRepair ? odometer : null,
+              photos: [
+                if (issue.isIncident)
+                  for (final photo in _photos)
+                    (id: photo.id, path: photo.file.path),
+              ],
+            ),
+          );
       if (!mounted) return;
-      if (_accident) {
-        refreshDriverIncidents(ref);
-      } else {
-        ref.invalidate(driverWorkOrdersProvider);
-      }
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(_accident ? s.incidentSubmitted : s.fleetWoReported),
-        ),
-      );
+      if (issue.isIncident) refreshDriverIncidents(ref);
+      if (issue.opensRepair) ref.invalidate(driverWorkOrdersProvider);
+      final message = issue == IssueCategory.breakdown
+          ? s.fleetIssueBreakdownSubmitted
+          : issue.isIncident
+          ? s.incidentSubmitted
+          : s.fleetWoReported;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(message)));
       context.pop();
     } catch (error) {
       if (!mounted) return;
-      final response = error is DioException ? error.response?.data : null;
-      final problem = response is Map ? response['error'] : null;
-      final conflict =
-          _accident &&
-          problem is Map &&
-          problem['code'] == 'incident_id_conflict';
       setState(() {
         _saving = false;
-        _requestError = conflict
+        _requestError = error is IssueReportConflict
             ? s.incidentSubmissionConflict
-            : _accident
-            ? s.incidentSubmitError
-            : s.fleetActionFailed;
+            : s.incidentSubmitError;
       });
     }
   }
@@ -259,7 +233,8 @@ class _ReportFormState extends ConsumerState<_ReportForm> {
     final tokens = context.tokens;
     final gap = SizedBox(height: tokens.space.s4);
     final dateLabels = MaterialLocalizations.of(context);
-    final event = _event ?? DateTime.now();
+    final event = _event;
+    final issue = _issueType;
     final eventLabel =
         '${dateLabels.formatMediumDate(event)}, '
         '${dateLabels.formatTimeOfDay(TimeOfDay.fromDateTime(event))}';
@@ -317,7 +292,11 @@ class _ReportFormState extends ConsumerState<_ReportForm> {
                               ? tokens.text.onAccent
                               : tokens.text.primary,
                         ),
-                        label: Text(issueTypeLabel(s, entry.key)),
+                        label: Text(
+                          entry.key == IssueCategory.other
+                              ? s.fleetIssueOtherRepair
+                              : issueTypeLabel(s, entry.key.code),
+                        ),
                         avatar: Icon(
                           entry.value,
                           size: 18,
@@ -331,9 +310,6 @@ class _ReportFormState extends ConsumerState<_ReportForm> {
                             : (selected) {
                                 if (!selected) return;
                                 setState(() {
-                                  if (entry.key == 'accident') {
-                                    _event ??= DateTime.now();
-                                  }
                                   _issueType = entry.key;
                                   _descriptionError = null;
                                   _odometerError = null;
@@ -343,12 +319,12 @@ class _ReportFormState extends ConsumerState<_ReportForm> {
                       ),
                   ],
                 ),
-                if (_issueType != null) ...[
+                if (issue != null) ...[
                   gap,
                   DcoTextField(
                     controller: _description,
                     label: s.fleetWoDescription,
-                    hint: _accident ? null : s.fleetWoDescriptionHint,
+                    hint: issue.isIncident ? null : s.fleetWoDescriptionHint,
                     errorText: _descriptionError,
                     readOnly: _saving,
                     maxLength: 2000,
@@ -356,18 +332,59 @@ class _ReportFormState extends ConsumerState<_ReportForm> {
                     textInputAction: TextInputAction.newline,
                   ),
                   gap,
-                  if (_accident) ...[
-                    DcoCard(
-                      padding: EdgeInsets.zero,
-                      child: ListTile(
-                        leading: const Icon(Icons.schedule_outlined),
-                        title: Text(s.incidentEventTime),
-                        subtitle: Text(eventLabel),
-                        trailing: const Icon(Icons.edit_outlined),
-                        onTap: _saving ? null : _chooseTime,
-                      ),
+                  DropdownButtonFormField<String>(
+                    isExpanded: true,
+                    initialValue: _severity,
+                    decoration: InputDecoration(
+                      labelText: s.fleetIssueSeverity,
+                    ),
+                    items: [
+                      for (final urgency in const [
+                        'low',
+                        'medium',
+                        'high',
+                        'critical',
+                      ])
+                        DropdownMenuItem(
+                          value: urgency,
+                          child: Text(urgencyLabel(s, urgency)),
+                        ),
+                    ],
+                    onChanged: _saving
+                        ? null
+                        : (value) =>
+                              setState(() => _severity = value ?? 'medium'),
+                  ),
+                  gap,
+                  DcoCard(
+                    padding: EdgeInsets.zero,
+                    child: ListTile(
+                      leading: const Icon(Icons.schedule_outlined),
+                      title: Text(s.incidentEventTime),
+                      subtitle: Text(eventLabel),
+                      trailing: const Icon(Icons.edit_outlined),
+                      onTap: _saving ? null : _chooseTime,
+                    ),
+                  ),
+                  SizedBox(height: tokens.space.s2),
+                  if (issue == IssueCategory.breakdown) ...[
+                    Text(
+                      s.fleetIssueBreakdownHint,
+                      style: theme.textTheme.bodySmall,
                     ),
                     SizedBox(height: tokens.space.s2),
+                  ],
+                  if (issue.opensRepair) ...[
+                    DcoTextField(
+                      controller: _odometer,
+                      label: s.fleetWoOdometerKm,
+                      errorText: _odometerError,
+                      readOnly: _saving,
+                      keyboardType: TextInputType.number,
+                    ),
+                    SizedBox(height: tokens.space.s3),
+                  ],
+                  if (issue.isIncident) ...[
                     for (final photo in _photos)
                       ListTile(
                         leading: const Icon(Icons.photo_outlined),
@@ -393,35 +410,6 @@ class _ReportFormState extends ConsumerState<_ReportForm> {
                       onPressed: _saving || _photos.length >= _photoLimit
                           ? null
                           : _pickPhotos,
-                    ),
-                  ] else ...[
-                    DcoTextField(
-                      controller: _odometer,
-                      label: s.fleetWoOdometerKm,
-                      errorText: _odometerError,
-                      readOnly: _saving,
-                      keyboardType: TextInputType.number,
-                    ),
-                    SizedBox(height: tokens.space.s3),
-                    DropdownButtonFormField<String>(
-                      initialValue: _urgency,
-                      decoration: InputDecoration(labelText: s.fleetWoUrgency),
-                      items: [
-                        for (final urgency in const [
-                          'low',
-                          'medium',
-                          'high',
-                          'critical',
-                        ])
-                          DropdownMenuItem(
-                            value: urgency,
-                            child: Text(urgencyLabel(s, urgency)),
-                          ),
-                      ],
-                      onChanged: _saving
-                          ? null
-                          : (value) =>
-                                setState(() => _urgency = value ?? 'medium'),
                     ),
                   ],
                 ],

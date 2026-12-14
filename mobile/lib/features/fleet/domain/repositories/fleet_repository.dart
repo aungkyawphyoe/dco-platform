@@ -3,6 +3,7 @@ import 'package:dco_mobile/features/fleet/domain/entities/driver_plan_item.dart'
 import 'package:dco_mobile/features/fleet/domain/entities/driver_service_record.dart';
 import 'package:dco_mobile/features/fleet/domain/entities/entitlements.dart';
 import 'package:dco_mobile/features/fleet/domain/entities/inspection.dart';
+import 'package:dco_mobile/features/fleet/domain/entities/issue_report.dart';
 import 'package:dco_mobile/features/fleet/domain/entities/work_order.dart';
 import 'package:dco_mobile/features/fuel/domain/entities/fuel_log.dart';
 
@@ -25,19 +26,7 @@ abstract class FleetRepository {
 
   // ── Work orders (driver) ──
 
-  /// Create work order — `org_driver` only (assigned vehicle).
-  /// [issueType] `scheduled_service` = maintenance Report branch (then it
-  /// shows in Maintenance history); other types are the standalone Report
-  /// Issue flow (then it shows in the pushed Reports screen).
-  Future<WorkOrder> createWorkOrder(
-    String orgId, {
-    required String vehicleId,
-    required int odometerKm,
-    required String issueType,
-    required String description,
-    required String urgency,
-    String? planItemId,
-  });
+  Future<void> submitIssueReport(String orgId, IssueReport report);
 
   // ── Inspections (driver) ──
   Future<List<InspectionTemplate>> getInspectionTemplates(String orgId);

@@ -5,6 +5,9 @@ class WorkOrder {
     required this.vehicleId,
     required this.reportedBy,
     required this.reportedAt,
+    this.eventAt,
+    this.incidentId,
+    this.severity,
     required this.odometerKm,
     required this.issueType,
     required this.description,
@@ -26,6 +29,9 @@ class WorkOrder {
       vehicleId: json['vehicle_id'] as String? ?? '',
       reportedBy: json['reported_by'] as String? ?? '',
       reportedAt: json['reported_at'] as String?,
+      eventAt: json['event_at'] as String?,
+      incidentId: json['incident_id'] as String?,
+      severity: json['severity'] as String?,
       odometerKm: (json['odometer_km'] as num?)?.toInt() ?? 0,
       issueType: json['issue_type'] as String? ?? 'other',
       description: json['description'] as String? ?? '',
@@ -45,14 +51,14 @@ class WorkOrder {
   final String orgId;
   final String vehicleId;
   final String reportedBy;
-  final String? reportedAt;
+  final String? reportedAt, eventAt, severity, incidentId;
   final int odometerKm;
   final String issueType;
   final String description;
   final String urgency;
   final List<String> photos;
 
-  /// `reported` | `in_progress` | `completed`.
+  /// `reported` | `in_progress` | `completed` | `cancelled`.
   final String status;
   final String? assignedTo;
   final String? resolvedBy;
@@ -61,5 +67,5 @@ class WorkOrder {
   final String? createdAt;
   final String? updatedAt;
 
-  bool get isOpen => status != 'completed';
+  bool get isOpen => status != 'completed' && status != 'cancelled';
 }

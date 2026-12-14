@@ -741,6 +741,8 @@ export const driverAssignments = pgTable("driver_assignments", {
 }));
 
 export const workOrders = pgTable("work_orders", {
+  eventAt: timestamp("event_at", { withTimezone: true }),
+  severity: workOrderUrgencyEnum("severity"),
   ownershipPeriodId: uuid("ownership_period_id").references(() => vehicleOwnershipPeriods.id),
   currency: text("currency").notNull().default("MMK"),
   id: uuid("id").primaryKey(),
@@ -782,6 +784,10 @@ export const fleetIncidents = pgTable("fleet_incidents", {
   orgId: uuid("org_id").notNull().references(() => organizations.id),
   vehicleId: uuid("vehicle_id").notNull().references(() => vehicles.id),
   submissionFingerprint: text("submission_fingerprint"),
+  severity: workOrderUrgencyEnum("severity").notNull().default("medium"),
+  originalReport: jsonb("original_report").$type<{
+    category: string; description: string; severity: string; eventAt: string; driverAtEventId: string | null;
+  }>(),
   reportedBy: uuid("reported_by").notNull().references(() => users.id),
   driverAtEventId: uuid("driver_at_event_id").references(() => users.id),
   eventAt: timestamp("event_at", { withTimezone: true }).notNull().defaultNow(),
@@ -800,6 +806,18 @@ export const fleetIncidents = pgTable("fleet_incidents", {
   check("fleet_incidents_closure", sql`
     (${table.closedAt} IS NULL AND ${table.closedBy} IS NULL AND ${table.reviewNote} IS NULL)
     OR (${table.closedAt} IS NOT NULL AND ${table.closedBy} IS NOT NULL)
+  `),
+]);
+
+export const fleetIssueSubmissions = pgTable("fleet_issue_submissions", {
+  id: uuid("id").primaryKey(),
+  fingerprint: text("fingerprint").notNull(),
+  incidentId: uuid("incident_id").unique().references(() => fleetIncidents.id, { onDelete: "cascade" }),
+  workOrderId: uuid("work_order_id").unique().references(() => workOrders.id, { onDelete: "cascade" }),
+}, table => [
+  check("fleet_issue_destination", sql`
+    (${table.incidentId} IS NOT NULL AND ${table.incidentId} = ${table.id})
+    OR (${table.incidentId} IS NULL AND ${table.workOrderId} IS NOT NULL AND ${table.workOrderId} = ${table.id})
   `),
 ]);
 
@@ -942,15 +960,17 @@ export const vehicleHandoverEvents = pgTable("vehicle_handover_events", {
 });
 
 export const inspectionTemplates = pgTable("inspection_templates", {
+  archived: boolean("archived").notNull().default(false),
   id: uuid("id").primaryKey(),
   orgId: uuid("org_id").notNull().references(() => organizations.id, { onDelete: "cascade" }),
   name: text("name").notNull(),
-  items: jsonb("items").notNull().default(sql`'[]'::jsonb`),
+  items: jsonb("items").$type<Array<{ item_name: string; required: boolean }>>().notNull().default(sql`'[]'::jsonb`),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
 export const inspections = pgTable("inspections", {
+  checklist: jsonb("checklist").$type<{ name: string; items: Array<{ item_name: string; required: boolean }> }>(),
   ownershipPeriodId: uuid("ownership_period_id").references(() => vehicleOwnershipPeriods.id),
   id: uuid("id").primaryKey(),
   orgId: uuid("org_id").notNull().references(() => organizations.id, { onDelete: "cascade" }),

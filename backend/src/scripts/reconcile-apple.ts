@@ -1,13 +1,13 @@
 import { Environment } from "@apple/app-store-server-library";
 import { gte } from "drizzle-orm";
 import { loadEnv } from "../config/env.js";
-import { createPgDb } from "../db/client.js";
+import { connectPgDb } from "../db/client.js";
 import { appleSubscriptions } from "../db/schema.js";
 import { AppleStoreGateway, appleSandboxAllowed, appleStoreConfigured, syncAppleSubscription } from "../lib/apple-store.js";
 
 const env = loadEnv();
 if (!appleStoreConfigured(env)) throw new Error("Apple billing must be configured");
-const { db, pool } = await createPgDb(env.DATABASE_URL);
+const { db, pool } = connectPgDb(env.DATABASE_URL);
 let checked = 0, failures = 0;
 try {
   const production = new AppleStoreGateway(env, Environment.PRODUCTION);

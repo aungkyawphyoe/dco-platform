@@ -1,7 +1,3 @@
-import { readFileSync } from "node:fs";
-import { storeWithQuota } from "../src/lib/storage.js";
-import { buildApp } from "../src/app.js";
-import { createMailer } from "../src/lib/mail.js";
 import { describe, expect, it } from "vitest";
 import { createTestApp, testEnv, uuid } from "./helpers.js";
 import { signAccess } from "../src/lib/crypto.js";
@@ -105,29 +101,19 @@ describe("driving licenses (standalone module)", () => {
     expect((await app.inject({ method: "GET", url: "/v1/users/me/license", headers: auth(owner.token) })).statusCode).toBe(404);
   });
 
-  it("retires both linked and orphaned photos while retaining credentials and unrelated media", async()=>{
-    const {app,db,client}=await createTestApp();
-    const owner=await signup(app,"legacy-driver");
-    const store=app.media;
-    await client.exec("ALTER TABLE media_objects DROP CONSTRAINT no_license_image_uploads");
-    const add=(purpose:string)=>storeWithQuota(db,store,{id:uuid(),owner:{userId:owner.id},purpose,bytes:Buffer.from([1]),contentType:"image/jpeg"});
-    const linked=await add("license_front"), orphan=await add("driving_license"), avatar=await add("profile_photo");
-    await client.exec("ALTER TABLE driving_licenses RENAME COLUMN license_expiry_date TO expiry_date; ALTER TABLE driving_licenses ADD COLUMN front_media_id uuid, ADD COLUMN back_media_id uuid, ADD COLUMN issuing_country text, ADD COLUMN categories text;");
-    await client.query("INSERT INTO driving_licenses(id,user_id,license_number,expiry_date,front_media_id) VALUES($1,$2,'AB123','2030-01-02',$3)",[uuid(),owner.id,linked.id]);
-    const migration=readFileSync(new URL("../drizzle/0035_retire_license_images.sql",import.meta.url),"utf8");
-    await client.exec(migration);await client.exec(migration);
-    expect((await client.query("SELECT license_number,license_expiry_date::text FROM driving_licenses")).rows).toEqual([{license_number:"AB123",license_expiry_date:"2030-01-02"}]);
-    const token=store.signDownload(linked.id).token;
-    expect((await app.inject({url:`/v1/media/${linked.id}/content?token=${token}`})).statusCode).toBe(404);
-    await app.close();
-    const restarted=await buildApp({env:testEnv,db,media:store,mailer:createMailer(testEnv)});
+  it("rejects license photos at the database boundary", async () => {
+    const {app, client} = await createTestApp();
     try {
-      await restarted.ready();
-      for(const photo of [linked,orphan]) await expect(store.get(photo.blobKey)).rejects.toThrow();
-      expect(await store.get(avatar.blobKey)).toEqual(Buffer.from([1]));
-      expect((await client.query("SELECT media_id FROM media_cleanup")).rows).toEqual([]);
-    } finally {await restarted.close();await client.close();}
+      const owner = await signup(app, "driver-photo");
+      for (const purpose of ["license_front", "license_back", "driving_license"]) {
+        await expect(client.query(
+          "INSERT INTO media_objects(id,user_id,blob_key,content_type,byte_size,purpose) VALUES($1,$2,$3,'image/jpeg',1,$4)",
+          [uuid(), owner.id, uuid(), purpose],
+        )).rejects.toThrow("no_license_image_uploads");
+      }
+    } finally { await app.close(); }
   });
+
   it("requires both credentials for fleet drivers and marks the 30-day boundary", async()=>{
     const {app,client}=await createTestApp();
     try {

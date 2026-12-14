@@ -1,5 +1,6 @@
 "use client";
 
+import { useUnifiedInbox } from "@/app/providers";
 import type { Dictionary } from "@/i18n/types";
 import { useFleetCopy } from "@/i18n/context";
 import Image from "next/image";
@@ -11,7 +12,7 @@ import { FleetNavIcon, type FleetIconName } from "./fleet-nav-icon";
 type NavItem = { href: string; label: string; icon: FleetIconName };
 type NavGroup = { section: string; items: NavItem[] };
 
-function getNavForRole(role: string | null, copy: Dictionary["sidebar"]): NavGroup[] {
+function getNavForRole(role: string | null, copy: Dictionary["sidebar"], unifiedInbox: boolean): NavGroup[] {
   const admin = role === "org_admin";
   const manager = role === "org_manager";
   const mechanic = role === "org_mechanic";
@@ -39,7 +40,7 @@ function getNavForRole(role: string | null, copy: Dictionary["sidebar"]): NavGro
       items: [
         { href: "/work-orders", label: copy.workOrders, icon: "workOrders" },
         { href: "/inspections", label: copy.inspections, icon: "inspections" },
-        ...(hasDataAccess ? [{ href: "/incidents", label: copy.incidents, icon: "incidents" } as const] : []),
+        ...(!unifiedInbox && hasDataAccess ? [{ href: "/incidents", label: copy.incidents, icon: "incidents" } as const] : []),
         ...(canManage ? [
           { href: "/trips", label: copy.trips, icon: "trips" } as const,
           { href: "/routes", label: copy.routes, icon: "routes" } as const,
@@ -79,7 +80,7 @@ export function Sidebar({ collapsed = false, onNavigate }: {
 }) {
   const copy = useFleetCopy("sidebar");
   const pathname = usePathname();
-  const nav = getNavForRole(useOrgRole(), copy).filter((group) => group.items.length > 0);
+  const nav = getNavForRole(useOrgRole(), copy, useUnifiedInbox()).filter((group) => group.items.length > 0);
 
   return (
     <>

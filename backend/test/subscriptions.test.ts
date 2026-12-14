@@ -59,7 +59,7 @@ describe('admin billing', () => {
         const org = uuid();
         await ctx.db.insert(organizations).values({ id: org, name: 'Legacy', type: 'commercial', adminUserId: o.id, createdBy: o.id, billingMigrated: false });
         await ctx.db.update(plans).set({ priceMonthlyMmk: 4321 }).where(eq(plans.id, 'lite'));
-        await applyInitSql(sql => ctx.client.exec(sql));
+        await applyInitSql(ctx.client);
         expect((await ctx.db.select().from(organizations).where(eq(organizations.id, org)))[0].billingMigrated).toBe(false);
         expect((await ctx.db.select().from(plans).where(eq(plans.id, 'lite')))[0].priceMonthlyMmk).toBe(4321);
     });
@@ -93,7 +93,7 @@ describe('admin billing', () => {
         expect((await ctx.app.inject({method:'PATCH',url:`/v1/admin/subscriptions/${grant.json().id}`,headers:admin,payload:{version:1,action:'revoke',reason:'Review correction'}})).statusCode).toBe(200);
         expect(await organizationBilling(ctx.db,id)).toMatchObject({migrated:true,writable:false,status:'read_only'});
     });
-    it('cleans pre-launch accounts once while preserving real access and stored records', async () => {
+    it('preserves customer plans, access and stored records on restart', async () => {
         const legacy = await owner(), paid = await owner(), store = await owner();
         await ctx.db.update(users).set({ plan: 'standard' }).where(eq(users.id, legacy.id));
         const org = uuid(), activeOrg = uuid();
@@ -107,24 +107,20 @@ describe('admin billing', () => {
         await ctx.db.insert(playSubscriptions).values({ purchaseToken: uuid(), userId: store.id, productId: 'standard', basePlanId: 'monthly', plan: 'standard', state: 'SUBSCRIPTION_STATE_ACTIVE', expiresAt: new Date(Date.now() + DAY), autoRenewing: true, acknowledged: true });
         const termsBefore = await ctx.db.select().from(subscriptionTerms);
         const storeBefore = await ctx.db.select().from(playSubscriptions);
-        // Simulate an existing deployment immediately before this migration.
-        await ctx.client.exec("DELETE FROM billing_migrations WHERE name = 'prelaunch_test_accounts'");
-        await applyInitSql(sql => ctx.client.exec(sql));
-        expect(await effectiveSubscription(ctx.db, legacy.id)).toMatchObject({ plan: 'free', user: { billingManaged: true } });
+        const personalBefore = await effectiveSubscription(ctx.db, legacy.id);
+        const billingBefore = await organizationBilling(ctx.db, org);
+        await applyInitSql(ctx.client);
+        expect((await effectiveSubscription(ctx.db, legacy.id)).plan).toBe(personalBefore.plan);
         expect((await effectiveSubscription(ctx.db, paid.id)).plan).toBe('lite');
         expect((await effectiveSubscription(ctx.db, store.id)).plan).toBe('standard');
-        expect(await organizationBilling(ctx.db, org)).toMatchObject({ migrated: true, writable: false, status: 'read_only' });
+        expect(await organizationBilling(ctx.db, org)).toMatchObject({ migrated: billingBefore.migrated, writable: billingBefore.writable, status: billingBefore.status });
         expect(await organizationBilling(ctx.db, activeOrg)).toMatchObject({ migrated: true, writable: true, status: 'active' });
         expect(await ctx.db.select().from(subscriptionTerms)).toEqual(termsBefore);
         expect(await ctx.db.select().from(playSubscriptions)).toEqual(storeBefore);
         expect(await ctx.db.select().from(vehicles).where(eq(vehicles.id, vehicleId))).toHaveLength(1);
-        const list = await ctx.app.inject({ method: 'GET', url: '/v1/admin/subscriptions', headers: admin });
-        expect(list.json().legacy).toEqual([]);
-        expect(list.json().awaiting_review).toEqual([]);
-        // A restart must not repeat the one-time cleanup on later test fixtures.
         const later = await owner();
         await ctx.db.update(users).set({ plan: 'lite' }).where(eq(users.id, later.id));
-        await applyInitSql(sql => ctx.client.exec(sql));
+        await applyInitSql(ctx.client);
         expect((await effectiveSubscription(ctx.db, later.id)).plan).toBe('lite');
     });
 

@@ -14,8 +14,7 @@ export function baseUsernameFromEmail(email: string): string {
   return base.slice(0, 30);
 }
 
-/** First free username derived from the email: base, then base_2, base_3, …
- *  Mirrors the backfill rule in drizzle/0007_users_username.sql. */
+/** First free username derived from the email: base, then base_2, base_3, … */
 export async function generateUniqueUsername(db: Db, email: string): Promise<string> {
   const base = baseUsernameFromEmail(email);
   let candidate = base;

@@ -55,7 +55,7 @@ it('scopes reports and exports, locks currency, keeps transferred expenses scope
     const [mirroredExpense] = await db.select().from(expenses).where(eq(expenses.sourceId, historicalFuel.id));
     expect(Number(mirroredExpense.amount)).toBe(1234);
     await db.insert(expenses).values({id:crypto.randomUUID(),vehicleId,category:'parking',amount:'888888',incurredOn:'2026-05-01'});
-    await applyInitSql(s=>client.exec(s));
+    await applyInitSql(client);
     const frozen=await app.inject({url:`${base}/report?${query}`,headers});
     expect(frozen.statusCode,frozen.body).toBe(200); expect(frozen.json().total_cost).toBe(total - Number(historical.amount) - Number(historicalFuel.cost) + 1234); expect(frozen.json().vehicles[0].status).toBe('transferred');
     expect((await app.inject({url:`${base}/report?${query}&active=true`,headers})).json().total_cost).toBe(0);

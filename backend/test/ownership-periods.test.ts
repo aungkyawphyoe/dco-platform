@@ -1,21 +1,15 @@
 import { PGlite } from '@electric-sql/pglite';
-import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { applyInitSql } from '../src/db/migrate.js';
 
-const migration = readFileSync(new URL('../drizzle/0040_vehicle_ownership_periods.sql', import.meta.url), 'utf8');
 const owner = '00000000-0000-4000-8000-000000000001';
 const buyer = '00000000-0000-4000-8000-000000000002';
 const vehicle = '00000000-0000-4000-8000-000000000003';
 const org = '00000000-0000-4000-8000-000000000004';
 const service = '00000000-0000-4000-8000-000000000005';
-async function fixture(legacy = false) {
+async function fixture() {
   const db = new PGlite();
-  let beforeOwnershipMigration = true;
-  await applyInitSql(async sql => {
-    if (sql === migration) beforeOwnershipMigration = false;
-    if (!legacy || beforeOwnershipMigration) await db.exec(sql);
-  });
+  await applyInitSql(db);
   await db.exec(`INSERT INTO users(id,username,email) VALUES
     ('${owner}','period-owner','period-owner@test.local'),('${buyer}','period-buyer','period-buyer@test.local');
     INSERT INTO vehicles(id,user_id,name,make,model,year,license_plate,vin,fuel_type,mileage)
@@ -52,23 +46,8 @@ describe('ownership attribution foundation', () => {
       await expect(db.exec(`UPDATE service_records SET ownership_period_id=(SELECT id FROM vehicle_ownership_periods WHERE vehicle_id='${vehicle}' AND ended_at IS NULL) WHERE id='${service}'`)).rejects.toThrow('ownership_attribution_immutable');
       await expect(db.exec(`INSERT INTO parts(id,vehicle_id,name,ownership_period_id) VALUES(gen_random_uuid(),'${vehicle}','Spoofed','${period}')`)).rejects.toThrow('ownership_period_mismatch');
       const periods = (await db.query('SELECT id FROM vehicle_ownership_periods')).rows;
-      await db.exec(migration);
+      await applyInitSql(db);
       expect((await db.query('SELECT id FROM vehicle_ownership_periods')).rows).toEqual(periods);
-    } finally { await db.close(); }
-  });
-
-  it('flags legacy history without inventing ownership, and preserves it on reapplication', async () => {
-    const db = await fixture(true);
-    try {
-      await addService(db);
-      await db.exec(migration);
-      expect((await db.query('SELECT ownership_period_id FROM service_records')).rows).toEqual([{ownership_period_id:null}]);
-      expect((await db.query(`SELECT entity_id FROM ownership_migration_reviews WHERE entity_type='service_records'`)).rows).toEqual([{entity_id:service}]);
-      await db.exec(migration);
-      expect((await db.query(`SELECT entity_id FROM ownership_migration_reviews WHERE entity_type='service_records'`)).rows).toHaveLength(1);
-      expect((await db.query('SELECT total_cost::text FROM service_records')).rows).toEqual([{total_cost:'100.00'}]);
-      await expect(db.exec(`INSERT INTO vehicle_ownership_periods(vehicle_id,user_id,org_id,origin) VALUES('${vehicle}','${buyer}','${org}','observed')`)).rejects.toThrow();
-      await expect(db.exec(`INSERT INTO vehicle_ownership_periods(vehicle_id,user_id,origin) VALUES('${vehicle}','${buyer}','observed')`)).rejects.toThrow();
     } finally { await db.close(); }
   });
 });

@@ -9247,6 +9247,203 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/organizations/{id}/issue-reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Submit an assigned driver's issue once
+         * @description Retry the same ID and content. Breakdowns create an incident and a linked repair. Accident, damage and other_event create only an incident. Other categories create only a repair and require at least ten description characters. Include odometer_km exactly when creating a repair and photo_ids only for incidents.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        /** Format: uuid */
+                        vehicle_id: string;
+                        /** Format: date-time */
+                        event_at: string;
+                        /** @enum {string} */
+                        category: "breakdown" | "accident" | "damage" | "other_event" | "wear_tear" | "scheduled_service" | "other";
+                        /** @enum {string} */
+                        severity: "low" | "medium" | "high" | "critical";
+                        description: string;
+                        odometer_km?: number;
+                        photo_ids?: string[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Submission receipt including the linked repair ID for breakdowns */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            /** @enum {string} */
+                            kind: "incident" | "work_order";
+                            /** Format: uuid */
+                            work_order_id?: string;
+                        };
+                    };
+                };
+                /** @description Submission ID reused with different content */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/organizations/{id}/work-order-inbox": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * List actionable groups, incidents, repairs or resolved history
+         * @description Each page contains up to 50 entries. Counts cover the visible fleet or selected vehicle. Mechanics only see assigned repairs and their incidents.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    page?: number;
+                    view?: "all" | "incidents" | "repairs" | "history";
+                    q?: string;
+                    vehicle_id?: string;
+                    order_id?: string;
+                };
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Work order workspace */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            total: number;
+                            hasMore: boolean;
+                            counts: {
+                                openRepairs: number;
+                                openIncidents: number;
+                                urgentRepairs: number;
+                            };
+                            items: ({
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                kind: "incident";
+                                incident: components["schemas"]["FleetIncident"];
+                                repairs: components["schemas"]["FleetRepair"][];
+                            } | {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                kind: "work_order";
+                                order: components["schemas"]["FleetRepair"];
+                            })[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/organizations/{id}/work-orders/{workOrderId}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                workOrderId: string;
+            };
+            cookie?: never;
+        };
+        /** Read manager-only repair changes in chronological order */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                    workOrderId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Changes recorded since rollout */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            items: {
+                                /** Format: uuid */
+                                actorId: string;
+                                /** Format: date-time */
+                                at: string;
+                                before: components["schemas"]["FleetRepair"];
+                                after: components["schemas"]["FleetRepair"];
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/organizations/{id}/incidents": {
         parameters: {
             query?: never;
@@ -9310,6 +9507,8 @@ export interface paths {
                         vehicle_id: string;
                         /** Format: date-time */
                         event_at?: string;
+                        /** @enum {string} */
+                        severity?: "low" | "medium" | "high" | "critical";
                         /** @enum {string} */
                         category: "accident" | "breakdown" | "damage" | "other";
                         description: string;
@@ -9424,6 +9623,25 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["FleetIncident"] & {
+                            originalReport?: {
+                                /** @enum {string} */
+                                category: "accident" | "breakdown" | "damage" | "other";
+                                /** @enum {string} */
+                                severity: "low" | "medium" | "high" | "critical";
+                                description: string;
+                                /** Format: date-time */
+                                eventAt: string;
+                                /** Format: uuid */
+                                driverAtEventId: string | null;
+                            } | null;
+                            history?: {
+                                /** Format: uuid */
+                                actorId: string;
+                                action: string;
+                                /** Format: date-time */
+                                at: string;
+                                note: string | null;
+                            }[];
                             photoIds: string[];
                             repairs: {
                                 /** Format: uuid */
@@ -9464,6 +9682,10 @@ export interface paths {
                     "application/json": {
                         /** Format: date-time */
                         event_at?: string;
+                        /** @enum {string} */
+                        severity?: "low" | "medium" | "high" | "critical";
+                        /** Format: date-time */
+                        expected_updated_at?: string;
                         /** @enum {string} */
                         category?: "accident" | "breakdown" | "damage" | "other";
                         description?: string;
@@ -9519,6 +9741,8 @@ export interface paths {
             requestBody?: {
                 content: {
                     "application/json": {
+                        /** Format: date-time */
+                        expected_updated_at?: string;
                         review_note?: string;
                     };
                 };
@@ -9564,7 +9788,14 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            requestBody?: never;
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /** Format: date-time */
+                        expected_updated_at?: string;
+                    };
+                };
+            };
             responses: {
                 /** @description Incident */
                 200: {
@@ -9836,7 +10067,7 @@ export interface paths {
         options?: never;
         head?: never;
         /**
-         * Advance or cancel a work order (completion requires cost → auto service record)
+         * Edit, assign, advance or cancel a work order
          * @description Status must advance reported → in_progress → completed without skipping. Transition to completed accepts/requires completion_cost (>= 0) plus optional resolution notes and parts (free-text names allowed). A reported or in_progress work order may instead be cancelled with a cancellation_reason so handover can proceed. Completion is Admin/Manager only, stamps the report-time odometer on the auto-created service record, and advances the linked plan item when work_orders.plan_item_id is set. The auto service record is portal-side only (driver history shows the WO row status).
          */
         patch: {
@@ -9852,8 +10083,17 @@ export interface paths {
             requestBody: {
                 content: {
                     "application/json": {
+                        /** Format: date-time */
+                        expected_updated_at?: string;
+                        /** Format: uuid */
+                        assigned_to?: string | null;
+                        description?: string;
                         /** @enum {string} */
-                        status: "in_progress" | "completed" | "cancelled";
+                        urgency?: "low" | "medium" | "high" | "critical";
+                        /** @enum {string} */
+                        issue_type?: "accident" | "breakdown" | "wear_tear" | "scheduled_service" | "other";
+                        /** @enum {string} */
+                        status?: "in_progress" | "completed" | "cancelled";
                         /** @description Required when status=cancelled */
                         cancellation_reason?: string;
                         currency?: components["schemas"]["OperationalCurrency"];
@@ -9890,10 +10130,13 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List inspection templates */
+        /** List active inspection checklists */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    /** @description Fleet admins and managers can include archived checklists. */
+                    include_archived?: boolean;
+                };
                 header?: never;
                 path: {
                     id: string;
@@ -9902,17 +10145,21 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description Templates */
+                /** @description Checklists */
                 200: {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "application/json": {
+                            items: components["schemas"]["InspectionTemplate"][];
+                        };
+                    };
                 };
             };
         };
         put?: never;
-        /** Create an inspection template */
+        /** Create a checklist as a fleet admin or manager */
         post: {
             parameters: {
                 query?: never;
@@ -9924,7 +10171,7 @@ export interface paths {
             };
             requestBody: {
                 content: {
-                    "application/json": Record<string, never>;
+                    "application/json": components["schemas"]["InspectionChecklist"];
                 };
             };
             responses: {
@@ -9933,7 +10180,9 @@ export interface paths {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "application/json": components["schemas"]["InspectionTemplate"];
+                    };
                 };
             };
         };
@@ -9978,7 +10227,7 @@ export interface paths {
         };
         options?: never;
         head?: never;
-        /** Update an inspection template */
+        /** Edit, archive or restore a checklist as a fleet admin or manager */
         patch: {
             parameters: {
                 query?: never;
@@ -9989,9 +10238,13 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            requestBody?: {
+            requestBody: {
                 content: {
-                    "application/json": Record<string, never>;
+                    "application/json": {
+                        name?: string;
+                        items?: components["schemas"]["InspectionChecklist"]["items"];
+                        archived?: boolean;
+                    };
                 };
             };
             responses: {
@@ -10000,7 +10253,9 @@ export interface paths {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "application/json": components["schemas"]["InspectionTemplate"];
+                    };
                 };
                 404: components["responses"]["Error"];
             };
@@ -10026,7 +10281,7 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description Inspection records including vehicle_id, vehicle_name, and vehicle_license_plate for each entry. */
+                /** @description Inspection records including vehicle_id, vehicle_name, vehicle_license_plate, driver_name and the start checklist snapshot when available. */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -10052,13 +10307,14 @@ export interface paths {
                 };
             };
             responses: {
-                /** @description Inspection started */
+                /** @description Inspection started with a snapshot of the active checklist in checklist */
                 201: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content?: never;
                 };
+                404: components["responses"]["Error"];
             };
         };
         delete?: never;
@@ -10080,7 +10336,10 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Complete an inspection and create a work order if failed */
+        /**
+         * Submit an inspection without creating work orders or incidents
+         * @description Supply one explicit ok or not_ok result per required item on the start checklist. Optional items may be omitted. Any not_ok result marks the inspection failed.
+         */
         patch: {
             parameters: {
                 query?: never;
@@ -10105,6 +10364,9 @@ export interface paths {
                     content?: never;
                 };
                 400: components["responses"]["Error"];
+                404: components["responses"]["Error"];
+                409: components["responses"]["Error"];
+                422: components["responses"]["Error"];
             };
         };
         trace?: never;
@@ -10900,7 +11162,7 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description Driver inspections */
+                /** @description Driver inspections with original checklist snapshots when available */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -13069,6 +13331,26 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        InspectionChecklist: {
+            name: string;
+            /** @description Item names must be distinct after trimming and case folding. */
+            items: {
+                item_name: string;
+                /** @default true */
+                required: boolean;
+            }[];
+        };
+        InspectionTemplate: components["schemas"]["InspectionChecklist"] & {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            org_id: string;
+            archived: boolean;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
         TripCompletion: {
             /** Format: uuid */
             id: string;
@@ -13236,6 +13518,51 @@ export interface components {
             /** Format: uuid */
             work_order_id: string | null;
         };
+        FleetRepair: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            org_id: string;
+            /** Format: uuid */
+            vehicle_id: string;
+            /** Format: uuid */
+            reported_by: string;
+            /** Format: date-time */
+            reported_at: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+            /** Format: date-time */
+            event_at: string | null;
+            /** Format: date-time */
+            resolved_at: string | null;
+            /** Format: date-time */
+            cancelled_at: string | null;
+            /** @enum {string} */
+            urgency: "low" | "medium" | "high" | "critical";
+            /** @enum {string} */
+            severity: "low" | "medium" | "high" | "critical";
+            description: string;
+            issue_type: string;
+            status: string;
+            currency: string;
+            photos: string[];
+            odometer_km: number;
+            /** Format: uuid */
+            assigned_to: string | null;
+            /** Format: uuid */
+            plan_item_id: string | null;
+            /** Format: uuid */
+            resolved_by: string | null;
+            /** Format: uuid */
+            cancelled_by: string | null;
+            /** Format: uuid */
+            completed_service_record_id: string | null;
+            completion_cost: number | null;
+            resolution_notes: string | null;
+            cancellation_reason: string | null;
+        };
         FleetIncident: {
             /** Format: uuid */
             id: string;
@@ -13251,6 +13578,8 @@ export interface components {
             eventAt: string;
             /** @enum {string} */
             category: "accident" | "breakdown" | "damage" | "other";
+            /** @enum {string} */
+            severity: "low" | "medium" | "high" | "critical";
             description: string;
             /** Format: uuid */
             closedBy: string | null;

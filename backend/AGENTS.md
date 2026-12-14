@@ -9,7 +9,7 @@
 ## Work in this package
 
 - Find route registration in `src/app.ts` and handlers in `src/modules/`. Find runtime configuration in `src/config/env.ts`.
-- Change `src/db/schema.ts` and add numbered SQL under `drizzle/` when updating the database. Register the SQL in `src/db/migrate.ts` and verify it can run again on an existing database.
+- Change `src/db/schema.ts` and add the next sequential SQL file under `drizzle/migrations/`. The runner discovers it automatically. Put optional one-time reference data under `drizzle/seeds/` with the same filename. Keep applied versions immutable. Verify a fresh installation and a repeat run on a tracked database. See the [baseline guide](../docs/database-baseline.md).
 - Update [OpenAPI](../architecture/openapi.yaml) when an HTTP contract changes. Regenerate types in affected web apps with `npm run gen:api`.
 - Follow the [database boundary](../docs/security-database-boundary.md) and [deployment runbook](../docs/azure-deploy.md) for production migrations. Apply them with the migration role before rollout.
 

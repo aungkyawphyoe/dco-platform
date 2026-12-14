@@ -2862,6 +2862,30 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fleetWoStatusInProgress => 'In progress';
 
   @override
+  String get fleetWoStatusCancelled => 'Cancelled';
+
+  @override
+  String get fleetIssueSeverity => 'Severity';
+
+  @override
+  String get fleetIssueOtherRepair => 'Other repair';
+
+  @override
+  String get fleetIssueBreakdownHint =>
+      'A breakdown opens an incident review and a linked repair.';
+
+  @override
+  String get fleetIssueBreakdownSubmitted =>
+      'Breakdown reported and repair opened.';
+
+  @override
+  String get fleetIssueLinkedRepairs => 'Linked repairs';
+
+  @override
+  String get fleetIssueRepairNote =>
+      'Incident review and repairs are tracked separately.';
+
+  @override
   String get fleetWoStatusCompleted => 'Completed';
 
   @override
@@ -3146,7 +3170,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get driverInspectionNoTemplatesBody =>
-      'Ask an org admin to create a checklist template.';
+      'Ask a fleet admin or manager to create or restore a checklist.';
 
   @override
   String get driverInspectionRequired => 'required';
@@ -3164,8 +3188,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get driverInspectionCompleted => 'Inspection completed';
 
   @override
-  String get driverInspectionFailed =>
-      'Inspection failed - a work order was created';
+  String get driverInspectionFailed => 'Inspection saved with failed items.';
 
   @override
   String get driverInspectionsEmpty => 'No inspections yet';
@@ -5012,13 +5035,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get incidentDamage => 'Damage';
 
   @override
-  String get incidentOther => 'Other';
+  String get incidentOther => 'Other incident';
 
   @override
-  String get incidentOpen => 'Open';
+  String get incidentOpen => 'Awaiting review';
 
   @override
-  String get incidentClosed => 'Closed';
+  String get incidentClosed => 'Reviewed';
 
   @override
   String get incidentAccess => 'Fleet access is required.';
@@ -5055,11 +5078,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get incidentSubmissionConflict =>
-      'This incident may already have been submitted. Check Reports before submitting again.';
+      'This report may already have been submitted. Check Reports before submitting again.';
 
   @override
   String get incidentSubmitError =>
-      'Could not submit the incident. Check your connection and try again.';
+      'Could not submit your report. Check your connection and try again.';
 
   @override
   String get incidentEventTime => 'Event time';

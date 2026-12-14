@@ -17,7 +17,7 @@ Status: **stage 1 of 3 complete.** Stages 2 and 3 are deliberately deferred; the
 1. **Runtime role `dco_app`.** `LOGIN`, no `SUPERUSER`, `CREATEDB`, `CREATEROLE`, `REPLICATION` or `BYPASSRLS`. Grants: `SELECT, INSERT, UPDATE, DELETE` on all 77 tables, `USAGE/SELECT` on sequences, `EXECUTE` on functions, `USAGE` on schema `public`. No `CREATE`, no `TRUNCATE`, no `TRIGGER`, no `REFERENCES`. Definition: [`infra/sql/app-role.sql`](../infra/sql/app-role.sql).
 2. **Migrations moved out of the boot path.** `DB_MIGRATE_ON_START=off` in production. The API now calls `connectPgDb` instead of `createPgDb`, so it never issues DDL. Migrations run out of band with the administrator credential (`npm run db:migrate:compiled`).
 3. **Secret swap.** `DATABASE_URL` points at `database-url-app` (`dco_app`). `database-url` (`dcoadmin`) is retained for migrations only.
-4. **Default privileges.** `ALTER DEFAULT PRIVILEGES FOR ROLE dcoadmin` keeps tables created by future migrations reachable by `dco_app`.
+4. **Default privileges.** `ALTER DEFAULT PRIVILEGES FOR ROLE dcoadmin` keeps application tables created by future migrations reachable by `dco_app`. The runner and grants script revoke access to the `schema_migrations` ledger.
 
 ### Verified
 

@@ -306,8 +306,8 @@ Enable organizations to:
 > I want to see vehicles flagged as "lemons" (cost-per-mile exceeding threshold)  
 > So that I can consider replacing or divesting high-cost vehicles.
 
-### US-FLT-030: Fleet Owner Manages Inspection Templates
-> As a Fleet Owner,  
+### US-FLT-030: Fleet Admin or Manager Manages Inspection Templates
+> As a Fleet Admin or Manager,
 > I want to create and edit inspection checklist templates with configurable items  
 > So that inspections match my fleet's specific requirements.
 
@@ -583,7 +583,8 @@ Enable organizations to:
 
 **Rules:**
 - 3-step lifecycle: `reported` → `in_progress` → `completed`
-- Two creation paths: **Report Issue** (standalone driver form — breakdown/accident/wear/other) and the maintenance **Report** branch (from the Maintenance tab's Register-service form, typically `scheduled_service`, optionally plan-linked)
+- **Report Issue** routes driver breakdowns to an incident and linked repair, other events to review, and ordinary repair requests directly to Work Orders. Managers can link or create repairs from an open incident. See [incident cases](fleet-incidents.md).
+- Managers can assign and reassign an active manager or mechanic, or clear the assignment, without changing status. External assignments are deferred.
 - Driver creates work order; Owner/Manager approves and resolves
 - `reported` → `in_progress`: Owner/Manager assigns and begins work
 - `in_progress` → `completed`: **Admin/Manager only** — completion requires `completion_cost` (400 `completion_cost_required` when missing), optional resolution notes and parts (free-text names allowed; `service_record_parts.part_id` is nullable)
@@ -623,10 +624,10 @@ Enable organizations to:
 ```
 
 **Rules:**
-- Driver completes inspection using org's template
+- Starting an inspection saves the active checklist name and ordered definitions. Later edits and archiving leave this run unchanged.
 - All required items must be completed
 - If any item is `not_ok`, inspection status is `failed` (not `completed`)
-- `failed` inspections auto-generate a work order for the issue
+- Failed inspections stay in history. No result creates a work order or incident.
 - Pre-trip: completed before driving (start of the day's use)
 - Post-trip: completed after finishing (end of the day's use)
 - Random: Owner/Manager can request ad-hoc inspection
@@ -638,7 +639,8 @@ Enable organizations to:
 | `id` | UUID, PK |
 | `org_id` | FK → `organizations.id` |
 | `name` | String, required, max 100 |
-| `items` | JSON array of checklist item definitions |
+| `items` | JSON array of checklist item definitions with unique names |
+| `archived` | Defaults to false. Archived checklists cannot start new runs. |
 | `created_at` | Timestamp |
 | `updated_at` | Timestamp |
 
@@ -655,8 +657,7 @@ Enable organizations to:
 - Template is org-scoped (not global)
 - Items are ordered (display order matters)
 - Required items must be completed; optional items can be skipped
-- Default items: Tires, Lights, Brakes, Fluids, Cleanliness, Documents, Exterior, Interior
-- Org Admin can add, remove, reorder, and toggle required/optional per item
+- Fleet Admins and Managers can edit item names, order and required flags, archive checklists and restore them.
 
 ### 13. Driver Assignments
 
@@ -759,7 +760,7 @@ Enable organizations to:
 | POST | `/v1/organizations/:id/vehicles/import` | `dco-owner` | CSV import vehicles — Admin only |
 | GET | `/v1/organizations/:id/warranty-templates` | `dco-owner` | List warranty templates |
 | POST | `/v1/organizations/:id/warranty-templates` | `dco-owner` | Create warranty template — Admin only |
-| PATCH | `/v1/organizations/:id/warranty-templates/:templateId` | `dco-owner` | Update template — Admin only |
+| PATCH | `/v1/organizations/:id/warranty-templates/:templateId` | `dco-owner` | Edit, archive or restore checklist — Admin or Manager |
 | DELETE | `/v1/organizations/:id/warranty-templates/:templateId` | `dco-owner` | Delete template — Admin only |
 | POST | `/v1/organizations/:id/vehicles/:vehicleId/transfer` | `dco-fleet` | Existing immediate endpoint — Admin only; replacement workflow pending per showroom handover plan |
 | GET | `/v1/organizations/:id/transferred` | `dco-owner` | List transferred vehicles (audit) |
@@ -778,9 +779,9 @@ Enable organizations to:
 | GET | `/v1/organizations/:id/inspections` | `dco-owner` | List inspections (filtered by role) |
 | PATCH | `/v1/organizations/:id/inspections/:inspectionId` | `dco-owner` | Complete/fail inspection — Driver |
 | GET | `/v1/organizations/:id/inspection-templates` | `dco-owner` | List inspection templates |
-| POST | `/v1/organizations/:id/inspection-templates` | `dco-owner` | Create template — Admin only |
-| PATCH | `/v1/organizations/:id/inspection-templates/:templateId` | `dco-owner` | Update template — Admin only |
-| DELETE | `/v1/organizations/:id/inspection-templates/:templateId` | `dco-owner` | Delete template — Admin only |
+| POST | `/v1/organizations/:id/inspection-templates` | `dco-fleet` | Create checklist — Admin or Manager |
+| PATCH | `/v1/organizations/:id/inspection-templates/:templateId` | `dco-fleet` | Edit, archive or restore checklist — Admin or Manager |
+| DELETE | `/v1/organizations/:id/inspection-templates/:templateId` | `dco-fleet` | Delete template — Admin only |
 | POST | `/v1/organizations/:id/assignments` | `dco-owner` | Assign vehicle to driver — Owner/Manager |
 | GET | `/v1/organizations/:id/assignments` | `dco-owner` | List assignments |
 | DELETE | `/v1/organizations/:id/assignments/:assignmentId` | `dco-owner` | Unassign — Owner/Manager |
@@ -885,10 +886,10 @@ Mobile serves personal owners and the restricted **Driver** surface. Fleet manag
 - Entry: Dashboard Quick Actions → **Start Inspection**
 - Select type: Pre-trip / Post-trip
 - Checklist items loaded from org's template
-- Each item: Tap to toggle OK/Not OK, optional photo, optional notes
-- Required items marked with asterisk
+- Choose OK or Not OK explicitly for each required item. Optional items may be skipped.
+- Required and optional items are labeled
 - Submit → Inspection completed (or failed if any item is not_ok)
-- Failed inspection auto-generates work order
+- Failed items are recorded in inspection history
 - History: inspections also listed in the pushed **Reports** screen
 
 #### Driver - Refuel Screen
@@ -996,8 +997,8 @@ Mobile serves personal owners and the restricted **Driver** surface. Fleet manag
 - **Filters**: Status, type, vehicle, driver, date range
 - **Row actions**: View detail, review failure
 - **Detail view**: Checklist items with OK/Not OK status, photos, notes
-- **Failed inspections**: Link to auto-generated work order
-- **Template Management**: Create/edit/delete inspection templates, manage checklist items
+- **Failed inspections** appear in History with the submitted item results and notes.
+- **Checklists** opens first. Fleet Admins and Managers can create, edit, archive and restore checklists.
 
 #### Driver Assignments — Route: `/drivers`
 - **Active assignments table**: Driver name, vehicle, assigned date, duration
@@ -1088,7 +1089,7 @@ Mobile serves personal owners and the restricted **Driver** surface. Fleet manag
 16. **Multiple Drivers per vehicle** — shared vehicle access is allowed; duplicate active pairs are rejected
 17. **Work order status transitions** — reported → in_progress → completed (no skipping)
 18. **Inspection required items** — all required checklist items must be completed
-19. **Failed inspection auto-generates work order** — if any inspection item is not_ok
+19. **Independent inspections** — a failed item changes the inspection result only.
 20. **Mileage monotonicity** — logged odometer readings (service records, fuel logs) never decrease for a vehicle; mileage advances only through logs (shift capture retired)
 21. **Driver visibility is assignment-scoped** — full costs/history for assigned vehicles; no unassigned vehicles, org-wide analytics or management; personal-garage routes are server-denied while `org_driver` role or an active assignment exists
 22. **Lemon threshold default** — 2x fleet average cost-per-mile, org can override
@@ -1221,11 +1222,11 @@ Driver (Mobile - first login)
   → Submit → work order (status: reported) appears in the Reports screen
 
   → Dashboard Quick Actions → "Start Inspection" → Pre-trip
-  → Tires: OK, Lights: OK, Brakes: Not OK (photo attached)
-  → Submit → Inspection failed → Auto-generates work order
+  → Tires: OK, Lights: OK, Brakes: Not OK
+  → Submit → Inspection failed → Saved in inspection history
 
 Fleet Admin / Manager (Fleet Portal - Work Orders)
-  → Sees new work orders (brake issue + inspection failure)
+  → Sees the brake issue in Work Orders and the failed check in Inspections → History
   → Tap brake issue → "Start" → Assigned to mechanic
   → ... mechanic fixes brakes ...
   → Tap brake issue → "Resolve" → Cost: 120, Notes: "Pads replaced" → Completed

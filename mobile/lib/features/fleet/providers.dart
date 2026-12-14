@@ -48,7 +48,7 @@ final fleetModeProvider = Provider<FleetMode>((ref) {
 // ---------------------------------------------------------------------------
 
 final inspectionTemplatesProvider =
-    FutureProvider.family<List<InspectionTemplate>, String>((ref, orgId) {
+    FutureProvider.autoDispose.family<List<InspectionTemplate>, String>((ref, orgId) {
       return ref.watch(fleetRepositoryProvider).getInspectionTemplates(orgId);
     });
 

@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiDelete, apiGet, apiPatch, apiPost, apiPut, apiRequest } from "./client";
-import { parseApiError } from "@/lib/api/errors";
+import { ApiError, parseApiError } from "@/lib/api/errors";
 import type {
   Assignment,
   FleetAnalytics,
@@ -298,14 +298,27 @@ export function useUpdateWorkOrder(orgId: string | null) {
     }: {
       id: string;
       status?: string;
+      expected_updated_at?: string | null;
+      issue_type?: string;
+      urgency?: string;
+      description?: string;
       assigned_to?: string | null;
       resolution_notes?: string | null;
       completion_cost?: number;
       currency?: string;
       cancellation_reason?: string;
     }) => apiPatch<WorkOrder>(orgPath(orgId, `/work-orders/${id}`), body),
+    onError: error => {
+      if (error instanceof ApiError && error.status === 409) {
+        void qc.invalidateQueries({ queryKey: ["fleet", "work-order-inbox", orgId] });
+        void qc.invalidateQueries({ queryKey: ["fleet", "work-orders", orgId] });
+      }
+    },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["fleet", "work-orders", orgId] });
+      qc.invalidateQueries({ queryKey: ["fleet", "work-order-inbox", orgId] });
+      qc.invalidateQueries({ queryKey: ["fleet", "repair-history", orgId] });
+      qc.invalidateQueries({ queryKey: [`/organizations/${orgId}/incidents`] });
       qc.invalidateQueries({ queryKey: ["fleet", "vehicle-history", orgId] });
       qc.invalidateQueries({ queryKey: ["fleet", "vehicle-service-records", orgId] });
       qc.invalidateQueries({ queryKey: ["fleet", "currency", orgId] });
@@ -323,7 +336,7 @@ export function useInspectionTemplates(orgId: string | null) {
     queryKey: ["fleet", "inspection-templates", orgId],
     queryFn: () =>
       apiGet<{ items: InspectionTemplate[] }>(
-        orgPath(orgId, "/inspection-templates"),
+        orgPath(orgId, "/inspection-templates?include_archived=true"),
       ),
     enabled: Boolean(orgId),
   });
@@ -336,18 +349,18 @@ export function useCreateInspectionTemplate(orgId: string | null) {
       name: string;
       items: { item_name: string; required: boolean }[];
     }) =>
-      apiPost<InspectionTemplate>(orgPath(orgId, "/inspection-templates"), body),
+      apiPost<InspectionTemplate>(orgPath(orgId, "/inspection-templates?include_archived=true"), body),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["fleet", "inspection-templates", orgId] });
     },
   });
 }
 
-export function useDeleteInspectionTemplate(orgId: string | null) {
+export function useUpdateInspectionTemplate(orgId: string | null) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (id: string) =>
-      apiDelete(orgPath(orgId, `/inspection-templates/${id}`)),
+    mutationFn: ({ id, ...changes }: { id: string } & Partial<Pick<InspectionTemplate, "name" | "items" | "archived">>) =>
+      apiPatch<InspectionTemplate>(orgPath(orgId, `/inspection-templates/${id}`), changes),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["fleet", "inspection-templates", orgId] });
     },

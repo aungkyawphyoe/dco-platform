@@ -159,25 +159,15 @@ export default [
       {
         "kind": "steps",
         "items": [
-          "Open Inspections and click New template.",
-          "Enter a Template name the driver will recognize, such as “Van pre-trip check.”",
-          "Enter one check per line under Checklist items. For example, put “Headlights work” and “Brake lights work” on separate lines.",
-          "Click Create and find the checklist under Checklist templates. Give its name to the driver so they can select it when they start an inspection.",
-          "After the driver submits the checklist, open Inspection history to check the result. For a failed inspection, open Work Orders to follow up."
+          "As a Fleet Admin or Manager, open Inspections and select New checklist.",
+          "Enter a name that drivers will recognize.",
+          "Select Add item for each additional check. Clear Required for checks drivers may skip.",
+          "Select Create. Edit affects future runs. Archive hides a checklist from drivers until you select Restore.",
+          "Open History and select View details to review submitted results and notes. Failed checks do not create work orders or incidents."
         ]
-      },
-      {
-        "kind": "screenshot",
-        "src": "/docs/fleet-inspection-templates.webp",
-        "alt": "Inspection history and checklist templates",
-        "width": 1450,
-        "height": 406
-      },
-      {
-        "kind": "paragraph",
-        "text": "Inspection Checklist."
       }
     ],
+    "updatedOn": "2026-12-14",
     "slug": "prepare-an-inspection-checklist"
   },
   {
@@ -185,15 +175,15 @@ export default [
     "blocks": [
       {
         "kind": "paragraph",
-        "text": "A work order tracks one repair from the initial report to the recorded cost. Drivers can report issues directly, and a failed inspection can also create an order. Read the existing order before arranging the work."
+        "text": "A work order tracks one repair from the initial report to the recorded cost. Review the driver’s report before arranging the work."
       },
       {
         "kind": "steps",
         "items": [
-          "Open Work Orders. Under Reported, find the correct vehicle and read the driver’s description.",
-          "Click Start work, select the person taking the job under Assign to, and click Start. Check that the order moves to In progress.",
-          "After the repair, click Mark completed. Enter the completion cost in the currency shown and add resolution notes, such as the part replaced.",
-          "Click Complete. Check the order under Completed."
+          "Open Work Orders. Search by vehicle or description. Needs attention includes pending reviews and open repairs.",
+          "Select Incident details to check the original report, correct details or link a repair. You can close or reopen the review independently of repairs.",
+          "Use Edit or assign to choose an active manager or mechanic, change the assignment or clear it. Select Start work when the repair begins.",
+          "Select Mark completed, enter the cost in the displayed currency and add notes. Select Complete. Find the order under Repairs and open its service record."
         ]
       },
       {
@@ -201,6 +191,7 @@ export default [
         "text": "The portal does not convert repair costs. If the invoice uses another currency, enter the equivalent in the displayed currency. You can record the original amount in the notes."
       }
     ],
+    "updatedOn": "2026-12-14",
     "slug": "take-a-repair-from-report-to-completion"
   },
   {

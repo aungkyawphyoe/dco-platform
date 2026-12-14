@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:io';
 import 'package:dco_mobile/core/currency/currency_store.dart';
 import 'package:dco_mobile/core/currency/currency_conflict_repository.dart';
 import 'package:dco_mobile/core/database/app_database.dart';
@@ -49,60 +48,6 @@ void main() {
     db = AppDatabase(NativeDatabase.memory());
   });
   tearDown(() => db.close());
-
-  test(
-    'v24 migration preserves fractional legacy values and stamps queued intent as MMK',
-    () async {
-      final dir = await Directory.systemTemp.createTemp('currency-migration');
-      final file = File('${dir.path}/old.sqlite');
-      var disk = AppDatabase(NativeDatabase(file));
-      await ChangeApplier(
-        disk,
-      ).apply(change('legacy', expense('legacy')), userId: 'u1');
-      await OutboxWriter(disk).enqueue(
-        userId: 'u1',
-        entityType: 'expense',
-        entityId: 'legacy',
-        op: OutboxOp.upsert,
-        payload: {...expense('legacy')}..remove('currency'),
-      );
-      // The fixture starts at the current schema. Remove the columns and
-      // tables that the v24 upgrade path expects to create.
-      for (final (table, column) in [
-        ('vehicles', 'purchase_currency'),
-        ('service_records', 'currency'),
-        ('fuel_logs', 'currency'),
-        ('fuel_logs', 'battery_level'),
-        ('fuel_logs', 'battery_level_before'),
-        ('expenses', 'currency'),
-        ('outbox_entries', 'error_code'),
-        ('outbox_entries', 'error_details'),
-      ]) {
-        await disk.customStatement('ALTER TABLE $table DROP COLUMN $column');
-      }
-      for (final table in ['trip_gps_points', 'trip_gps_jobs', 'trip_records']) {
-        await disk.customStatement('DROP TABLE $table');
-      }
-      await disk.customStatement('PRAGMA user_version = 24');
-      await disk.close();
-      disk = AppDatabase(NativeDatabase(file));
-      try {
-        final saved = await disk.select(disk.expenseRecords).getSingle();
-        expect(saved.amount, 12.5);
-        expect(saved.currency, 'MMK');
-        final queued = await disk.select(disk.outboxEntries).getSingle();
-        expect(jsonDecode(queued.payload)['currency'], 'MMK');
-        expect(jsonDecode(queued.payload)['amount'], 12.5);
-        final version = await disk
-            .customSelect('PRAGMA user_version')
-            .getSingle();
-        expect(version.read<int>('user_version'), disk.schemaVersion);
-      } finally {
-        await disk.close();
-        await dir.delete(recursive: true);
-      }
-    },
-  );
 
   test('defaults a missing personal currency to MMK', () async {
     final store = CurrencyStore(db);

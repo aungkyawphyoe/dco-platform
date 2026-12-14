@@ -441,16 +441,47 @@ describe("Enterprise Fleet access", () => {
     expect(driverContext.statusCode).toBe(200);
     expect(driverContext.json().vehicle.id).toBe(vehicleId);
 
-    const template = await app.inject({
-      method: "POST", url: `/v1/organizations/${orgId}/inspection-templates`, headers: auth(ownerToken),
-      payload: { name: "Pre-trip", items: [{ item_name: "Tires", required: true }, { item_name: "Lights", required: true }] },
+    const managerEmail = `ops-manager-${uuid()}@test.local`;
+    const manager = await app.inject({
+      method: "POST", url: `/v1/organizations/${orgId}/members`, headers: auth(ownerToken),
+      payload: { email: managerEmail, role: "org_manager" },
     });
+    expect(manager.statusCode).toBe(201);
+    const login = async (password: string) => app.inject({
+      method: "POST", url: "/v1/auth/login", payload: { email: managerEmail, password, surface: "fleet" },
+    });
+    const temporary = manager.json().temporary_password;
+    const changed = await app.inject({
+      method: "POST", url: "/v1/auth/change-password", headers: auth((await login(temporary)).json().access_token),
+      payload: { current_password: temporary, new_password: "ManagerPass123!" },
+    });
+    expect(changed.statusCode).toBe(204);
+    const managerHeaders = auth((await login("ManagerPass123!")).json().access_token);
+    const templates = `/v1/organizations/${orgId}/inspection-templates`;
+    const checklist = { name: "Pre-trip", items: [
+      { item_name: "Tires", required: true }, { item_name: "Lights", required: true },
+      { item_name: "Mirror", required: false },
+    ] };
+    const template = await app.inject({ method: "POST", url: templates, headers: managerHeaders, payload: checklist });
     expect(template.statusCode).toBe(201);
-    const inspection = await app.inject({
+    const url = `${templates}/${template.json().id}`;
+    const start = () => app.inject({
       method: "POST", url: `/v1/organizations/${orgId}/inspections`, headers: auth(driverToken),
       payload: { vehicle_id: vehicleId, template_id: template.json().id, inspection_type: "pre_trip" },
     });
+    const inspection = await start();
     expect(inspection.statusCode).toBe(201);
+    expect(inspection.json().checklist).toEqual(checklist);
+    expect((await app.inject({ method: "PATCH", url, headers: auth(driverToken), payload: { archived: true } })).statusCode).toBe(403);
+    const edited = await app.inject({ method: "PATCH", url, headers: managerHeaders,
+      payload: { name: "Revised", items: [{ item_name: "Brakes" }] } });
+    expect(edited.statusCode).toBe(200);
+    const archived = await app.inject({ method: "PATCH", url, headers: managerHeaders, payload: { archived: true } });
+    expect(archived.json().archived).toBe(true);
+    const list = (headers: ReturnType<typeof auth>) => app.inject({ method: "GET", url: templates + "?include_archived=true", headers });
+    expect((await list(auth(driverToken))).json().items).toEqual([]);
+    expect((await list(managerHeaders)).json().items[0].archived).toBe(true);
+    expect((await start()).statusCode).toBe(404);
     const incomplete = await app.inject({
       method: "PATCH", url: `/v1/organizations/${orgId}/inspections/${inspection.json().id}`, headers: auth(driverToken),
       payload: { items: [{ item_name: "Tires", result: "ok" }] },
@@ -464,11 +495,26 @@ describe("Enterprise Fleet access", () => {
     expect(failed.json().status).toBe("failed");
     const driverInspections = await app.inject({ method: "GET", url: "/v1/drivers/my-inspections", headers: auth(driverToken) });
     expect(driverInspections.json().items).toHaveLength(1);
+    expect(driverInspections.json().items[0].checklist).toEqual(checklist);
+    const retry = await app.inject({
+      method: "PATCH", url: `/v1/organizations/${orgId}/inspections/${inspection.json().id}`, headers: auth(driverToken),
+      payload: { items: [{ item_name: "Tires", result: "ok" }, { item_name: "Lights", result: "ok" }] },
+    });
+    expect(retry.statusCode).toBe(404);
+    const sideEffects = await app.db.execute(sql`
+      SELECT (SELECT count(*)::int FROM work_orders WHERE org_id = ${orgId}) AS orders,
+             (SELECT count(*)::int FROM fleet_incidents WHERE org_id = ${orgId}) AS incidents
+    `);
+    expect(sideEffects.rows[0]).toEqual({ orders: 0, incidents: 0 });
+    const restored = await app.inject({ method: "PATCH", url, headers: auth(ownerToken), payload: { archived: false } });
+    expect(restored.json()).toMatchObject({ archived: false, name: "Revised" });
+    expect((await list(auth(driverToken))).json().items[0].name).toBe("Revised");
 
     const history = await app.inject({ method: "GET", url: `/v1/organizations/${orgId}/inspections`, headers: auth(ownerToken) });
     expect(history.statusCode).toBe(200);
     expect(history.json().items).toEqual([expect.objectContaining({
       id: inspection.json().id,
+      checklist,
       vehicle_id: vehicleId,
       vehicle_name: "Taxi CSV",
       vehicle_license_plate: "CSV123",
@@ -491,7 +537,7 @@ describe("Enterprise Fleet access", () => {
     const fleetAnalytics = await app.inject({ method: "GET", url: `/v1/organizations/${orgId}/analytics/fleet`, headers: auth(ownerToken) });
     expect(fleetAnalytics.statusCode).toBe(200);
     expect(fleetAnalytics.json().active_assignments).toBe(1);
-    expect(fleetAnalytics.json().open_work_orders).toBe(1);
+    expect(fleetAnalytics.json().open_work_orders).toBe(0);
     const exportReport = await app.inject({ method: "GET", url: `/v1/organizations/${orgId}/reports/export?type=vehicles`, headers: auth(ownerToken) });
     expect(exportReport.statusCode).toBe(200);
     expect(exportReport.headers["content-type"]).toContain("text/csv");
@@ -1167,7 +1213,7 @@ describe("Driver surface realignment (WP1)", () => {
     expect((await assign(vehicleIds[0], first.driverId)).statusCode).toBe(201);
     // Replay the startup migrations with multiple active links already present.
     const { applyInitSql } = await import("../src/db/migrate.js");
-    await applyInitSql((statement) => client.exec(statement));
+    await applyInitSql(client);
     const list = await app.inject({ method: "GET", url: `/v1/organizations/${orgId}/assignments`, headers: auth(fleetToken) });
     expect(list.statusCode).toBe(200);
     expect(list.json().items.filter((a: { status: string; driver_id: string }) => a.status === "active" && a.driver_id === first.driverId)).toHaveLength(2);

@@ -48,29 +48,38 @@ class _DriverReportsScreenState extends ConsumerState<DriverReportsScreen> {
       for (final vehicle in ref.watch(garageVehiclesProvider).valueOrNull ?? [])
         vehicle.id: vehicle.displayName,
     };
-    final seenIncidents = <String>{};
+    final visibleIncidents = {
+      for (final page in incidentPages)
+        for (final incident
+            in page.valueOrNull?.items ?? const <DriverIncident>[])
+          incident.id: incident,
+    };
     final entries =
         <({String id, DateTime? time, Widget tile})>[
           for (final work in workOrders?.valueOrNull ?? [])
-            (
-              id: 'work/${work.id}',
-              time: _date(work.reportedAt) ?? _date(work.createdAt),
-              tile: _ReportTile(
-                icon: Icons.build_outlined,
-                type: s.driverReportsWorkOrders,
-                title: issueTypeLabel(s, work.issueType),
-                description: work.description,
-                vehicle: vehicles[work.vehicleId],
-                odometer: '${work.odometerKm} km',
-                time: _date(work.reportedAt) ?? _date(work.createdAt),
-                status: switch (work.status) {
-                  'in_progress' => s.fleetWoStatusInProgress,
-                  'completed' => s.fleetWoStatusCompleted,
-                  _ => s.fleetWoStatusReported,
-                },
-                tone: workOrderTone(work.status),
+            if (!visibleIncidents.containsKey(work.incidentId))
+              (
+                id: 'work/${work.id}',
+                time:
+                    _date(work.eventAt) ??
+                    _date(work.reportedAt) ??
+                    _date(work.createdAt),
+                tile: _ReportTile(
+                  icon: Icons.build_outlined,
+                  type: s.driverReportsWorkOrders,
+                  title: issueTypeLabel(s, work.issueType),
+                  description: work.description,
+                  vehicle: vehicles[work.vehicleId],
+                  odometer: '${work.odometerKm} km',
+                  time:
+                      _date(work.eventAt) ??
+                      _date(work.reportedAt) ??
+                      _date(work.createdAt),
+                  severity: work.severity,
+                  status: workOrderStatusLabel(s, work.status),
+                  tone: workOrderTone(work.status),
+                ),
               ),
-            ),
           for (final inspection in inspections?.valueOrNull ?? [])
             (
               id: 'inspection/${inspection.id}',
@@ -79,9 +88,52 @@ class _DriverReportsScreenState extends ConsumerState<DriverReportsScreen> {
               tile: _ReportTile(
                 icon: Icons.checklist_outlined,
                 type: s.driverReportsInspections,
-                title: inspection.inspectionType == 'post_trip'
-                    ? s.driverInspectionTypePost
-                    : s.driverInspectionTypePre,
+                title:
+                    inspection.checklist?.name ??
+                    (inspection.inspectionType == 'post_trip'
+                        ? s.driverInspectionTypePost
+                        : s.driverInspectionTypePre),
+                onTap: inspection.completedAt == null
+                    ? null
+                    : () => showDialog<void>(
+                        context: context,
+                        builder: (context) => AlertDialog(
+                          title: Text(
+                            inspection.checklist?.name ??
+                                s.driverReportsInspections,
+                          ),
+                          scrollable: true,
+                          content: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              for (final item in inspection.items)
+                                ListTile(
+                                  contentPadding: EdgeInsets.zero,
+                                  title: Text(item.itemName),
+                                  subtitle: Text(
+                                    [
+                                      item.result == 'ok'
+                                          ? s.driverInspectionOk
+                                          : s.driverInspectionNotOk,
+                                      ?item.notes,
+                                    ].join(' · '),
+                                  ),
+                                ),
+                              if (inspection.notes case final notes?)
+                                Text(notes),
+                            ],
+                          ),
+                          actions: [
+                            TextButton(
+                              onPressed: () => Navigator.pop(context),
+                              child: Text(
+                                MaterialLocalizations.of(context)
+                                    .closeButtonLabel,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                 description: inspection.notes,
                 vehicle: vehicles[inspection.vehicleId],
                 time:
@@ -99,31 +151,30 @@ class _DriverReportsScreenState extends ConsumerState<DriverReportsScreen> {
                 },
               ),
             ),
-          for (final page in incidentPages)
-            for (final incident in page.valueOrNull?.items ?? [])
-              if (seenIncidents.add(incident.id))
-                (
-                  id: 'incident/${incident.id}',
-                  time: incident.eventAt,
-                  tile: _ReportTile(
-                    icon: Icons.report_problem_outlined,
-                    type: s.incidentTitle,
-                    title: incidentCategoryLabel(s, incident.category),
-                    description: incident.description,
-                    vehicle: vehicles[incident.vehicleId],
-                    time: incident.eventAt,
-                    status: incident.closed ? s.incidentClosed : s.incidentOpen,
-                    tone: incident.closed ? 'success' : 'info',
-                    onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => DriverIncidentDetail(
-                          orgId: orgId!,
-                          incidentId: incident.id,
-                        ),
-                      ),
+          for (final incident in visibleIncidents.values)
+            (
+              id: 'incident/${incident.id}',
+              time: incident.eventAt,
+              tile: _ReportTile(
+                icon: Icons.report_problem_outlined,
+                type: s.incidentTitle,
+                title: incidentCategoryLabel(s, incident.category),
+                description: incident.description,
+                severity: incident.severity,
+                vehicle: vehicles[incident.vehicleId],
+                time: incident.eventAt,
+                status: incident.closed ? s.incidentClosed : s.incidentOpen,
+                tone: incident.closed ? 'success' : 'info',
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => DriverIncidentDetail(
+                      orgId: orgId!,
+                      incidentId: incident.id,
                     ),
                   ),
                 ),
+              ),
+            ),
         ]..sort((left, right) {
           final byTime = (right.time?.millisecondsSinceEpoch ?? 0).compareTo(
             left.time?.millisecondsSinceEpoch ?? 0,
@@ -244,20 +295,24 @@ class _ReportTile extends StatelessWidget {
     this.description,
     this.vehicle,
     this.odometer,
+    this.severity,
     this.onTap,
   });
 
   final IconData icon;
   final String type, title, status, tone;
-  final String? description, vehicle, odometer;
+  final String? description, vehicle, odometer, severity;
   final DateTime? time;
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final tokens = context.tokens;
+    final s = AppLocalizations.of(context)!;
     final metadata = [
       type,
+      if (severity case final level?)
+        '${s.fleetIssueSeverity} · ${urgencyLabel(s, level)}',
       ?vehicle,
       ?odometer,
       if (time case final date?)

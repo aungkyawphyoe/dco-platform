@@ -1,5 +1,12 @@
 "use client";
 
+import { useQuery } from "@tanstack/react-query";
+import { useUnifiedInbox } from "@/app/providers";
+import { apiGet } from "@/lib/api/client";
+import type { paths } from "@/lib/api/schema";
+import { inboxFilters, inboxQuery, inboxHref, views } from "@/lib/work-order-inbox";
+import { Incidents } from "../incidents/incident-workspace";
+import { RepairDetails } from "./repair-details";
 import { useFleetMessageState } from "@/i18n/message-state";
 import { useFleetCopy } from "@/i18n/context";
 import { formatMessage, lookupLabel } from "@/i18n/format";
@@ -23,6 +30,8 @@ import type { WorkOrder } from "@/lib/api/types";
 import { useOrgId, useOrgRole, useSession } from "@/lib/auth/session-context";
 import { formatDateTime } from "@dco/ui/lib/format";
 
+type Inbox = paths["/organizations/{id}/work-order-inbox"]["get"]["responses"][200]["content"]["application/json"];
+
 function urgencyTone(urgency: string): "danger" | "warning" | "neutral" {
   if (urgency === "critical" || urgency === "high") return "danger";
   if (urgency === "medium") return "warning";
@@ -39,16 +48,17 @@ function WorkOrderCard({
   action?: React.ReactNode;
 }) {
   const copy = useFleetCopy("workOrders");
+  const incidentCopy = useFleetCopy("incidents");
   return (
     <article className="rounded-lg border border-line-subtle bg-card p-4">
       <div className="flex items-start justify-between gap-3">
         <p className="font-medium text-ink">{vehicleName}</p>
         <Badge tone={order.status === "cancelled" ? "neutral" : urgencyTone(order.urgency)}>
-          {order.status === "cancelled" ? copy.cancelled : lookupLabel(copy.urgencyLabels, order.urgency) ?? order.urgency}
+          {order.status === "cancelled" ? copy.cancelled : incidentCopy.urgency + " · " + (lookupLabel(copy.urgencyLabels, order.urgency) ?? order.urgency)}
         </Badge>
       </div>
       <p className="mt-2 text-sm capitalize text-ink">{lookupLabel(copy.issueLabels, order.issue_type) ?? order.issue_type.replaceAll("_", " ")}</p>
-      <p className="mt-1 line-clamp-2 text-xs text-ink-caption">{order.description}</p>
+      <p className="mt-1 whitespace-pre-wrap break-words text-sm text-ink-caption">{order.description}</p>
       {order.status === "cancelled" && order.cancellation_reason ? (
         <p className="mt-2 text-xs text-ink-caption">
           {formatMessage(copy.cancelled2, { cancellation_reason: String(order.cancellation_reason ?? "") })}
@@ -119,8 +129,34 @@ function WorkOrdersBoard() {
   const { user } = useSession();
   const canManage = role === "org_admin" || role === "org_manager";
 
-  const { data, isLoading, isError, isFetching, refetch } = useWorkOrders(orgId, vehicleId);
-  const { data: members } = useMembers(orgId);
+  const unified = useUnifiedInbox();
+  const incidents = useFleetCopy("incidents");
+  const [hash, setHash] = useState("");
+  useEffect(() => {
+    const sync = () => setHash(window.location.hash);
+    sync();
+    window.addEventListener("hashchange", sync);
+    window.addEventListener("popstate", sync);
+    return () => {
+      window.removeEventListener("hashchange", sync);
+      window.removeEventListener("popstate", sync);
+    };
+  }, [params]);
+  const filters = inboxFilters(params, hash);
+  const query = inboxQuery(filters);
+  const inbox = useQuery({
+    queryKey: ["fleet", "work-order-inbox", orgId, role, user?.id, query],
+    queryFn: () => apiGet<Inbox>(`/organizations/${orgId}/work-order-inbox?${query}`),
+    enabled: unified && !!orgId,
+  });
+  function navigate(changes: Parameters<typeof inboxHref>[1]) {
+    setHash("");
+    router.replace(inboxHref(params, changes), { scroll: false });
+  }
+  const legacy = useWorkOrders(unified ? null : orgId, vehicleId);
+  const { isLoading, isError, isFetching, refetch } = unified ? inbox : legacy;
+  const data = legacy.data;
+  const { data: members } = useMembers(orgId, canManage);
   const vehiclesQuery = useVehicles(orgId);
   const updateOrder = useUpdateWorkOrder(orgId);
   const currencyQuery = useFleetCurrency(orgId);
@@ -129,7 +165,7 @@ function WorkOrdersBoard() {
   const [cost, setCost] = useState("");
   const [error, setError] = useFleetMessageState("workOrders", null);
 
-  const [advance, setAdvance] = useState<{ id: string; next: string; assign?: boolean } | null>(
+  const [advance, setAdvance] = useState<{ id: string; next: string; revision?: string; assign?: boolean } | null>(
     null,
   );
   const [assignee, setAssignee] = useState("");
@@ -139,15 +175,24 @@ function WorkOrdersBoard() {
 
   useEffect(() => {
     if (window.location.hash) document.getElementById(window.location.hash.slice(1))?.scrollIntoView({ block: "center" });
-  }, [data]);
+  }, [data, inbox.data]);
 
-  const orders = data?.items ?? [];
+  const orders = unified ? inbox.data?.items.flatMap(item => item.kind === "incident" ? item.repairs : [item.order]) ?? [] : data?.items ?? [];
   const vehicles = vehiclesQuery.data?.items ?? [];
   const selectedVehicle = vehicles.find((vehicle) => vehicle.id === vehicleId);
   const currencyFor = (order?: WorkOrder) => vehicles.find(v => v.id === order?.vehicle_id)?.base_currency ?? fleetCurrency;
   const currentCurrency = currencyFor(orders.find(o => o.id === advance?.id));
   const mechanics =
     members?.items.filter((m) => ["org_manager", "org_mechanic"].includes(m.role)) ?? [];
+
+  const options = [
+    { value: "", label: copy.unassigned },
+    ...mechanics.filter(m => m.status === "active").map(m => ({ value: m.user_id, label: m.display_name || m.email })),
+  ];
+  const person = (id: string) => {
+    const member = members?.items.find(m => m.user_id === id);
+    return member?.display_name || member?.email || id;
+  };
 
   function nextStatus(status: string): string | null {
     if (status === "reported") return "in_progress";
@@ -171,6 +216,7 @@ function WorkOrdersBoard() {
   const vehicleName = (id: string) => vehicles.find((v) => v.id === id)?.name ?? id.slice(0, 8);
 
   function selectVehicle(id: string | null) {
+    if (unified) return navigate({ vehicle: id });
     if (id === vehicleId) return;
     const next = new URLSearchParams(params);
     if (id) next.set("vehicle", id);
@@ -195,6 +241,7 @@ function WorkOrdersBoard() {
     try {
       await updateOrder.mutateAsync({
         id: advance.id,
+        expected_updated_at: advance.revision,
         status: advance.next,
         ...(advance.assign && assignee ? { assigned_to: assignee } : {}),
         ...(advance.next === "completed" ? { completion_cost: Number(cost), currency: draftCurrency!, resolution_notes: notes || null } : {}),
@@ -219,6 +266,7 @@ function WorkOrdersBoard() {
     try {
       await updateOrder.mutateAsync({
         id: cancelling.id,
+        expected_updated_at: cancelling.updated_at ?? undefined,
         status: "cancelled",
         cancellation_reason: cancelReason.trim(),
       });
@@ -240,7 +288,7 @@ function WorkOrdersBoard() {
           className="w-full"
           onClick={() => {
             setCost(""); setNotes(""); setAssignee(""); setError(null); setDraftCurrency(currencyFor(order));
-            setAdvance({ id: order.id, next, assign: next === "in_progress" });
+            setAdvance({ id: order.id, next, revision: order.updated_at ?? undefined, assign: !unified && next === "in_progress" });
           }}
         >
           {next === "in_progress" ? copy.startWork : copy.markCompleted}
@@ -261,16 +309,32 @@ function WorkOrdersBoard() {
     );
   }
 
+  function renderRepair(order: WorkOrder) {
+    return <div key={order.id} id={filters.view === "incidents" ? undefined : "order-" + order.id}>
+      <WorkOrderCard order={order} vehicleName={vehicleName(order.vehicle_id)} action={
+        <div className="flex flex-col gap-2">
+          <p className="text-sm font-medium">{lookupLabel(incidents.eventLabels, order.status)} · {copy.severity} {lookupLabel(copy.urgencyLabels, order.severity ?? order.urgency)}</p>
+          {order.resolution_notes && <p className="text-sm">{order.resolution_notes}</p>}
+          {canManage && orgId && <RepairDetails order={order} org={orgId} options={options} person={person} />}
+          {actionFor(order)}
+        </div>
+      } />
+    </div>;
+  }
+  const counts = inbox.data?.counts;
   return (
     <div className="flex flex-col gap-6">
       <FleetGuideHeader guide="workOrders"
         title={copy.workOrders}
         meta={
+          unified ? (counts && formatMessage(copy.summary, { reviews: counts.openIncidents, repairs: counts.openRepairs, urgent: counts.urgentRepairs })) :
           orders.length === 0
             ? undefined
             : formatMessage(copy.openCriticalOrHigh, { openCount: String(openCount), criticalOpen: String(criticalOpen) })
         }
         actions={
+          <div className="flex flex-wrap items-center gap-2">
+          {unified && orgId && <Incidents key={orgId} org={orgId} manage={canManage} embedded />}
           <WorkOrderVehicleFilter
             vehicles={vehicles}
             selectedId={vehicleId}
@@ -278,9 +342,25 @@ function WorkOrdersBoard() {
             failed={vehiclesQuery.isError}
             onSelect={selectVehicle}
           />
+          </div>
         }
       />
 
+      {unified && <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap gap-2">
+          {views.map(view => <Button key={view} size="sm" aria-pressed={filters.view === view}
+            variant={filters.view === view ? "primary" : "secondary"} onClick={() => navigate({ view })}>{copy[view]}</Button>)}
+        </div>
+        <form className="flex flex-wrap items-center gap-2" onSubmit={event => {
+          event.preventDefault();
+          navigate({ q: String(new FormData(event.currentTarget).get("q") ?? "").trim() });
+        }}>
+          <Input type="search" name="q" key={query} defaultValue={filters.search} maxLength={200} aria-label={copy.query} placeholder={copy.query} />
+          <Button type="submit" variant="secondary">{copy.search}</Button>
+          {(filters.search || filters.orderId || vehicleId) && <Button type="button" variant="secondary"
+            onClick={() => navigate({ vehicle: null, q: "" })}>{copy.clear}</Button>}
+        </form>
+      </div>}
       {isError ? (
         <Card>
           <EmptyState
@@ -293,6 +373,33 @@ function WorkOrdersBoard() {
           {[0, 1, 2, 3].map((i) => (
             <Skeleton key={i} className="h-40 w-full" />
           ))}
+        </div>
+      ) : unified ? (
+        <div className="flex flex-col gap-4">
+          <p role="status" className="text-sm text-ink-caption">{formatMessage(copy.matches, { count: inbox.data?.total ?? 0 })}</p>
+          {!inbox.data?.items.length && <Card><EmptyState title={copy.empty} /></Card>}
+          {inbox.data?.items.map(item => {
+            if (item.kind === "work_order") return renderRepair(item.order);
+            const event = item.incident;
+            const openRepairs = item.repairs.filter(o => nextStatus(o.status)).length;
+            return <section key={item.kind + item.id} className="rounded-lg border border-line-subtle bg-panel p-4">
+              <div className="flex flex-wrap items-center gap-3">
+                <h2 className="font-semibold">{vehicleName(event.vehicleId)} · {lookupLabel(incidents.eventLabels, event.category)}</h2>
+                <Badge tone={event.closedAt ? "neutral" : "warning"}>{event.closedAt ? copy.reviewed : copy.pending}</Badge>
+                <Badge tone={urgencyTone(event.severity)}>{copy.severity} · {lookupLabel(copy.urgencyLabels, event.severity)}</Badge>
+                {openRepairs > 0 && <span className="text-sm">{formatMessage(copy.openRepairs, { count: openRepairs })}</span>}
+                <time className="text-sm text-ink-caption">{formatDateTime(event.eventAt)}</time>
+                <Button className="ml-auto" size="sm" variant="secondary" onClick={() => navigate({ incident: item.id })}>{incidents.incidentDetails}</Button>
+              </div>
+              <p className="mt-2 whitespace-pre-wrap break-words text-sm">{event.description}</p>
+              {item.repairs.length > 0 && <div className="mt-4 grid gap-3 lg:grid-cols-2">{item.repairs.map(renderRepair)}</div>}
+            </section>;
+          })}
+          {(filters.page > 1 || inbox.data?.hasMore) && <div className="flex items-center gap-3">
+            <Button variant="secondary" disabled={filters.page === 1} onClick={() => navigate({ page: filters.page - 1 })}>{incidents.previous}</Button>
+            {filters.page}
+            <Button variant="secondary" disabled={!inbox.data?.hasMore} onClick={() => navigate({ page: filters.page + 1 })}>{incidents.next}</Button>
+          </div>}
         </div>
       ) : orders.length === 0 && !vehicleId ? (
         <Card>

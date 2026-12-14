@@ -53,9 +53,9 @@ Insurance claims, insurer communication, liability decisions, recovery accountin
 
 ## Application behavior
 
-Fleet Portal staff open Incidents from the Fleet menu. Fleet Admins and Managers report, review, edit, close, reopen, and link or create work orders. Mechanics can read cases linked to their assigned repairs.
+Fleet Portal staff open **Work Orders → Incidents**. Fleet Admins and Managers report, review, edit, close, reopen, and link or create work orders. Mechanics can read cases linked to their assigned repairs.
 
-Drivers report an accident through **Report Issue → Accident** for the active vehicle. The form asks for the description, event time, and optional photos. Other issue types continue to create work orders and ask for odometer and urgency. **Reports** combines work orders, inspections, and incidents in one list. The **Incidents** filter shows cases for vehicles currently assigned to the driver. Incident operations require a connection. In either client, the initial report can include up to five photos. Photos require case access and use organization storage.
+Drivers use **Report Issue** for all categories. Each submission captures severity, event time and description. Accident, damage and other incident reports open a review. A breakdown opens a review and exactly one linked repair in one transaction. Wear, scheduled service and other repair requests open a standalone repair. Reports that open a repair require an odometer reading. Initial repair urgency follows severity and can be adjusted independently. **Reports** combines work orders, inspections, and incidents in one list. The **Incidents** filter shows cases for vehicles currently assigned to the driver. Incident operations require a connection. In either client, the initial report can include up to five photos. Photos require case access and use organization storage.
 
 ## Validation still open
 

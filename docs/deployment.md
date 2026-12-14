@@ -81,12 +81,7 @@ Follow the [Azure API rollout and Google sign-in checks](azure-deploy.md#step-3-
   - `GOOGLE_CLIENT_SECRET` referencing `google-client-secret`
   - `CORS_ORIGINS=https://admin.autoxmm.com,https://fleet.autoxmm.com,https://www.autoxmm.com`
 
-**Migration:** Runs automatically on startup via `migrate.ts` (executes `0000_init.sql` through latest). Or manual:
-```bash
-DATABASE_URL="<prod-url>" npm run db:migrate
-```
-
-> `0041_showroom_handover.sql` is additive and idempotent (handover tables, `can_complete_handover`, `initial_service_required`, cancelled work-order evidence). It runs on API startup; take a database backup first. It has only been rehearsed on an empty/test database, not on a production-shaped copy.
+**Database migrations** run before deployment with the migration role. Use the [fresh database cutover guide](database-baseline.md) and [Azure migration step](azure-deploy.md#step-25--apply-migrations-out-of-band).
 
 **Email (ACS):** The API mailer supports `stdout` (dev/demo — prints to container logs, never delivers) and `acs` (Azure Communication Services — delivers for real). Current demo env uses `MAIL_PROVIDER=stdout`. Account provisioning never depends on email: organization creation (`admin_password`), Fleet member add (`temporary_password`), workshop account link, and Web Admin user create all provision accounts with a **temporary password** shown once in the creating UI — no invite or account-setup emails exist for these flows. Email is still used for signup verification, password reset, organization activation, workshop invitation, and invite resend; under `stdout` those only print to container logs, so recover accounts via Web Admin → user → **Set password**. To enable real delivery:
 

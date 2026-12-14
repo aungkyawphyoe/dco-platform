@@ -46,8 +46,15 @@ import { getOrganizationAccess, assertPasswordChangeClear } from "./fleet.js";
 const uuid = z.string().uuid();
 const inspectionResult = z.enum(["ok", "not_ok"]);
 
+const checklistName = z.string().trim().min(1).max(100);
+const checklistItems = z.array(z.object({
+  item_name: checklistName, required: z.boolean().default(true),
+})).min(1).max(100).refine(items =>
+  new Set(items.map(item => item.item_name.toLowerCase())).size === items.length,
+  "Checklist items must have distinct names");
+
 function serializeInspectionTemplate(row: typeof inspectionTemplates.$inferSelect) {
-  return { id: row.id, org_id: row.orgId, name: row.name, items: row.items, created_at: iso(row.createdAt), updated_at: iso(row.updatedAt) };
+  return { id: row.id, org_id: row.orgId, name: row.name, archived: row.archived, items: row.items, created_at: iso(row.createdAt), updated_at: iso(row.updatedAt) };
 }
 
 function serializeInspection(row: typeof inspections.$inferSelect) {
@@ -57,6 +64,7 @@ function serializeInspection(row: typeof inspections.$inferSelect) {
     vehicle_id: row.vehicleId,
     driver_id: row.driverId,
     template_id: row.templateId,
+    checklist: row.checklist,
     inspection_type: row.inspectionType,
     started_at: iso(row.startedAt),
     completed_at: iso(row.completedAt),
@@ -229,41 +237,34 @@ export const fleetOperationsPlugin: FastifyPluginAsync = async (app) => {
   app.get("/organizations/:id/inspection-templates", async (request) => {
     requireFleetClient(request);
     const orgId = uuid.parse((request.params as { id: string }).id);
-    await getOrganizationAccess(app.db, uid(request), orgId);
-    const rows = await app.db.select().from(inspectionTemplates).where(eq(inspectionTemplates.orgId, orgId));
+    const { membership } = await getOrganizationAccess(app.db, uid(request), orgId);
+    const query = z.object({ include_archived: z.enum(["true", "false"]).optional() }).parse(request.query);
+    const includeArchived = query.include_archived === "true" && ["org_admin", "org_manager"].includes(membership.role);
+    const rows = await app.db.select().from(inspectionTemplates).where(and(
+      eq(inspectionTemplates.orgId, orgId), includeArchived ? undefined : eq(inspectionTemplates.archived, false),
+    )).orderBy(inspectionTemplates.archived, inspectionTemplates.name);
     return { items: rows.map(serializeInspectionTemplate) };
   });
 
   app.post("/organizations/:id/inspection-templates", async (request, reply) => {
     requireFleetPortal(request);
     const orgId = uuid.parse((request.params as { id: string }).id);
-    await getOrganizationAccess(app.db, uid(request), orgId, ["org_admin"]);
-    const body = z.object({
-      name: z.string().min(1).max(100),
-      items: z.array(z.object({ item_name: z.string().min(1).max(100), required: z.boolean().default(true) })).min(1).max(100),
-    }).parse(request.body);
-    const [row] = await app.db.insert(inspectionTemplates).values({ id: newId(), orgId, name: body.name, items: body.items }).returning();
+    await getOrganizationAccess(app.db, uid(request), orgId, ["org_admin", "org_manager"]);
+    const body = z.object({ name: checklistName, items: checklistItems }).parse(request.body);
+    const [row] = await app.db.insert(inspectionTemplates).values({ id: newId(), orgId, ...body }).returning();
     return reply.code(201).send(serializeInspectionTemplate(row));
   });
 
   app.patch("/organizations/:id/inspection-templates/:templateId", async (request) => {
     requireFleetPortal(request);
-    const { id: rawOrgId, templateId } = request.params as { id: string; templateId: string };
-    const orgId = uuid.parse(rawOrgId);
-    await getOrganizationAccess(app.db, uid(request), orgId, ["org_admin"]);
+    const { id: orgId, templateId } = z.object({ id: uuid, templateId: uuid }).parse(request.params);
+    await getOrganizationAccess(app.db, uid(request), orgId, ["org_admin", "org_manager"]);
     const body = z.object({
-      name: z.string().min(1).max(100).optional(),
-      items: z.array(z.object({ item_name: z.string().min(1).max(100), required: z.boolean().default(true) })).min(1).max(100).optional(),
-    }).parse(request.body ?? {});
-    const [current] = await app.db.select().from(inspectionTemplates).where(and(
-      eq(inspectionTemplates.id, templateId), eq(inspectionTemplates.orgId, orgId),
-    )).limit(1);
-    if (!current) throw new AppError(404, "inspection_template_not_found", "Inspection template not found");
-    const [updated] = await app.db.update(inspectionTemplates).set({
-      ...(body.name !== undefined ? { name: body.name } : {}),
-      ...(body.items !== undefined ? { items: body.items } : {}),
-      updatedAt: new Date(),
-    }).where(eq(inspectionTemplates.id, templateId)).returning();
+      name: checklistName.optional(), items: checklistItems.optional(), archived: z.boolean().optional(),
+    }).refine(value => Object.keys(value).length > 0).parse(request.body);
+    const [updated] = await app.db.update(inspectionTemplates).set({ ...body, updatedAt: new Date() })
+      .where(and(eq(inspectionTemplates.id, templateId), eq(inspectionTemplates.orgId, orgId))).returning();
+    if (!updated) throw new AppError(404, "inspection_template_not_found", "Inspection template not found");
     return serializeInspectionTemplate(updated);
   });
 
@@ -304,14 +305,19 @@ export const fleetOperationsPlugin: FastifyPluginAsync = async (app) => {
       eq(driverAssignments.vehicleId, body.vehicle_id), eq(driverAssignments.status, "active"),
     )).limit(1);
     if (!assignment) throw new AppError(422, "invalid_assignment", "Driver must have an active assignment to this vehicle");
-    const [template] = await app.db.select().from(inspectionTemplates).where(and(
-      eq(inspectionTemplates.id, body.template_id), eq(inspectionTemplates.orgId, orgId),
-    )).limit(1);
-    if (!template) throw new AppError(404, "inspection_template_not_found", "Inspection template not found");
-    const [row] = await app.db.insert(inspections).values({
-      id: newId(), orgId, vehicleId: body.vehicle_id, driverId, templateId: body.template_id,
-      inspectionType: body.inspection_type, status: "in_progress", items: [],
-    }).returning();
+    const row = await app.db.transaction(async tx => {
+      const [template] = await tx.select().from(inspectionTemplates).where(and(
+        eq(inspectionTemplates.id, body.template_id), eq(inspectionTemplates.orgId, orgId),
+        eq(inspectionTemplates.archived, false),
+      )).for("share");
+      if (!template) throw new AppError(404, "inspection_template_not_found", "Active checklist not found");
+      const [started] = await tx.insert(inspections).values({
+        id: newId(), orgId, vehicleId: body.vehicle_id, driverId, templateId: body.template_id,
+        checklist: { name: template.name, items: template.items },
+        inspectionType: body.inspection_type, status: "in_progress", items: [],
+      }).returning();
+      return started;
+    });
     return reply.code(201).send(serializeInspection(row));
   });
 
@@ -321,13 +327,14 @@ export const fleetOperationsPlugin: FastifyPluginAsync = async (app) => {
     const { membership } = await getOrganizationAccess(app.db, uid(request), orgId, ["org_admin", "org_manager", "org_driver"]);
     const rows = await app.db.select({
       inspection: inspections,
+      driver_name: users.displayName,
       vehicle_name: vehicles.name,
       vehicle_license_plate: vehicles.licensePlate,
-    }).from(inspections).innerJoin(vehicles, eq(vehicles.id, inspections.vehicleId)).where(and(
+    }).from(inspections).innerJoin(users, eq(users.id, inspections.driverId)).innerJoin(vehicles, eq(vehicles.id, inspections.vehicleId)).where(and(
       eq(inspections.orgId, orgId), ...(membership.role === "org_driver" ? [eq(inspections.driverId, uid(request))] : []),
-    ));
-    return { items: rows.map(({ inspection, vehicle_name, vehicle_license_plate }) => ({
-      ...serializeInspection(inspection), vehicle_name, vehicle_license_plate,
+    )).orderBy(desc(inspections.startedAt));
+    return { items: rows.map(({ inspection, driver_name, vehicle_name, vehicle_license_plate }) => ({
+      ...serializeInspection(inspection), driver_name, vehicle_name, vehicle_license_plate,
     })) };
   });
 
@@ -341,7 +348,7 @@ export const fleetOperationsPlugin: FastifyPluginAsync = async (app) => {
     await getOrganizationAccess(app.db, userId, membership.orgId, ["org_driver"]);
     const rows = await app.db.select().from(inspections).where(and(
       eq(inspections.orgId, membership.orgId), eq(inspections.driverId, userId),
-    ));
+    )).orderBy(desc(inspections.startedAt));
     return { items: rows.map(serializeInspection) };
   });
 
@@ -365,37 +372,32 @@ export const fleetOperationsPlugin: FastifyPluginAsync = async (app) => {
     )).limit(1);
     if (!inspection) throw new AppError(404, "inspection_not_found", "In-progress inspection not found");
     await activeAssignedVehicle(app.db, orgId, actorId, inspection.vehicleId);
-    const [template] = await app.db.select().from(inspectionTemplates).where(eq(inspectionTemplates.id, inspection.templateId)).limit(1);
-    if (!template) throw new AppError(404, "inspection_template_not_found", "Inspection template not found");
-    const definitions = template.items as Array<{ item_name: string; required: boolean }>;
+    // Older API instances may still start runs during a rolling upgrade.
+    const checklist = inspection.checklist ?? (await app.db.select({
+      name: inspectionTemplates.name, items: inspectionTemplates.items,
+    }).from(inspectionTemplates).where(and(
+      eq(inspectionTemplates.id, inspection.templateId), eq(inspectionTemplates.orgId, orgId),
+    )))[0];
+    if (!checklist) throw new AppError(404, "inspection_template_not_found", "Inspection template not found");
+    const definitions = checklist.items;
     const itemNames = new Set(definitions.map((item) => item.item_name));
     if (body.items.some((item) => !itemNames.has(item.item_name))) {
       throw new AppError(422, "invalid_inspection_item", "Inspection includes an item that is not in the template");
     }
     const submitted = new Map(body.items.map((item) => [item.item_name, item]));
+    if (submitted.size !== body.items.length) throw new AppError(422, "duplicate_inspection_item", "Submit each item once");
     const missing = definitions.filter((definition) => definition.required && !submitted.has(definition.item_name));
     if (missing.length) throw new AppError(400, "inspection_incomplete", "All required checklist items need a result", { missing: missing.map((item) => item.item_name) });
     const finalItems = definitions.flatMap((definition) => {
       const item = submitted.get(definition.item_name);
       return item ? [{ ...item, required: definition.required }] : [];
     });
-    const failedItems = finalItems.filter((item) => item.result === "not_ok");
-    const status = failedItems.length ? "failed" : "completed";
     const [updated] = await app.db.update(inspections).set({
-      items: finalItems,
-      notes: body.notes ?? null,
-      status,
+      checklist, items: finalItems, notes: body.notes ?? null,
+      status: finalItems.some(item => item.result === "not_ok") ? "failed" : "completed",
       completedAt: new Date(),
-    }).where(eq(inspections.id, inspection.id)).returning();
-    if (failedItems.length) {
-      const [vehicle] = await app.db.select().from(vehicles).where(eq(vehicles.id, inspection.vehicleId)).limit(1);
-      const detail = failedItems.map((item) => item.item_name).join(", ");
-      await app.db.insert(workOrders).values({
-        id: newId(), orgId, vehicleId: inspection.vehicleId, reportedBy: actorId,
-        odometerKm: Math.max(0, Math.floor(reqNum(vehicle?.mileage))), issueType: "other",
-        description: `Inspection failure: ${detail}`.slice(0, 2000), urgency: "medium",
-      });
-    }
+    }).where(and(eq(inspections.id, inspection.id), eq(inspections.status, "in_progress"))).returning();
+    if (!updated) throw new AppError(409, "inspection_submitted", "Inspection was already submitted");
     return serializeInspection(updated);
   });
 

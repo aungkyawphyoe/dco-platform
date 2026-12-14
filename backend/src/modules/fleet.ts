@@ -11,6 +11,7 @@ import {
   auditEvents,
   drivingLicenses,
   driverAssignments,
+  fleetIssueSubmissions,
   maintenanceCatalog,
   organizationMembers,
   organizationVehicles,
@@ -844,8 +845,23 @@ export const fleetPlugin: FastifyPluginAsync = async (app) => {
     )).limit(1);
     if (!membership) throw new AppError(403, "driver_mode_required", "An organization driver membership is required");
     await getOrganizationAccess(app.db, userId, membership.orgId, ["org_driver"]);
-    const rows = await app.db.select().from(workOrders).where(and(eq(workOrders.orgId, membership.orgId), eq(workOrders.reportedBy, userId)));
-    return { items: rows.map(serializeWorkOrder) };
+    const rows = await app.db.select({ order: workOrders, incidentId: fleetIssueSubmissions.incidentId })
+      .from(workOrders).leftJoin(fleetIssueSubmissions, eq(fleetIssueSubmissions.workOrderId, workOrders.id))
+      .where(and(eq(workOrders.orgId, membership.orgId), eq(workOrders.reportedBy, userId)));
+    return { items: rows.map(({ order, incidentId }) => ({ ...serializeWorkOrder(order), incident_id: incidentId })) };
+  });
+
+  app.get("/organizations/:id/work-orders/:workOrderId/history", async request => {
+    requireFleetPortal(request);
+    const { id, workOrderId } = z.object({ id: uuid, workOrderId: uuid }).parse(request.params);
+    await getOrganizationAccess(app.db, uid(request), id, ["org_admin", "org_manager"]);
+    const items = await app.db.select({ actorId: auditEvents.adminUserId, at: auditEvents.at,
+      before: sql`${auditEvents.detail}->'before'`, after: sql`${auditEvents.detail}->'after'` })
+      .from(auditEvents).where(sql`${auditEvents.action} = 'fleet_work_order_changed'
+        AND ${auditEvents.detail}->>'orgId' = ${id.toLowerCase()}
+        AND ${auditEvents.detail}->>'workOrderId' = ${workOrderId.toLowerCase()}`)
+      .orderBy(auditEvents.at, auditEvents.id);
+    return { items };
   });
 
   app.patch("/organizations/:id/work-orders/:workOrderId", async (request) => {
@@ -855,7 +871,11 @@ export const fleetPlugin: FastifyPluginAsync = async (app) => {
     const actorId = uid(request);
     await getOrganizationAccess(app.db, actorId, orgId, ["org_admin", "org_manager"]);
     const body = z.object({
-      status: z.enum(["in_progress", "completed", "cancelled"]),
+      status: z.enum(["in_progress", "completed", "cancelled"]).optional(),
+      expected_updated_at: z.string().datetime({ offset: true }).optional(),
+      urgency: urgency.optional(),
+      issue_type: issueType.optional(),
+      description: z.string().trim().min(10).max(2000).optional(),
       assigned_to: uuid.optional().nullable(),
       resolution_notes: z.string().max(2000).optional().nullable(),
       completion_cost: z.number().min(0).optional(),
@@ -865,60 +885,74 @@ export const fleetPlugin: FastifyPluginAsync = async (app) => {
         name: z.string().min(1).max(200),
       })).max(50).optional(),
     }).parse(request.body);
-    const [current] = await app.db.select().from(workOrders).where(and(eq(workOrders.id, workOrderId), eq(workOrders.orgId, orgId))).limit(1);
-    if (!current) throw new AppError(404, "work_order_not_found", "Work order not found");
-    const allowed = current.status === "reported"
-      ? ["in_progress", "cancelled"].includes(body.status)
-      : current.status === "in_progress" && ["completed", "cancelled"].includes(body.status);
-    if (!allowed) throw new AppError(400, "invalid_work_order_status", "Work order must advance reported → in_progress → completed, or be cancelled before completion");
-    const [orgVehicle] = await app.db.select({ id: organizationVehicles.id }).from(organizationVehicles).where(and(
-      eq(organizationVehicles.orgId, orgId), eq(organizationVehicles.vehicleId, current.vehicleId),
-    )).limit(1);
-    if (!orgVehicle) throw new AppError(409, "vehicle_no_longer_in_org", "Vehicle is no longer in this organization");
-    if (body.status === "cancelled" && !body.cancellation_reason) {
-      throw new AppError(422, "cancellation_reason_required", "Record why this open repair was cancelled");
+    const changesOwner = body.assigned_to !== undefined;
+    if (!body.status && !changesOwner && !body.issue_type && !body.description && !body.urgency) {
+      throw new AppError(422, "empty_change", "Choose a repair change");
     }
-    if (body.assigned_to) {
-      const [assignee] = await app.db.select().from(organizationMembers).where(and(
-        eq(organizationMembers.orgId, orgId), eq(organizationMembers.userId, body.assigned_to), inArray(organizationMembers.role, ["org_manager", "org_mechanic"]), eq(organizationMembers.status, "active"),
-      )).limit(1);
-      if (!assignee) throw new AppError(422, "invalid_assignee", "Work order assignee must be a mechanic or manager in this organization");
-    }
-    // Confirmed Access Decision 19: completion requires cost and auto-creates a
-    // service record at the report-time odometer (stale by design — chosen over
-    // a fresh entry). Parts may be free-text names (part_id nullable).
-    if (body.status === "completed" && body.completion_cost === undefined) {
-      throw new AppError(400, "completion_cost_required", "Work order completion requires a completion cost");
-    }
-    if (body.status !== "completed") {
-      const [updated] = await app.db.update(workOrders).set({
-        status: body.status,
-        ...(body.assigned_to !== undefined ? { assignedTo: body.assigned_to } : {}),
-        ...(body.status === "cancelled" ? {
-          cancellationReason: body.cancellation_reason!,
-          cancelledBy: actorId,
-          cancelledAt: new Date(),
-        } : {}),
-        updatedAt: new Date(),
-      }).where(eq(workOrders.id, current.id)).returning();
-      return serializeWorkOrder(updated);
-    }
-    const parts = body.parts ?? [];
-    for (const part of parts) {
-      if (!part.part_id) continue;
-      const [partRow] = await app.db.select().from(partsTable).where(and(
-        eq(partsTable.id, part.part_id), eq(partsTable.vehicleId, current.vehicleId), currentRecord(partsTable),
-      )).limit(1);
-      if (!partRow) throw new AppError(422, "invalid_part", "Part must belong to the work order's vehicle");
-    }
-    const completionCost = body.completion_cost!;
-    const serviceId = newId();
-    const servicedOn = new Date().toISOString().slice(0, 10);
-    const result = await app.db.transaction(async (tx) => {
-      await lockCurrencyVehicle(tx,current.vehicleId,orgId);
-      const [lockedOrder] = await tx.select().from(workOrders)
-        .where(and(eq(workOrders.id, current.id), currentRecord(workOrders))).for("update");
-      if (!lockedOrder || lockedOrder.status !== 'in_progress') throw new AppError(409,'work_order_changed','Work order was already completed or changed');
+    const [target] = await app.db.select({ vehicleId: workOrders.vehicleId }).from(workOrders)
+      .where(and(eq(workOrders.orgId, orgId), eq(workOrders.id, uuid.parse(workOrderId))));
+    if (!target) throw new AppError(404, "work_order_not_found", "Work order not found");
+    return app.db.transaction(async tx => {
+      await lockCurrencyVehicle(tx, target.vehicleId, orgId);
+      const [current] = await tx.select().from(workOrders).where(and(eq(workOrders.id, workOrderId), eq(workOrders.orgId, orgId), currentRecord(workOrders))).for("update");
+      if (!current) throw new AppError(404, "work_order_not_found", "Work order not found");
+      if (body.expected_updated_at && Date.parse(body.expected_updated_at) !== current.updatedAt.getTime()) {
+        throw new AppError(409, "work_order_changed", "Refresh this repair before saving");
+      }
+      const allowed = current.status === "reported"
+        ? body.status !== "completed"
+        : current.status === "in_progress" && body.status !== "in_progress";
+      if (!allowed) throw new AppError(400, "invalid_work_order_status", "Only open repairs may be edited or advanced one step");
+      const changes = {
+        assignedTo: body.assigned_to,
+        issueType: body.issue_type, description: body.description, urgency: body.urgency,
+        severity: current.severity ?? current.urgency,
+        updatedAt: new Date(Math.max(Date.now(), current.updatedAt.getTime() + 1)),
+      };
+      async function recordChange(updated: typeof current) {
+        await tx.insert(auditEvents).values({ adminUserId: actorId, action: "fleet_work_order_changed",
+          detail: { orgId: current.orgId, workOrderId: current.id,
+            before: serializeWorkOrder(current), after: serializeWorkOrder(updated) } });
+      }
+      if (body.status === "cancelled" && !body.cancellation_reason) {
+        throw new AppError(422, "cancellation_reason_required", "Record why this open repair was cancelled");
+      }
+      if (body.assigned_to) {
+        const [assignee] = await tx.select().from(organizationMembers).where(and(
+          eq(organizationMembers.orgId, orgId), eq(organizationMembers.userId, body.assigned_to), inArray(organizationMembers.role, ["org_manager", "org_mechanic"]), eq(organizationMembers.status, "active"),
+        )).for("share");
+        if (!assignee) throw new AppError(422, "invalid_assignee", "Work order assignee must be a mechanic or manager in this organization");
+      }
+      // Confirmed Access Decision 19: completion requires cost and auto-creates a
+      // service record at the report-time odometer (stale by design — chosen over
+      // a fresh entry). Parts may be free-text names (part_id nullable).
+      if (body.status === "completed" && body.completion_cost === undefined) {
+        throw new AppError(400, "completion_cost_required", "Work order completion requires a completion cost");
+      }
+      if (body.status !== "completed") {
+        const [updated] = await tx.update(workOrders).set({
+          status: body.status,
+          ...changes,
+          ...(body.status === "cancelled" ? {
+            cancellationReason: body.cancellation_reason!,
+            cancelledBy: actorId,
+            cancelledAt: new Date(),
+          } : {}),
+        }).where(eq(workOrders.id, current.id)).returning();
+        await recordChange(updated);
+        return serializeWorkOrder(updated);
+      }
+      const parts = body.parts ?? [];
+      for (const part of parts) {
+        if (!part.part_id) continue;
+        const [partRow] = await tx.select().from(partsTable).where(and(
+          eq(partsTable.id, part.part_id), eq(partsTable.vehicleId, current.vehicleId), currentRecord(partsTable),
+        )).limit(1);
+        if (!partRow) throw new AppError(422, "invalid_part", "Part must belong to the work order's vehicle");
+      }
+      const completionCost = body.completion_cost!;
+      const serviceId = newId();
+      const servicedOn = new Date().toISOString().slice(0, 10);
       const [createdService] = await tx.insert(serviceRecords).values({
         currency: await incomingServiceCurrency(tx,request.body),
         id: serviceId,
@@ -941,33 +975,32 @@ export const fleetPlugin: FastifyPluginAsync = async (app) => {
       }
       const [updatedWo] = await tx.update(workOrders).set({
         status: "completed",
-        ...(body.assigned_to !== undefined ? { assignedTo: body.assigned_to } : {}),
+        ...changes,
         resolvedBy: actorId,
         resolvedAt: new Date(),
         resolutionNotes: body.resolution_notes ?? null,
         completionCost: String(completionCost),
         completedServiceRecordId: createdService.id,
         currency: createdService.currency,
-        updatedAt: new Date(),
       }).where(eq(workOrders.id, current.id)).returning();
       if (current.planItemId) {
         await advancePlanItemForLog(tx, current.vehicleId, current.planItemId, current.odometerKm, servicedOn);
       }
-      return { service: createdService, parts: createdParts, workOrder: updatedWo };
+      await recordChange(updatedWo);
+      return {
+        ...serializeWorkOrder(updatedWo),
+        service_record: {
+          id: createdService.id,
+          vehicle_id: createdService.vehicleId,
+          serviced_on: dateOnly(createdService.servicedOn),
+          odometer: reqNum(createdService.odometer),
+          total_cost: reqNum(createdService.totalCost),
+          currency: createdService.currency,
+          notes: createdService.notes,
+          parts: createdParts.map((part) => ({ id: part.id, name: part.name, part_id: part.partId })),
+        },
+      };
     });
-    return {
-      ...serializeWorkOrder(result.workOrder),
-      service_record: {
-        id: result.service.id,
-        vehicle_id: result.service.vehicleId,
-        serviced_on: dateOnly(result.service.servicedOn),
-        odometer: reqNum(result.service.odometer),
-        total_cost: reqNum(result.service.totalCost),
-        currency: result.service.currency,
-        notes: result.service.notes,
-        parts: result.parts.map((part) => ({ id: part.id, name: part.name, part_id: part.partId })),
-      },
-    };
   });
 
   app.post("/drivers/vehicles/:vehicleId/service-records", async (request, reply) => {
@@ -1151,13 +1184,15 @@ async function advancePlanItemForLog(
   return rows.find(row => row.id === planItemId) ?? null;
 }
 
-function serializeWorkOrder(row: typeof workOrders.$inferSelect) {
+export function serializeWorkOrder(row: typeof workOrders.$inferSelect) {
   return {
     id: row.id,
     org_id: row.orgId,
     vehicle_id: row.vehicleId,
     reported_by: row.reportedBy,
     reported_at: iso(row.reportedAt),
+    event_at: iso(row.eventAt),
+    severity: row.severity ?? row.urgency,
     odometer_km: row.odometerKm,
     issue_type: row.issueType,
     description: row.description,

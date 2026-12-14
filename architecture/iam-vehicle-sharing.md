@@ -257,8 +257,7 @@ No token rotation is needed anywhere in this table.
 | Share code on `families.share_code` | Share code on `vehicle_share_invitations.share_code` |
 | Family-scoped sync entities | `vehicle_share` entity; audience = owner ∪ active shares |
 
-Conversion lives in `backend/drizzle/0008_vehicle_sharing.sql` and is verified by
-`backend/test/family-migration.test.ts`.
+This historical conversion is retired. The [fresh database baseline](../docs/database-baseline.md) creates the sharing tables directly.
 
 ---
 

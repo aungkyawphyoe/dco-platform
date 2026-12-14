@@ -31,13 +31,13 @@ The fleet administrator gives your account access to specific vehicles. Your sel
 
 ## Complete a trip inspection
 
-An inspection is a set of checks your fleet asks you to perform before or after a trip. Each answer records the condition you actually observed. A failed check gives the repair team a work order to follow up.
+Use the checklist to record the condition of your vehicle before or after a trip.
 
 1. Park safely. With the correct vehicle selected, tap **Start Inspection**.
 2. Choose **Pre-trip** before the journey or **Post-trip** afterward. Select the checklist your fleet uses, then tap **Start inspection** to open its items.
-3. Check each listed item on the vehicle. Mark **OK** if it passes or **Not OK** if you find a fault. Complete all required items.
+3. Select OK or Not OK for each required check. You can skip optional items.
 4. Add notes that help someone locate the fault, then tap **Submit inspection**.
-5. Check the result in **Reports** under **Inspections**. A failed inspection creates a work order, the fleet’s record for tracking a repair.
+5. Open Reports → Inspections and tap a submitted record to see your answers. To report a problem separately, use Report Issue.
 
 > ⚠️ **Warning** · If you find a fault that makes the vehicle unsafe, keep it parked and contact your fleet supervisor before driving.
 
@@ -56,10 +56,10 @@ The fuel log pairs the amount bought with the price paid and the vehicle’s dis
 
 Use an issue report when you notice a problem between inspections. The description tells the repair team what you observed, the odometer places it in the vehicle’s history, and urgency helps the team prioritize.
 
-1. Select the vehicle and tap **Report Issue**.
-2. Check the vehicle name. Enter the odometer reading in kilometers and select the issue type.
-3. Describe what happened in at least 10 characters. For example, write “Left headlight stays off.” Select the urgency.
-4. Tap **Submit report**. Open **Reports**, then **Work orders**, to check the report and follow its status.
+1. Select the vehicle and tap Report Issue.
+2. Choose a category, describe what happened, set severity and check the event time. You can attach up to five photos to an incident.
+3. Enter the odometer reading for repairs and breakdowns. A breakdown opens both an incident review and a repair. An accident, damage or other incident starts with a review only.
+4. Tap Submit report. Open Reports to follow the review and any linked repairs separately.
 
 > ℹ️ **Note** · Use **Report Issue** to tell the fleet about a problem. Entries in **Notes** are private to your account on this phone.
 

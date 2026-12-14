@@ -19,7 +19,9 @@ String workOrderStatusLabel(AppLocalizations s, String status) =>
     switch (status) {
       'reported' => s.fleetWoStatusReported,
       'in_progress' => s.fleetWoStatusInProgress,
-      _ => s.fleetWoStatusCompleted,
+      'completed' => s.fleetWoStatusCompleted,
+      'cancelled' => s.fleetWoStatusCancelled,
+      _ => status,
     };
 
 String urgencyLabel(AppLocalizations s, String urgency) => switch (urgency) {
@@ -31,7 +33,9 @@ String urgencyLabel(AppLocalizations s, String urgency) => switch (urgency) {
 
 String issueTypeLabel(AppLocalizations s, String issueType) =>
     switch (issueType) {
-      'breakdown' => s.fleetIssueBreakdown,
+      'breakdown' => s.incidentBreakdown,
+      'damage' => s.incidentDamage,
+      'other_event' => s.incidentOther,
       'accident' => s.fleetIssueAccident,
       'wear_tear' => s.fleetIssueWearTear,
       'scheduled_service' => s.fleetIssueScheduledService,

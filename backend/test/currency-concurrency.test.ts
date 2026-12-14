@@ -11,7 +11,7 @@ it.skipIf(!url)('serializes currency changes, first costs, and ownership changes
   try {
     await admin.query(`CREATE SCHEMA ${schema}`);
     for(const client of [admin,first,second]) await client.query(`SET search_path TO ${schema}`);
-    await applyInitSql(sql=>admin.query(sql));
+    await applyInitSql({ exec: sql => admin.query(sql), query: (sql, params) => admin.query(sql, params) });
     const owner=crypto.randomUUID(),buyer=crypto.randomUUID(),vehicle=crypto.randomUUID();
     await admin.query('INSERT INTO users(id,username,email) VALUES($1::uuid,$1::text,$1::text),($2::uuid,$2::text,$2::text)',[owner,buyer]);
     await admin.query("INSERT INTO vehicles(id,user_id,name,make,model,year,license_plate,fuel_type,mileage) VALUES($1,$2,'Car','Toyota','Vios',2020,'ABC','petrol',0)",[vehicle,owner]);

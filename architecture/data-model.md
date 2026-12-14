@@ -326,7 +326,7 @@ Schema detail, access matrix, and query patterns: [`architecture/data-model-vehi
 - `status`: `pending` (email invited, not yet accepted) → `active` → `revoked` (row deleted, not kept).
 - Two ways in: `POST /v1/vehicles/:id/shares` with `method: code_qr` (8-char code, 7-day expiry, stored on `vehicle_share_invitations.share_code`) or `method: email` (random token, 7-day expiry, emailed link).
 - `vehicle_share_invitations` is the invite ledger; `vehicle_shares` is the access ledger. Both are needed because a code/QR invite has no addressee.
-- `users.family_id` was dropped in `backend/drizzle/0008_vehicle_sharing.sql`, which also converts legacy `vehicle_grants` and `family_vehicles` rows into `vehicle_shares`.
+- The baseline uses `vehicle_shares` directly and has no legacy family tables.
 - License expiry is optional; missing expiry carries no validity status.
 - `driving_licenses` is a **standalone** per-user module, unrelated to sharing; it stays even though the family tables were removed.
 
@@ -339,7 +339,7 @@ Schema detail, access matrix, and query patterns: [`architecture/data-model-vehi
 
 ### reminder_email_deliveries
 
-Server-side dedupe/audit ledger for opt-in maintenance emails (`backend/drizzle/0024_reminder_emails.sql`). Not synced to mobile and not in `change_log`.
+Server-side dedupe/audit ledger for opt-in maintenance emails (`backend/drizzle/migrations/0000_baseline.sql`). Not synced to mobile and not in `change_log`.
 
 | Field | Rule |
 |-------|------|
@@ -357,7 +357,7 @@ Server-side dedupe/audit ledger for opt-in maintenance emails (`backend/drizzle/
 
 ### Enterprise Fleet backend extension
 
-Fleet entitlement is **organization-scoped**, not a `users.plan` value or `users.role`. The schema added by `backend/drizzle/0003_fleet_foundation.sql` keeps personal ownership on `vehicles.user_id` and links managed inventory through `organization_vehicles`.
+Fleet entitlement is **organization-scoped**, not a `users.plan` value or `users.role`. The schema added by `backend/drizzle/migrations/0000_baseline.sql` keeps personal ownership on `vehicles.user_id` and links managed inventory through `organization_vehicles`.
 
 | Entity | Key fields and constraints |
 |--------|----------------------------|
@@ -366,7 +366,7 @@ Fleet entitlement is **organization-scoped**, not a `users.plan` value or `users
 | `organization_vehicles` | Organization ↔ existing `vehicles` link, lifecycle template/state, revenue label. One organization per vehicle. Fleet vehicles are excluded from personal-owner vehicle routes while linked. |
 | `driver_assignments` | Organization, vehicle, driver, assigning user, active/completed timestamps. Many-to-many access: multiple vehicles per Driver and multiple Drivers per vehicle. Only the same organization/Driver/vehicle tuple must be unique while active; historical assignments remain. |
 | `work_orders` | Organization/vehicle, reporting driver, odometer, issue, urgency, photos, status, assignee and resolution fields, optional **`plan_item_id`** and **`completion_cost`** (Oct 2026). Completion (admin/manager) auto-creates a service record at the report-time odometer and advances the linked plan item. Driver visibility is own-only; managers can review fleet-wide. |
-| `inspections` / `inspection_templates` | Organization-scoped checklist definitions and submitted results. Required items must be answered; a `not_ok` result creates a work order. |
+| `inspections` / `inspection_templates` | Each run snapshots the active organization checklist. Archived checklists remain available for history. Required items need explicit answers. A `not_ok` result marks the inspection failed without creating work orders or incidents. |
 | ~~`shift_mileage`~~ | **Removed (Oct 2026, second grilling)** — shift start/end capture retired; vehicle mileage is log-driven only (service records + fuel logs). Table and routes dropped. |
 | `warranty_templates` / `vehicle_warranties` | Organization template terms and per-vehicle time/mileage limits. Handover stores frozen terms in `vehicle_warranties.terms_snapshot` so later template edits do not change agreed buyer coverage. |
 | `warranty_template_workshops` | Template ↔ approved workshop partner link. Only workshops on this list may log warranty service for vehicles using the template. |
@@ -374,9 +374,9 @@ Fleet entitlement is **organization-scoped**, not a `users.plan` value or `users
 | `workshop_members` | Workshop partner ↔ user account link, created by AutoX Admin for verified workshop partners. One workshop per user. Workshop sign-in uses the `dco-workshop` audience. |
 | `transferred_vehicles` | Read-only organization audit row linking vehicle, buyer, transfer actor/time, optional warranty instance, and the originating `vehicle_handovers` row. `vehicles.user_id` changes to the buyer. |
 | `vehicle_import_jobs` | Persistent CSV import status/results, limited to 100 rows per job and polled by job ID. |
-| `vehicles.vehicle_class` | `car` \| `motorcycle` \| `truck` \| `van` \| `bus`, default `car` (`backend/drizzle/0013_maintenance_catalog_fleet.sql`). Primary dimension for maintenance-template matching; synced through the normal vehicle outbox path. |
+| `vehicles.vehicle_class` | `car` \| `motorcycle` \| `truck` \| `van` \| `bus`, default `car` (`backend/drizzle/migrations/0000_baseline.sql`). Primary dimension for maintenance-template matching; synced through the normal vehicle outbox path. |
 | `maintenance_catalog` (fleet extension) | Same table gains `vehicle_class` (default `car`), optional `lifecycle_template` narrowing, and nullable `org_id` (NULL = platform-seeded global row; non-NULL = org copy created in the Fleet Portal). Indexes on `vehicle_class` and `org_id`. 47 global rows seeded (11 car + 10 motorcycle + 14 truck + 12 van). |
-| `organization_vehicles.maintenance_template_class` | Assigned **vehicle class** string (replaced the `maintenance_template_id` anchor FK in `backend/drizzle/0021_maintenance_template_class.sql`). The effective template set is computed, not stored: enabled rows (global + org copies) matching the vehicle's class + lifecycle + fuel, deduped case-insensitively by name with the **org copy winning**. Fleet Portal generates a one-time plan snapshot from a selected subset of the set into `plan_items`; drivers can additionally add items from the set's suggested list (`product/frd/fleet-maintenance-templates.md`). |
+| `organization_vehicles.maintenance_template_class` | Assigned **vehicle class** string (replaced the `maintenance_template_id` anchor FK in `backend/drizzle/migrations/0000_baseline.sql`). The effective template set is computed, not stored: enabled rows (global + org copies) matching the vehicle's class + lifecycle + fuel, deduped case-insensitively by name with the **org copy winning**. Fleet Portal generates a one-time plan snapshot from a selected subset of the set into `plan_items`; drivers can additionally add items from the set's suggested list (`product/frd/fleet-maintenance-templates.md`). |
 
 **Identity extension (Oct 2026 alignment — specified, pending migration):**
 

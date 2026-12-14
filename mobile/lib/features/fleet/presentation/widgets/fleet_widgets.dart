@@ -54,6 +54,7 @@ String vehicleStatusTone(String status) => switch (status) {
 String workOrderTone(String status) => switch (status) {
   'completed' => 'success',
   'in_progress' => 'warning',
+  'cancelled' => 'info',
   _ => 'danger',
 };
 
@@ -76,19 +77,16 @@ class SectionHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = context.tokens;
     return Padding(
-      padding: EdgeInsets.only(
-        top: tokens.space.s4,
-        bottom: tokens.space.s2,
-      ),
+      padding: EdgeInsets.only(top: tokens.space.s4, bottom: tokens.space.s2),
       child: Row(
         children: [
           Expanded(
             child: Text(
               title,
               style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    color: tokens.text.secondary,
-                    fontWeight: FontWeight.w600,
-                  ),
+                color: tokens.text.secondary,
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ),
           ?action,
@@ -127,9 +125,8 @@ class FleetTile extends StatelessWidget {
             ? null
             : Text(
                 subtitle!,
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: tokens.text.caption,
-                ),
+                style: Theme.of(context).textTheme.bodySmall
+                    ?.copyWith(color: tokens.text.caption),
               ),
         trailing:
             trailing ??

@@ -199,6 +199,8 @@ export type VehicleServiceRecord = {
 };
 
 export type WorkOrder = {
+  severity?: string;
+  event_at?: string | null;
   completed_service_record_id?: string | null;
   currency: string;
   completion_cost: number | null;
@@ -225,19 +227,7 @@ export type WorkOrder = {
   updated_at: string | null;
 };
 
-export type InspectionTemplateItem = {
-  item_name: string;
-  required: boolean;
-};
-
-export type InspectionTemplate = {
-  id: string;
-  org_id: string;
-  name: string;
-  items: InspectionTemplateItem[];
-  created_at: string | null;
-  updated_at: string | null;
-};
+export type InspectionTemplate = import("./schema").components["schemas"]["InspectionTemplate"];
 
 export type InspectionItemResult = {
   item_name: string;
@@ -255,6 +245,8 @@ export type Inspection = {
   vehicle_license_plate: string;
   driver_id: string;
   template_id: string;
+  checklist: Pick<InspectionTemplate, "name" | "items"> | null;
+  driver_name: string | null;
   inspection_type: string;
   started_at: string | null;
   completed_at: string | null;

@@ -37,28 +37,16 @@ export default [
     "blocks": [
       {
         "kind": "paragraph",
-        "text": "An inspection is a set of checks your fleet asks you to perform before or after a trip. Each answer records the condition you actually observed. A failed check gives the repair team a work order to follow up."
+        "text": "Use the checklist to record the condition of your vehicle before or after a trip."
       },
       {
         "kind": "steps",
         "items": [
           "Park safely. With the correct vehicle selected, tap Start Inspection.",
           "Choose Pre-trip before the journey or Post-trip afterward. Select the checklist your fleet uses, then tap Start inspection to open its items.",
-          "Check each listed item on the vehicle. Mark OK if it passes or Not OK if you find a fault. Complete all required items.",
-          "Add notes that help someone locate the fault, then tap Submit inspection."
-        ]
-      },
-      {
-        "kind": "screenshot",
-        "src": "/docs/driver-inspection-en.webp",
-        "alt": "Trip inspection checklist",
-        "width": 670,
-        "height": 1450
-      },
-      {
-        "kind": "steps",
-        "items": [
-          "Check the result in Reports under Inspections. A failed inspection creates a work order, the fleet’s record for tracking a repair."
+          "Select OK or Not OK for each required check. You can skip optional items.",
+          "Add notes that help someone locate the fault, then tap Submit inspection.",
+          "Open Reports → Inspections and tap a submitted record to see your answers. To report a problem separately, use Report Issue."
         ]
       },
       {
@@ -70,6 +58,7 @@ export default [
         "text": "Inspection."
       }
     ],
+    "updatedOn": "2026-12-14",
     "slug": "complete-a-trip-inspection"
   },
   {
@@ -102,9 +91,9 @@ export default [
         "kind": "steps",
         "items": [
           "Select the vehicle and tap Report Issue.",
-          "Check the vehicle name. Enter the odometer reading in kilometers and select the issue type.",
-          "Describe what happened in at least 10 characters. For example, write “Left headlight stays off.” Select the urgency.",
-          "Tap Submit report. Open Reports, then Work orders, to check the report and follow its status."
+          "Choose a category, describe what happened, set severity and check the event time. You can attach up to five photos to an incident.",
+          "Enter the odometer reading for repairs and breakdowns. A breakdown opens both an incident review and a repair. An accident, damage or other incident starts with a review only.",
+          "Tap Submit report. Open Reports to follow the review and any linked repairs separately."
         ]
       },
       {

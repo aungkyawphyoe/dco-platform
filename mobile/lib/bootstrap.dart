@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:path_provider/path_provider.dart';
 import 'core/storage/account_lifecycle.dart';
+import 'core/storage/baseline_reset.dart';
 import 'core/gating/license_store.dart';
 import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -19,11 +20,21 @@ import 'core/storage/secure_token_store.dart';
 Future<List<Override>> bootstrap() async {
   final config = AppConfig.fromEnvironment();
   final tokenStore = SecureTokenStore();
-  final database = AppDatabase();
   final notifications = FlutterLocalNotificationClient();
   await notifications.initialize();
   late final AccountLifecycle lifecycle;
   final support = await getApplicationSupportDirectory();
+  await resetPreBaselineStorage(
+    support: support,
+    documents: await getApplicationDocumentsDirectory(),
+    temporary: await getTemporaryDirectory(),
+    clearCredentials: () async {
+      await tokenStore.clear();
+      await SecureLicenseStore().clearAll();
+    },
+    cancelNotifications: notifications.cancelAll,
+  );
+  final database = AppDatabase();
   lifecycle = AccountLifecycle(
     primary: database,
     tokens: tokenStore,

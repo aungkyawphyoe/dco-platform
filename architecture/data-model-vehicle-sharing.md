@@ -2,7 +2,7 @@
 
 **Status:** Binding — merged into `architecture/data-model.md`; this file is the detailed schema reference.
 **Contract:** `product/frd/vehicle-sharing-plan.md`, `product/frd/vehicle-sharing.md`
-**Migration:** `backend/drizzle/0008_vehicle_sharing.sql` (idempotent; runs on every boot)
+**Schema** · [Fresh baseline](../backend/drizzle/migrations/0000_baseline.sql)
 **Replaces:** `architecture/data-model-family.md`
 
 There is **no family/group entity**. Access is granted per vehicle. A user may hold shares on
@@ -247,26 +247,6 @@ WHERE s.user_id = $1 AND s.status = 'active' AND v.archived = false;
 
 ---
 
-## Migration (`0008_vehicle_sharing.sql`)
+## Database setup
 
-Every statement is idempotent because `applyInitSql()` replays all files on each boot:
-
-1. `CREATE TYPE` wrapped in `DO … EXCEPTION WHEN duplicate_object` blocks.
-2. `CREATE TABLE IF NOT EXISTS` for both tables.
-3. Legacy `vehicle_grants` → `vehicle_shares`, mapping `permission: 'full'` → `add_edit_own`,
-   anything else → `view`; `accepted_at = created_at`.
-4. Legacy `family_vehicles ⨝ family_memberships` → `vehicle_shares`, skipping the vehicle owner
-   (`fm.user_id <> v.user_id`), mapping `driver` → `view` and `member`/`primary_owner` →
-   `add_edit_own`; `accepted_at = fm.joined_at`.
-5. `DROP TABLE IF EXISTS` on `vehicle_grants`, `family_vehicles`, `family_memberships`,
-   `families`; `ALTER TABLE users DROP COLUMN IF EXISTS family_id`;
-   `ALTER TABLE refresh_tokens ALTER COLUMN family_id DROP NOT NULL` (existing sessions survive);
-   `DROP TYPE IF EXISTS` on the old enums.
-6. `driving_licenses` is **not** dropped.
-
-Guards: `backend/test/migrations.test.ts` replays the whole chain twice on one database;
-`backend/test/family-migration.test.ts` seeds legacy family/grant rows before step 4 and asserts
-the converted shares, the dropped tables/columns, and the nullable `refresh_tokens.family_id`.
-
-Rollback: the pre-migration tables are gone by then — restore from backup rather than reversing
-the file.
+The [fresh database baseline](../docs/database-baseline.md) creates the sharing tables directly. The legacy family conversion is archived in the local Git tag `pre-baseline-stage-1`.

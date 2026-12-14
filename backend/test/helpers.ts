@@ -36,9 +36,7 @@ export const testEnv = loadEnv({
 
 export async function createTestApp() {
   const client = new PGlite();
-  await applyInitSql(async (sql) => {
-    await client.exec(sql);
-  });
+  await applyInitSql(client);
   const db = drizzle(client, { schema }) as unknown as Db;
   await bootstrapAdmin(db, testEnv);
   const app = await buildApp({

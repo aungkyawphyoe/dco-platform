@@ -1,5 +1,6 @@
 import 'package:dco_mobile/core/theme/dco_tokens.dart';
 import 'package:dco_mobile/core/widgets/dco_button.dart';
+import 'package:dco_mobile/core/widgets/dco_card.dart';
 import 'package:dco_mobile/core/widgets/dco_empty_state.dart';
 import 'package:dco_mobile/core/widgets/dco_text_field.dart';
 import 'package:dco_mobile/features/fleet/domain/entities/inspection.dart';
@@ -11,8 +12,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 /// Driver inspection flow: pick type + template, then work the checklist.
-/// A failed required item surfaces as `failed` and auto-creates a work
-/// order server-side.
 class DriverInspectionScreen extends ConsumerStatefulWidget {
   const DriverInspectionScreen({super.key, this.preTripOnly = false});
 
@@ -52,20 +51,18 @@ class _DriverInspectionScreenState
             templateId: template.id,
             inspectionType: _inspectionType,
           );
+      if (!mounted) return;
       setState(() {
         _started = inspection;
-        _results
-          ..clear()
-          ..addEntries([
-            for (final item in template.items) MapEntry(item.itemName, true),
-          ]);
+        _template = inspection.checklist ?? template;
+        _results.clear();
       });
       ref.invalidate(driverInspectionsProvider);
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(s.fleetActionFailed)));
+        ref.invalidate(inspectionTemplatesProvider(orgId));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(s.fleetActionFailed)));
       }
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -76,20 +73,13 @@ class _DriverInspectionScreenState
     final s = AppLocalizations.of(context)!;
     final template = _template;
     final inspection = _started;
-    if (template == null || inspection == null) return;
+    if (template == null || inspection == null || !template.canSubmit(_results)) {
+      return;
+    }
 
     setState(() => _saving = true);
     try {
-      final items = [
-        for (final item in template.items)
-          InspectionItemResult(
-            itemName: item.itemName,
-            result: (_results[item.itemName] ?? true) ? 'ok' : 'not_ok',
-            photoMediaId: null,
-            notes: null,
-            required: item.required,
-          ),
-      ];
+      final items = template.results(_results);
       final completed = await ref
           .read(fleetRepositoryProvider)
           .completeInspection(
@@ -98,8 +88,8 @@ class _DriverInspectionScreenState
             items: items,
             notes: _notes.text.trim().isEmpty ? null : _notes.text.trim(),
           );
-      ref.invalidate(driverInspectionsProvider);
       if (!mounted) return;
+      ref.invalidate(driverInspectionsProvider);
       final failed = completed.status == 'failed';
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -112,9 +102,8 @@ class _DriverInspectionScreenState
     } catch (_) {
       if (!mounted) return;
       setState(() => _saving = false);
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(s.fleetActionFailed)));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(s.fleetActionFailed)));
     }
   }
 
@@ -124,11 +113,6 @@ class _DriverInspectionScreenState
     final tokens = context.tokens;
     final orgCtx = ref.watch(entitlementsProvider).valueOrNull?.organization;
     final vehicle = ref.watch(activeVehicleProvider).valueOrNull;
-    final templates = orgCtx == null
-        ? const <InspectionTemplate>[]
-        : ref.watch(inspectionTemplatesProvider(orgCtx.id)).valueOrNull ??
-              const [];
-
     if (orgCtx == null) {
       return Scaffold(
         appBar: AppBar(title: Text(s.driverInspectionStart)),
@@ -157,27 +141,51 @@ class _DriverInspectionScreenState
           padding: EdgeInsets.all(tokens.space.s3),
           children: [
             Text(
-              '${vehicle.displayName} · '
+              '${vehicle.displayName} · ${template.name} · '
               '${_inspectionType == 'post_trip' ? s.driverInspectionTypePost : s.driverInspectionTypePre}',
               style: Theme.of(context).textTheme.titleMedium,
             ),
             SizedBox(height: tokens.space.s3),
             for (final item in template.items)
-              Card(
-                margin: EdgeInsets.only(bottom: tokens.space.s2),
-                child: SwitchListTile(
-                  title: Text(item.itemName),
-                  subtitle: item.required
-                      ? Text(
-                          s.driverInspectionRequired,
-                          style: Theme.of(context).textTheme.bodySmall
-                              ?.copyWith(color: tokens.text.caption),
-                        )
-                      : null,
-                  value: _results[item.itemName] ?? true,
-                  activeThumbColor: tokens.text.accent,
-                  onChanged: (value) =>
-                      setState(() => _results[item.itemName] = value),
+              Padding(
+                padding: EdgeInsets.only(bottom: tokens.space.s2),
+                child: DcoCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        item.itemName,
+                        style: Theme.of(context).textTheme.titleSmall,
+                      ),
+                      Text(
+                        item.required ? s.driverInspectionRequired : s.optional,
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                      Wrap(
+                        spacing: tokens.space.s2,
+                        children: [
+                          for (final ok in [true, false])
+                            ChoiceChip(
+                              label: Text(
+                                ok
+                                    ? s.driverInspectionOk
+                                    : s.driverInspectionNotOk,
+                              ),
+                              selected: _results[item.itemName] == ok,
+                              onSelected: _saving
+                                  ? null
+                                  : (selected) => setState(() {
+                                      if (selected) {
+                                        _results[item.itemName] = ok;
+                                      } else {
+                                        _results.remove(item.itemName);
+                                      }
+                                    }),
+                            ),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
               ),
             SizedBox(height: tokens.space.s2),
@@ -191,17 +199,33 @@ class _DriverInspectionScreenState
             DcoButton(
               label: s.driverInspectionSubmit,
               loading: _saving,
-              onPressed: () => _submit(orgCtx.id),
+              onPressed: template.canSubmit(_results)
+                  ? () => _submit(orgCtx.id)
+                  : null,
             ),
           ],
         ),
       );
     }
 
-    // ── Stage 1: select ──
+    final provider = inspectionTemplatesProvider(orgCtx.id);
+    final state = ref.watch(provider);
+    final templates = state.valueOrNull ?? const <InspectionTemplate>[];
+    final selectedId = templates.any((t) => t.id == _template?.id)
+        ? _template?.id
+        : null;
     return Scaffold(
       appBar: AppBar(title: Text(s.driverInspectionStart)),
-      body: templates.isEmpty
+      body: state.isLoading
+          ? const Center(child: CircularProgressIndicator())
+          : state.hasError
+          ? Center(
+              child: DcoButton(
+                label: s.retry,
+                onPressed: () => ref.invalidate(provider),
+              ),
+            )
+          : templates.isEmpty
           ? DcoEmptyState(
               title: s.driverInspectionNoTemplates,
               body: s.driverInspectionNoTemplatesBody,
@@ -224,17 +248,22 @@ class _DriverInspectionScreenState
                       value: 'pre_trip',
                       child: Text(s.driverInspectionTypePre),
                     ),
-                    if (!widget.preTripOnly) DropdownMenuItem(
-                      value: 'post_trip',
-                      child: Text(s.driverInspectionTypePost),
-                    ),
+                    if (!widget.preTripOnly)
+                      DropdownMenuItem(
+                        value: 'post_trip',
+                        child: Text(s.driverInspectionTypePost),
+                      ),
                   ],
-                  onChanged: (v) =>
-                      setState(() => _inspectionType = v ?? 'pre_trip'),
+                  onChanged: _saving
+                      ? null
+                      : (v) =>
+                            setState(() => _inspectionType = v ?? 'pre_trip'),
                 ),
                 SizedBox(height: tokens.space.s3),
                 DropdownButtonFormField<String>(
-                  initialValue: _template?.id,
+                  key: ValueKey(selectedId),
+                  isExpanded: true,
+                  initialValue: selectedId,
                   decoration: InputDecoration(
                     labelText: s.driverInspectionTemplateLabel,
                   ),
@@ -245,17 +274,19 @@ class _DriverInspectionScreenState
                         child: Text(template.name),
                       ),
                   ],
-                  onChanged: (v) => setState(
-                    () => _template = templates
-                        .where((t) => t.id == v)
-                        .firstOrNull,
-                  ),
+                  onChanged: _saving
+                      ? null
+                      : (v) => setState(
+                          () => _template = templates
+                              .where((t) => t.id == v)
+                              .firstOrNull,
+                        ),
                 ),
                 SizedBox(height: tokens.space.s5),
                 DcoButton(
                   label: s.driverInspectionStart,
                   loading: _saving,
-                  onPressed: _template == null
+                  onPressed: selectedId == null
                       ? null
                       : () => _start(orgCtx.id, vehicle.id),
                 ),

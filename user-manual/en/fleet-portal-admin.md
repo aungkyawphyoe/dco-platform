@@ -80,20 +80,20 @@ An assignment links one driver to one vehicle. A driver can have several assignm
 
 A checklist template is a reusable set of questions. Each driver inspection creates a separate result from that checklist, so you can review checks across shifts without creating a new template each time.
 
-1. Open **Inspections** and click **New template**.
-2. Enter a **Template name** the driver will recognize, such as “Van pre-trip check.”
-3. Enter one check per line under **Checklist items**. For example, put “Headlights work” and “Brake lights work” on separate lines.
-4. Click **Create** and find the checklist under **Checklist templates**. Give its name to the driver so they can select it when they start an inspection.
-5. After the driver submits the checklist, open **Inspection history** to check the result. For a failed inspection, open **Work Orders** to follow up.
+1. As a Fleet Admin or Manager, open Inspections and select New checklist.
+2. Enter a name that drivers will recognize.
+3. Select Add item for each additional check. Clear Required for checks drivers may skip.
+4. Select Create. Edit affects future runs. Archive hides a checklist from drivers until you select Restore.
+5. Open History and select View details to review submitted results and notes. Failed checks do not create work orders or incidents.
 
 ## Take a repair from report to completion
 
-A work order tracks one repair from the initial report to the recorded cost. Drivers can report issues directly, and a failed inspection can also create an order. Read the existing order before arranging the work.
+A work order tracks one repair from the initial report to the recorded cost. Review the driver’s report before arranging the work.
 
-1. Open **Work Orders**. Under **Reported**, find the correct vehicle and read the driver’s description.
-2. Click **Start work**, select the person taking the job under **Assign to**, and click **Start**. Check that the order moves to **In progress**.
-3. After the repair, click **Mark completed**. Enter the completion cost in the currency shown and add resolution notes, such as the part replaced.
-4. Click **Complete**. Check the order under **Completed**.
+1. Open Work Orders. Search by vehicle or description. Needs attention includes pending reviews and open repairs.
+2. Select Incident details to check the original report, correct details or link a repair. You can close or reopen the review independently of repairs.
+3. Use Edit or assign to choose an active manager or mechanic, change the assignment or clear it. Select Start work when the repair begins.
+4. Select Mark completed, enter the cost in the displayed currency and add notes. Select Complete. Find the order under Repairs and open its service record.
 
 > ℹ️ **Note** · The portal does not convert repair costs. If the invoice uses another currency, enter the equivalent in the displayed currency. You can record the original amount in the notes.
 

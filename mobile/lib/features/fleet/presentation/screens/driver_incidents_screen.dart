@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:dco_mobile/core/providers.dart';
 import 'package:dco_mobile/generated/app_localizations.dart';
+import 'package:dco_mobile/features/fleet/presentation/fleet_labels.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -36,6 +37,7 @@ class DriverIncident {
       vehicleId = json['vehicleId'] as String,
       category = json['category'] as String,
       description = json['description'] as String,
+      severity = json['severity'] as String?,
       eventAt = DateTime.parse(json['eventAt'] as String).toLocal(),
       closed = json['closedAt'] != null,
       note = json['reviewNote'] as String?,
@@ -43,15 +45,21 @@ class DriverIncident {
       repairs =
           (json['repairs'] as List?)
               ?.whereType<Map<String, dynamic>>()
-              .map((repair) => '${repair['description']} · ${repair['status']}')
+              .map(
+                (repair) => (
+                  description: repair['description'] as String,
+                  status: repair['status'] as String,
+                ),
+              )
               .toList() ??
           [];
 
   final String id, vehicleId, category, description;
-  final String? note;
+  final String? note, severity;
   final DateTime eventAt;
   final bool closed;
-  final List<String> photos, repairs;
+  final List<String> photos;
+  final List<({String description, String status})> repairs;
 }
 
 String incidentCategoryLabel(AppLocalizations l10n, String value) =>
@@ -119,14 +127,30 @@ class DriverIncidentDetail extends ConsumerWidget {
                   style: Theme.of(context).textTheme.titleLarge,
                 ),
                 Text(_dateLabel(context, incident.eventAt)),
+                if (incident.severity case final severity?)
+                  Text(
+                    '${l10n.fleetIssueSeverity} · ${urgencyLabel(l10n, severity)}',
+                  ),
                 const SizedBox(height: 12),
                 Text(incident.description),
                 if (incident.note case final note?) ...[
                   const SizedBox(height: 12),
                   Text('${l10n.incidentReviewNote}: $note'),
                 ],
-                for (final repair in incident.repairs)
-                  ListTile(title: Text(repair)),
+                if (incident.repairs.isNotEmpty) ...[
+                  const SizedBox(height: 16),
+                  Text(
+                    l10n.fleetIssueLinkedRepairs,
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                  Text(l10n.fleetIssueRepairNote),
+                  for (final repair in incident.repairs)
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(repair.description),
+                      subtitle: Text(workOrderStatusLabel(l10n, repair.status)),
+                    ),
+                ],
                 for (final id in incident.photos)
                   ref
                       .watch(

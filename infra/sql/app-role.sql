@@ -35,6 +35,13 @@ GRANT USAGE ON SCHEMA public TO dco_app;
 -- written indirectly: analytics_records, analytics_tenures, change_log,
 -- audit_events, vehicle_ownership_periods, ownership_migration_reviews.
 GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO dco_app;
+-- The API never records schema versions, even when grants are refreshed.
+DO $$
+BEGIN
+  IF to_regclass('public.schema_migrations') IS NOT NULL THEN
+    REVOKE ALL ON public.schema_migrations FROM dco_app;
+  END IF;
+END $$;
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO dco_app;
 GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA public TO dco_app;
 

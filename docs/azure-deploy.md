@@ -93,7 +93,7 @@ ADMIN_DATABASE_URL=$(az containerapp secret show --name dco-api-24739 --resource
 DATABASE_URL="$ADMIN_DATABASE_URL" npm run db:migrate:compiled
 ```
 
-The runner replays every file in `drizzle/` and is replay-safe. Run it from a machine the PostgreSQL firewall permits, or from a Container Apps job inside Azure.
+For a new instance follow the [fresh database cutover](database-baseline.md). Build the matching backend first. The runner validates the ledger and applies pending migrations and seeds once. Run it from a machine the PostgreSQL firewall permits, or from a Container Apps job inside Azure.
 
 Migrations run as `dcoadmin`, so new tables stay reachable by the runtime role: `infra/sql/app-role.sql` sets `ALTER DEFAULT PRIVILEGES FOR ROLE dcoadmin`, and re-running it is safe.
 
@@ -170,7 +170,7 @@ GROUP BY n.nspname, c.relname
 ORDER BY highest_attribute_slot DESC;
 ```
 
-The startup runner replays migration files. When a migration retires a column, guard the earlier creation step so replay cannot recreate it on subsequent boots. This prevents future slot consumption. Existing dropped slots remain allocated.
+Keep applied migrations immutable. Retire columns in a new version. Existing dropped slots remain allocated.
 
 ### Check revision status
 
@@ -313,6 +313,6 @@ The production API uses these Container App secrets.
 
 ## Trip Log and Fleet Routes rollout
 
-Apply backend migration `0054_trip_execution.sql` with the migration role before releasing the new portals or mobile app. Migration 0054 is additive. Release the API before the Driver client so route assignments and events use the new endpoints.
+Trip execution is included in the baseline. Apply pending migrations with the migration role before releasing the new portals or mobile app. Release the API before the Driver client so route assignments and events use the new endpoints.
 
 For the optional GPS pilot, configure `TRIP_GPS_ENABLED=on` on the API and build the mobile release with `--dart-define=DCO_TRIP_GPS=true`. The driver opts in per trip. Android and iOS need location permission on the device. Verify start and finish in airplane mode, a screen lock, denied or revoked permission, interruption and resume, batch upload after reconnect, and removal of a track. Use a test trip and test fleet before broader rollout.

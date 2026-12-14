@@ -115,6 +115,29 @@ void main() {
       expect(template.items.last.required, isFalse);
     });
 
+    test(
+      'uses the start snapshot and never assumes an unanswered check passed',
+      () {
+        final run = Inspection.fromJson({
+          'id': 'run',
+          'template_id': 'original',
+          'checklist': {
+            'name': 'Pre-trip',
+            'items': [
+              {'item_name': 'Brakes', 'required': true},
+              {'item_name': 'Radio', 'required': false},
+            ],
+          },
+        });
+        final checklist = run.checklist!;
+        expect(checklist.canSubmit({}), isFalse);
+        expect(checklist.canSubmit({'Radio': true}), isFalse);
+        expect(checklist.canSubmit({'Brakes': false}), isTrue);
+        expect(checklist.results({'Brakes': false}).single.result, 'not_ok');
+        expect(checklist.results({'Brakes': true}).single.result, 'ok');
+      },
+    );
+
     test('parses inspection results with defaults', () {
       final inspection = Inspection.fromJson({
         'id': 'insp-1',

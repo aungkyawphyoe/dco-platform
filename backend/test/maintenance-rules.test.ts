@@ -118,13 +118,12 @@ it("logs catalog services, applies calendar repeats, preserves manual targets an
       id: retiredId, name: "Mileage Update", catalog_key: "mileage_update", next_due_on: "2027-01-01",
     } });
     expect(retired.statusCode, retired.body).toBe(201);
-    const beforeRetirement = await app.inject({ method: "GET", url: "/v1/sync/changes?cursor=", headers });
-    await client.query("UPDATE plan_items SET enabled = true, baseline_enabled = true WHERE id = $1", [retiredId]);
-    await applyInitSql((sql) => client.exec(sql));
-    await applyInitSql((sql) => client.exec(sql));
-    const afterRetirement = await app.inject({ method: "GET", url: `/v1/sync/changes?cursor=${beforeRetirement.json().cursor}`, headers });
-    expect(afterRetirement.json().changes.filter((change: { entity_id: string }) => change.entity_id === retiredId)).toEqual([
+    const changes = await app.inject({ method: "GET", url: "/v1/sync/changes?cursor=", headers });
+    expect(changes.json().changes.filter((change: { entity_id: string }) => change.entity_id === retiredId)).toEqual([
       expect.objectContaining({ op: "upsert", payload: expect.objectContaining({ enabled: false, baseline_enabled: false }) }),
     ]);
+    await applyInitSql(client);
+    const after = await app.inject({ method: "GET", url: `/v1/sync/changes?cursor=${changes.json().cursor}`, headers });
+    expect(after.json().changes.filter((change: { entity_id: string }) => change.entity_id === retiredId)).toEqual([]);
   } finally { await app.close(); }
 });

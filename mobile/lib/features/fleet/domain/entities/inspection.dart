@@ -1,5 +1,8 @@
 class InspectionTemplateItem {
-  const InspectionTemplateItem({required this.itemName, required this.required});
+  const InspectionTemplateItem({
+    required this.itemName,
+    required this.required,
+  });
 
   factory InspectionTemplateItem.fromJson(Map<String, dynamic> json) {
     return InspectionTemplateItem(
@@ -28,7 +31,9 @@ class InspectionTemplate {
       orgId: json['org_id'] as String? ?? '',
       name: json['name'] as String? ?? '',
       items: ((json['items'] as List?) ?? const [])
-          .map((e) => InspectionTemplateItem.fromJson(e as Map<String, dynamic>))
+          .map(
+            (e) => InspectionTemplateItem.fromJson(e as Map<String, dynamic>),
+          )
           .toList(),
       createdAt: json['created_at'] as String?,
       updatedAt: json['updated_at'] as String?,
@@ -39,6 +44,23 @@ class InspectionTemplate {
   final String orgId;
   final String name;
   final List<InspectionTemplateItem> items;
+
+  bool canSubmit(Map<String, bool> answers) => items.every(
+    (item) => !item.required || answers.containsKey(item.itemName),
+  );
+
+  List<InspectionItemResult> results(Map<String, bool> answers) => [
+    for (final item in items)
+      if (answers[item.itemName] case final ok?)
+        InspectionItemResult(
+          itemName: item.itemName,
+          result: ok ? 'ok' : 'not_ok',
+          photoMediaId: null,
+          notes: null,
+          required: item.required,
+        ),
+  ];
+
   final String? createdAt;
   final String? updatedAt;
 }
@@ -63,11 +85,11 @@ class InspectionItemResult {
   }
 
   Map<String, dynamic> toJson() => {
-        'item_name': itemName,
-        'result': result,
-        if (photoMediaId != null) 'photo_media_id': photoMediaId,
-        if (notes != null) 'notes': notes,
-      };
+    'item_name': itemName,
+    'result': result,
+    if (photoMediaId != null) 'photo_media_id': photoMediaId,
+    if (notes != null) 'notes': notes,
+  };
 
   final String itemName;
 
@@ -85,6 +107,7 @@ class Inspection {
     required this.vehicleId,
     required this.driverId,
     required this.templateId,
+    this.checklist,
     required this.inspectionType,
     required this.startedAt,
     required this.completedAt,
@@ -100,6 +123,13 @@ class Inspection {
       orgId: json['org_id'] as String? ?? '',
       vehicleId: json['vehicle_id'] as String? ?? '',
       driverId: json['driver_id'] as String? ?? '',
+      checklist: json['checklist'] is Map<String, dynamic>
+          ? InspectionTemplate.fromJson({
+              ...json['checklist'] as Map<String, dynamic>,
+              'id': json['template_id'],
+              'org_id': json['org_id'],
+            })
+          : null,
       templateId: json['template_id'] as String? ?? '',
       inspectionType: json['inspection_type'] as String? ?? 'pre_trip',
       startedAt: json['started_at'] as String?,
@@ -118,6 +148,7 @@ class Inspection {
   final String vehicleId;
   final String driverId;
   final String templateId;
+  final InspectionTemplate? checklist;
 
   /// `pre_trip` | `post_trip` | `random`.
   final String inspectionType;

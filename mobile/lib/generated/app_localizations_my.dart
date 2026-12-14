@@ -2895,6 +2895,30 @@ class AppLocalizationsMy extends AppLocalizations {
   String get fleetWoStatusInProgress => 'လုပ်ဆောင်နေဆဲ';
 
   @override
+  String get fleetWoStatusCancelled => 'ပယ်ဖျက်ပြီး';
+
+  @override
+  String get fleetIssueSeverity => 'ပြင်းထန်မှု';
+
+  @override
+  String get fleetIssueOtherRepair => 'အခြားပြုပြင်မှု';
+
+  @override
+  String get fleetIssueBreakdownHint =>
+      'ယာဉ်ပျက်ခြင်းကို တင်ပြပါက ဖြစ်ရပ်စိစစ်မှုနှင့် ဆက်စပ်ပြုပြင်ရေးအမိန့်ကို ဖွင့်ပေးပါမည်။';
+
+  @override
+  String get fleetIssueBreakdownSubmitted =>
+      'ယာဉ်ပျက်ခြင်းကို တင်ပြပြီး ပြုပြင်ရေးအမိန့် ဖွင့်ပြီးပါပြီ။';
+
+  @override
+  String get fleetIssueLinkedRepairs => 'ဆက်စပ်ပြုပြင်မှုများ';
+
+  @override
+  String get fleetIssueRepairNote =>
+      'ဖြစ်ရပ်စိစစ်မှုနှင့် ပြုပြင်မှုများကို သီးခြားမှတ်တမ်းတင်သည်။';
+
+  @override
   String get fleetWoStatusCompleted => 'ပြီးဆုံး';
 
   @override
@@ -3180,7 +3204,7 @@ class AppLocalizationsMy extends AppLocalizations {
 
   @override
   String get driverInspectionNoTemplatesBody =>
-      'စီမံခန့်ခွဲသံထံ စာရင်း ပုံစံမူ ဖန်တီးရန် မေးမြန်းပါ။';
+      'စစ်ဆေးရန်စာရင်း ဖန်တီးရန် သို့မဟုတ် ပြန်ဖွင့်ရန် အုပ်ချုပ်သူ သို့မဟုတ် မန်နေဂျာကို တောင်းဆိုပါ။';
 
   @override
   String get driverInspectionRequired => 'လိုအပ်';
@@ -3199,7 +3223,7 @@ class AppLocalizationsMy extends AppLocalizations {
 
   @override
   String get driverInspectionFailed =>
-      'စစ်ဆေးမှု မအောင်မြင်ပါ - အလုပ်အမှာစာ ဖန်တီးပြီးပါပြီ';
+      'မအောင်မြင်သော အချက်များနှင့်အတူ စစ်ဆေးမှုကို သိမ်းဆည်းပြီးပါပြီ။';
 
   @override
   String get driverInspectionsEmpty => 'စစ်ဆေးမှု မရှိသေးပါ';
@@ -5059,13 +5083,13 @@ class AppLocalizationsMy extends AppLocalizations {
   String get incidentDamage => 'ပျက်စီးမှု';
 
   @override
-  String get incidentOther => 'အခြား';
+  String get incidentOther => 'အခြားဖြစ်ရပ်';
 
   @override
-  String get incidentOpen => 'ဖွင့်ထားသည်';
+  String get incidentOpen => 'စိစစ်ရန်';
 
   @override
-  String get incidentClosed => 'ပိတ်ထားသည်';
+  String get incidentClosed => 'စိစစ်ပြီး';
 
   @override
   String get incidentAccess => 'Fleet အသုံးပြုခွင့် လိုအပ်ပါသည်။';
@@ -5102,11 +5126,11 @@ class AppLocalizationsMy extends AppLocalizations {
 
   @override
   String get incidentSubmissionConflict =>
-      'ဤဖြစ်ရပ်ကို တိုင်ကြားပြီးဖြစ်နိုင်ပါသည်။ ထပ်မံမတိုင်ကြားမီ Reports တွင် စစ်ဆေးပါ။';
+      'ဤအစီရင်ခံစာကို ပေးပို့ပြီးဖြစ်နိုင်ပါသည်။ ထပ်မံမပေးပို့မီ အစီရင်ခံစာများတွင် စစ်ဆေးပါ။';
 
   @override
   String get incidentSubmitError =>
-      'ဖြစ်ရပ် တိုင်ကြား၍မရပါ။ ချိတ်ဆက်မှု စစ်ဆေးပြီး ထပ်မံ ကြိုးစားပါ။';
+      'အစီရင်ခံစာ ပေးပို့၍မရပါ။ ချိတ်ဆက်မှုကို စစ်ဆေးပြီး ထပ်မံ ကြိုးစားပါ။';
 
   @override
   String get incidentEventTime => 'ဖြစ်ရပ် အချိန်';

@@ -4528,6 +4528,112 @@ paths:
         "200": { description: Latest attempt per term and expiry date with a nullable sent timestamp }
         "403": { description: Fleet Portal admin access required }
         "404": { description: Agreement not found in this organization }
+  /organizations/{id}/issue-reports:
+    parameters: &fleetReportOrg
+      - {in: path, name: id, required: true, schema: {type: string, format: uuid}}
+    post:
+      summary: Submit an assigned driver's issue once
+      description: Retry the same ID and content. Breakdowns create an incident and a linked repair. Accident, damage and other_event create only an incident. Other categories create only a repair and require at least ten description characters. Include odometer_km exactly when creating a repair and photo_ids only for incidents.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [id, vehicle_id, event_at, category, severity, description]
+              properties:
+                id: &reportUuid {type: string, format: uuid}
+                vehicle_id: *reportUuid
+                event_at: &reportTime {type: string, format: date-time}
+                category: {type: string, enum: [breakdown, accident, damage, other_event, wear_tear, scheduled_service, other]}
+                severity: &reportSeverity {type: string, enum: [low, medium, high, critical]}
+                description: {type: string, minLength: 1, maxLength: 2000}
+                odometer_km: {type: integer, minimum: 0, maximum: 2147483647}
+                photo_ids: {type: array, uniqueItems: true, maxItems: 5, items: *reportUuid}
+      responses:
+        '201':
+          description: Submission receipt including the linked repair ID for breakdowns
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, kind]
+                properties:
+                  id: *reportUuid
+                  kind: {type: string, enum: [incident, work_order]}
+                  work_order_id: *reportUuid
+        '409': {description: Submission ID reused with different content}
+  /organizations/{id}/work-order-inbox:
+    parameters: *fleetReportOrg
+    get:
+      summary: List actionable groups, incidents, repairs or resolved history
+      description: Each page contains up to 50 entries. Counts cover the visible fleet or selected vehicle. Mechanics only see assigned repairs and their incidents.
+      parameters:
+        - {in: query, name: page, schema: {type: integer, minimum: 1, maximum: 100000}}
+        - {in: query, name: view, schema: {type: string, enum: [all, incidents, repairs, history]}}
+        - {in: query, name: q, schema: {type: string, maxLength: 200}}
+        - {in: query, name: vehicle_id, schema: *reportUuid}
+        - {in: query, name: order_id, schema: *reportUuid}
+      responses:
+        '200':
+          description: Work order workspace
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, total, hasMore, counts]
+                properties:
+                  total: {type: integer}
+                  hasMore: {type: boolean}
+                  counts:
+                    type: object
+                    required: [openRepairs, openIncidents, urgentRepairs]
+                    properties:
+                      openRepairs: {type: integer}
+                      openIncidents: {type: integer}
+                      urgentRepairs: {type: integer}
+                  items:
+                    type: array
+                    items:
+                      oneOf:
+                        - type: object
+                          required: [id, kind, incident, repairs]
+                          properties:
+                            id: *reportUuid
+                            kind: {type: string, enum: [incident]}
+                            incident: {$ref: '#/components/schemas/FleetIncident'}
+                            repairs: {type: array, items: {$ref: '#/components/schemas/FleetRepair'}}
+                        - type: object
+                          required: [id, kind, order]
+                          properties:
+                            id: *reportUuid
+                            kind: {type: string, enum: [work_order]}
+                            order: {$ref: '#/components/schemas/FleetRepair'}
+  /organizations/{id}/work-orders/{workOrderId}/history:
+    parameters:
+      - {in: path, name: id, required: true, schema: *reportUuid}
+      - {in: path, name: workOrderId, required: true, schema: *reportUuid}
+    get:
+      summary: Read manager-only repair changes in chronological order
+      responses:
+        '200':
+          description: Changes recorded since rollout
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required: [actorId, at, before, after]
+                      properties:
+                        actorId: *reportUuid
+                        at: *reportTime
+                        before: {$ref: '#/components/schemas/FleetRepair'}
+                        after: {$ref: '#/components/schemas/FleetRepair'}
   /organizations/{id}/incidents:
     parameters: &incidentOrgParams
       - {in: path, name: id, required: true, schema: {type: string, format: uuid}}
@@ -4561,6 +4667,7 @@ paths:
                 id: {type: string, format: uuid}
                 vehicle_id: {type: string, format: uuid}
                 event_at: {type: string, format: date-time}
+                severity: *reportSeverity
                 category: &incidentCategory {type: string, enum: [accident, breakdown, damage, other]}
                 description: {type: string, minLength: 1, maxLength: 2000}
                 driver_at_event_id: {type: string, format: uuid, nullable: true, description: Fleet admins and managers only.}
@@ -4609,6 +4716,26 @@ paths:
                   - type: object
                     required: [photoIds, repairs]
                     properties:
+                      originalReport:
+                        type: object
+                        nullable: true
+                        required: [category, severity, description, eventAt, driverAtEventId]
+                        properties:
+                          category: *incidentCategory
+                          severity: *reportSeverity
+                          description: {type: string}
+                          eventAt: *reportTime
+                          driverAtEventId: {type: string, format: uuid, nullable: true}
+                      history:
+                        type: array
+                        items:
+                          type: object
+                          required: [actorId, action, at, note]
+                          properties:
+                            actorId: *reportUuid
+                            action: {type: string}
+                            at: *reportTime
+                            note: {type: string, nullable: true}
                       photoIds: {type: array, items: {type: string, format: uuid}}
                       repairs:
                         type: array
@@ -4630,6 +4757,8 @@ paths:
               type: object
               properties:
                 event_at: {type: string, format: date-time}
+                severity: *reportSeverity
+                expected_updated_at: *reportTime
                 category: *incidentCategory
                 description: {type: string, minLength: 1, maxLength: 2000}
                 driver_at_event_id: {type: string, format: uuid, nullable: true}
@@ -4646,6 +4775,7 @@ paths:
             schema:
               type: object
               properties:
+                expected_updated_at: *reportTime
                 review_note: {type: string, maxLength: 2000}
       responses:
         '200': *incidentResponse
@@ -4653,6 +4783,13 @@ paths:
     parameters: *incidentParams
     post:
       summary: Reopen an incident and audit the transition (fleet admins and managers)
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                expected_updated_at: *reportTime
       responses:
         '200': *incidentResponse
   /organizations/{id}/incidents/{incidentId}/work-orders:
@@ -4745,7 +4882,7 @@ paths:
   /organizations/{id}/work-orders/{workOrderId}:
     patch:
       tags: [Fleet]
-      summary: Advance or cancel a work order (completion requires cost → auto service record)
+      summary: Edit, assign, advance or cancel a work order
       description: >
         Status must advance reported → in_progress → completed without skipping.
         Transition to completed accepts/requires completion_cost (>= 0) plus optional
@@ -4770,8 +4907,12 @@ paths:
           application/json:
             schema:
               type: object
-              required: [status]
               properties:
+                expected_updated_at: *reportTime
+                assigned_to: {type: string, format: uuid, nullable: true}
+                description: {type: string, minLength: 10, maxLength: 2000}
+                urgency: *reportSeverity
+                issue_type: {type: string, enum: [accident, breakdown, wear_tear, scheduled_service, other]}
                 status: {type: string, enum: [in_progress, completed, cancelled]}
                 cancellation_reason: {type: string, minLength: 1, maxLength: 1000, description: Required when status=cancelled}
                 currency: {$ref: '#/components/schemas/OperationalCurrency'}
@@ -4796,17 +4937,29 @@ paths:
   /organizations/{id}/inspection-templates:
     get:
       tags: [Fleet]
-      summary: List inspection templates
+      summary: List active inspection checklists
       parameters:
         - in: path
           name: id
           required: true
           schema: {type: string, format: uuid}
+        - in: query
+          name: include_archived
+          description: Fleet admins and managers can include archived checklists.
+          schema: {type: boolean, default: false}
       responses:
-        '200': {description: Templates}
+        '200':
+          description: Checklists
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: {type: array, items: {$ref: '#/components/schemas/InspectionTemplate'}}
     post:
       tags: [Fleet]
-      summary: Create an inspection template
+      summary: Create a checklist as a fleet admin or manager
       parameters:
         - in: path
           name: id
@@ -4816,13 +4969,17 @@ paths:
         required: true
         content:
           application/json:
-            schema: {type: object, required: [name, items]}
+            schema: {$ref: '#/components/schemas/InspectionChecklist'}
       responses:
-        '201': {description: Template created}
+        '201':
+          description: Template created
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/InspectionTemplate'}
   /organizations/{id}/inspection-templates/{templateId}:
     patch:
       tags: [Fleet]
-      summary: Update an inspection template
+      summary: Edit, archive or restore a checklist as a fleet admin or manager
       parameters:
         - in: path
           name: id
@@ -4833,11 +4990,22 @@ paths:
           required: true
           schema: {type: string, format: uuid}
       requestBody:
+        required: true
         content:
           application/json:
-            schema: {type: object}
+            schema:
+              type: object
+              minProperties: 1
+              properties:
+                name: {type: string, minLength: 1, maxLength: 100}
+                items: {$ref: '#/components/schemas/InspectionChecklist/properties/items'}
+                archived: {type: boolean}
       responses:
-        '200': {description: Updated template}
+        '200':
+          description: Updated template
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/InspectionTemplate'}
         '404': {$ref: '#/components/responses/Error'}
     delete:
       tags: [Fleet]
@@ -4864,7 +5032,7 @@ paths:
           required: true
           schema: {type: string, format: uuid}
       responses:
-        '200': {description: 'Inspection records including vehicle_id, vehicle_name, and vehicle_license_plate for each entry.'}
+        '200': {description: 'Inspection records including vehicle_id, vehicle_name, vehicle_license_plate, driver_name and the start checklist snapshot when available.'}
     post:
       tags: [Fleet]
       summary: Start an inspection for an assigned vehicle
@@ -4879,11 +5047,13 @@ paths:
           application/json:
             schema: {type: object, required: [vehicle_id, template_id, inspection_type]}
       responses:
-        '201': {description: Inspection started}
+        '201': {description: Inspection started with a snapshot of the active checklist in checklist}
+        '404': {$ref: '#/components/responses/Error'}
   /organizations/{id}/inspections/{inspectionId}:
     patch:
       tags: [Fleet]
-      summary: Complete an inspection and create a work order if failed
+      summary: Submit an inspection without creating work orders or incidents
+      description: Supply one explicit ok or not_ok result per required item on the start checklist. Optional items may be omitted. Any not_ok result marks the inspection failed.
       parameters:
         - in: path
           name: id
@@ -4901,6 +5071,9 @@ paths:
       responses:
         '200': {description: Completed or failed inspection}
         '400': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
   /organizations/{id}/fuel-logs:
     post:
       tags: [Fleet, Fuel]
@@ -5212,7 +5385,7 @@ paths:
       tags: [Fleet]
       summary: Current driver's own inspections
       responses:
-        '200': {description: Driver inspections}
+        '200': {description: Driver inspections with original checklist snapshots when available}
   /drivers/vehicles/{vehicleId}/plan-items:
     parameters:
       - $ref: '#/components/parameters/vehicleId'
@@ -6780,6 +6953,33 @@ components:
           schema:
             $ref: '#/components/schemas/ErrorBody'
   schemas:
+    InspectionChecklist:
+      type: object
+      required: [name, items]
+      properties:
+        name: {type: string, minLength: 1, maxLength: 100}
+        items:
+          type: array
+          minItems: 1
+          maxItems: 100
+          description: Item names must be distinct after trimming and case folding.
+          items:
+            type: object
+            required: [item_name]
+            properties:
+              item_name: {type: string, minLength: 1, maxLength: 100}
+              required: {type: boolean, default: true}
+    InspectionTemplate:
+      allOf:
+        - $ref: '#/components/schemas/InspectionChecklist'
+        - type: object
+          required: [id, org_id, archived, created_at, updated_at]
+          properties:
+            id: {type: string, format: uuid}
+            org_id: {type: string, format: uuid}
+            archived: {type: boolean}
+            created_at: {type: string, format: date-time}
+            updated_at: {type: string, format: date-time}
     ErpReference:
       type: object
       required: [organization_name, base_url, max_page_size, requests_per_minute, key_days, overlap_hours, cursor_days]
@@ -7029,9 +7229,39 @@ components:
             odometer: {type: number, nullable: true}
             workshop_name: {type: string, nullable: true}
             work_order_id: {type: string, format: uuid, nullable: true}
+    FleetRepair:
+      type: object
+      required: [id, org_id, vehicle_id, reported_by, reported_at, created_at, updated_at, event_at, resolved_at, cancelled_at, urgency, severity, description, issue_type, status, currency, photos, odometer_km, assigned_to, plan_item_id, resolved_by, cancelled_by, completed_service_record_id, completion_cost, resolution_notes, cancellation_reason]
+      properties:
+        id: *reportUuid
+        org_id: *reportUuid
+        vehicle_id: *reportUuid
+        reported_by: *reportUuid
+        reported_at: *reportTime
+        created_at: *reportTime
+        updated_at: *reportTime
+        event_at: {type: string, format: date-time, nullable: true}
+        resolved_at: {type: string, format: date-time, nullable: true}
+        cancelled_at: {type: string, format: date-time, nullable: true}
+        urgency: *reportSeverity
+        severity: *reportSeverity
+        description: {type: string}
+        issue_type: {type: string}
+        status: {type: string}
+        currency: {type: string}
+        photos: {type: array, items: *reportUuid}
+        odometer_km: {type: integer}
+        assigned_to: {type: string, format: uuid, nullable: true}
+        plan_item_id: {type: string, format: uuid, nullable: true}
+        resolved_by: {type: string, format: uuid, nullable: true}
+        cancelled_by: {type: string, format: uuid, nullable: true}
+        completed_service_record_id: {type: string, format: uuid, nullable: true}
+        completion_cost: {type: number, nullable: true}
+        resolution_notes: {type: string, nullable: true}
+        cancellation_reason: {type: string, nullable: true}
     FleetIncident:
       type: object
-      required: [id, orgId, vehicleId, reportedBy, driverAtEventId, eventAt, category, description, closedBy, closedAt, reviewNote, createdAt, updatedAt]
+      required: [id, orgId, vehicleId, reportedBy, driverAtEventId, eventAt, category, severity, description, closedBy, closedAt, reviewNote, createdAt, updatedAt]
       properties:
         id: {type: string, format: uuid}
         orgId: {type: string, format: uuid}
@@ -7040,6 +7270,7 @@ components:
         driverAtEventId: {type: string, format: uuid, nullable: true}
         eventAt: {type: string, format: date-time}
         category: *incidentCategory
+        severity: *reportSeverity
         description: {type: string}
         closedBy: {type: string, format: uuid, nullable: true}
         closedAt: {type: string, format: date-time, nullable: true}
