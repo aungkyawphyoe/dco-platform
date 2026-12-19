@@ -249,7 +249,7 @@ Counts mirror existing semantics: vehicles match `_countGarage` (`userId` + `!ar
 | Fleet drawer entry | unchanged — `canUseFleet` from org entitlements (decision 12) |
 | Feature-flag entry points (PDF, receipts, import level) | `feature(key)` |
 
-Archiving a vehicle frees a slot; revoking a share frees a slot. Existing over-limit rows remain fully visible and editable; only **new creates** are blocked (decision 7).
+Archiving a vehicle frees a slot when it syncs, and revoking a share frees a share slot. Capacity gates apply to new creates. Managed Free separately limits edits to the selected vehicle. Archiving that vehicle clears the selection so the owner can choose a replacement.
 
 ## 9. Server enforcement & sync contract
 
@@ -257,8 +257,8 @@ Local gating is UX; every write path is checked server-side in this series (deci
 
 - `POST /v1/vehicles` counts active (non-archived) vehicles against `vehicleLimit` (`backend/src/lib/limits.ts`); share checks already exist in `vehicle-shares.ts`
 - Limits read from the `plans` table — one source, not per-module constants
-- Idempotent replays (same `id`) and edits of existing rows are never blocked (decision 7); plate/vin conflicts keep 409 precedence over the capacity 403
-- Sync pushes route through the same `POST /v1/vehicles` path, so `LIMIT_EXCEEDED` surfaces there as a `rejected` operation
+- Idempotent replays for active IDs and edits of active vehicles bypass the capacity gate. An archived ID stays archived. Plate and VIN conflicts keep 409 precedence over the capacity 403.
+- Sync pushes route through the same `POST /v1/vehicles` path, so `LIMIT_EXCEEDED` surfaces there as a `rejected` operation. The client sends pending archives before replacement creates and retries vehicle creates parked at the cap once an archive is acknowledged.
 - Error contract per `pricing.md` §Limit Check Response, in the platform envelope:
 
 ```json

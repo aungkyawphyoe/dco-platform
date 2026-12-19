@@ -8,7 +8,9 @@ The [odometer update prompt](offline-vehicle-alerts.md#3-update-odometer) shows 
 
 The Garage is the central feature of the platform. It represents the user's digital collection of vehicles and acts as the entry point to all vehicle-related information.
 
-**As built (28 Aug 2026): Done.** Status index: `product/frd/README.md`. Un-archive is not in the UI. Freemium one-vehicle cap is not enforced.
+**Status**
+
+Personal plan limits apply to active owned vehicles. See `product/frd/README.md`.
 
 ---
 
@@ -167,8 +169,10 @@ The maintenance plan shows different suggested items based on the vehicle's fuel
 
 - License plate must be unique per account.
 - VIN cannot belong to multiple vehicles.
-- A user must always have one active vehicle selected.
-- Deleting a vehicle archives its records rather than permanently removing them.
+- The Garage selects another eligible vehicle when the active vehicle is archived, or clears the active selection when the Garage is empty.
+- Only the owner can archive a Personal vehicle. The app asks for confirmation, then removes the vehicle and its history from the device and clears attached cached files. The server revokes sharing and hides the archived vehicle and records from customer APIs.
+- Archiving frees capacity locally. The server frees capacity when it applies the archive. On managed Free, archiving the editable vehicle also clears that selection. The server automatically selects a sole new replacement. If multiple vehicles remain after a downgrade, the owner chooses one in Subscription status.
+- The server keeps make, model, year, and fuel type on the archive record for internal aggregate analysis. Existing server-side history remains restricted. Personalized advertising and permanent data erasure are separate work.
 - Mileage is required.
 - Fuel type is required and must be petrol, electric, or hybrid plugin.
 - Premium users may manage unlimited vehicles; free users are limited according to their plan.

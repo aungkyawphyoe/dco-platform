@@ -1,16 +1,16 @@
 import { currentRecord } from "../lib/record-ownership.js";
 import { incomingCurrency } from '../lib/operational-currency.js';
-import { assertPersonalVehicleWritable } from "../lib/subscription-access.js";
+import { activeFreeVehicleId, assertPersonalVehicleWritable } from "../lib/subscription-access.js";
 import { effectiveSubscription } from "../lib/gifts.js";
-import { and, asc, desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq, isNull } from "drizzle-orm";
 import type { FastifyPluginAsync } from "fastify";
 import { z } from "zod";
 import type { Db } from "../db/client.js";
-import { documents, expenses, organizationVehicles, planItems, serviceRecords, users, vehicleWarranties, vehicles } from "../db/schema.js";
+import { documents, expenses, mediaObjects, organizationVehicles, planItems, serviceRecords, users, vehicleShareInvitations, vehicleShares, vehicleWarranties, vehicles } from "../db/schema.js";
 import { AppError } from "../lib/errors.js";
 import { assertVehicleLimit } from "../lib/limits.js";
 import { assertPersonalGarageAllowed } from "../lib/personal-garage.js";
-import { dateOnly, getUser, num, recordChange, reqNum } from "../lib/dbx.js";
+import { dateOnly, num, recordChange, reqNum } from "../lib/dbx.js";
 import { publicUser, publicVehicle } from "../lib/serialize.js";
 import { requireOwner } from "./auth.js";
 import { fanOutVehicleChange, getVehicleSharesDetail, getVehicleAccessLevel, requireVehicleAccess } from "./vehicle-shares.js";
@@ -78,8 +78,8 @@ export async function getOwnedVehicle(db: Db, userId: string, vehicleId: string,
   if (!row || row.userId !== userId) throw new AppError(404, "not_found", "Vehicle not found");
   const [organizationLink] = await db.select().from(organizationVehicles).where(eq(organizationVehicles.vehicleId, vehicleId)).limit(1);
   if (organizationLink) throw new AppError(404, "not_found", "Vehicle is managed in Fleet mode");
-  await assertPersonalVehicleWritable(db, vehicleId);
   if (!includeArchived && row.archived) throw new AppError(404, "not_found", "Vehicle not found");
+  await assertPersonalVehicleWritable(db, vehicleId);
   return row;
 }
 
@@ -91,7 +91,7 @@ export async function getAccessibleVehicle(
   includeArchived = false,
 ) {
   const [row] = await db.select().from(vehicles).where(eq(vehicles.id, vehicleId)).limit(1);
-  if (!row || (!includeArchived && row.archived)) throw new AppError(404, "not_found", "Vehicle not found");
+  if (!row || row.archived) throw new AppError(404, "not_found", "Vehicle not found");
   const [organizationLink] = await db.select().from(organizationVehicles).where(eq(organizationVehicles.vehicleId, vehicleId)).limit(1);
   if (organizationLink) throw new AppError(404, "not_found", "Vehicle is managed in Fleet mode");
   const requiredLevel = requiredPermission === "full" ? "add_edit_own" : "view";
@@ -122,12 +122,11 @@ export const vehiclesPlugin: FastifyPluginAsync = async (app) => {
 
   app.get("/vehicles", async (request) => {
     requireOwner(request);
-    const includeArchived = (request.query as { include_archived?: string }).include_archived === "true";
     const userId = request.authUser!.sub;
     const rows = await app.db.select().from(vehicles).where(eq(vehicles.userId, userId));
     const organizationRows = await app.db.select({ vehicleId: organizationVehicles.vehicleId }).from(organizationVehicles);
     const organizationVehicleIds = new Set(organizationRows.map((row) => row.vehicleId));
-    const filtered = rows.filter((vehicle) => !organizationVehicleIds.has(vehicle.id) && (includeArchived || !vehicle.archived));
+    const filtered = rows.filter((vehicle) => !organizationVehicleIds.has(vehicle.id) && !vehicle.archived);
     const items = [];
     for (const row of filtered) {
       items.push(publicVehicle(row, await nextMaintenance(app.db, row.id, reqNum(row.mileage))));
@@ -135,24 +134,28 @@ export const vehiclesPlugin: FastifyPluginAsync = async (app) => {
     return { items };
   });
 
-  app.post("/vehicles", async (request, reply) => {
+  app.post("/vehicles", async (request, reply) => app.db.transaction(async (tx) => {
     requireOwner(request);
     const body = vehicleWrite.parse(request.body);
     if (!yearOk(body.year)) throw new AppError(422, "invalid_year", "Year must be 1900 through next year");
     const userId = request.authUser!.sub;
-    const [existing] = await app.db.select().from(vehicles).where(eq(vehicles.id, body.id)).limit(1);
-    if (existing) {
-      if (existing.userId !== userId) throw new AppError(409, "id_conflict", "Vehicle id already exists");
-      return reply.code(201).send(publicVehicle(existing, await nextMaintenance(app.db, existing.id, reqNum(existing.mileage))));
-    }
-    const [user] = await app.db.select().from(users).where(eq(users.id, userId)).limit(1);
+    const [user] = await tx.select().from(users).where(eq(users.id, userId)).for("update");
     if (!user) throw new AppError(401, "unauthorized", "Unknown user");
+    const [existing] = await tx.select().from(vehicles).where(eq(vehicles.id, body.id)).limit(1);
+    if (existing) {
+      if (existing.archived && existing.userId === userId) {
+        throw new AppError(409, "vehicle_archived", "This vehicle has been archived");
+      }
+      if (existing.userId !== userId) throw new AppError(409, "id_conflict", "Vehicle id already exists");
+      return reply.code(201).send(publicVehicle(existing, await nextMaintenance(tx, existing.id, reqNum(existing.mileage))));
+    }
     // Plate/vin conflicts are request-validity errors (409) independent of
     // tier — report them before the plan capacity check (403).
-    await assertPlateVin(app.db, userId, body.license_plate, body.vin ?? null);
-    await assertVehicleLimit(app.db, userId, (await effectiveSubscription(app.db, userId)).plan);
-    const purchaseCurrency = body.purchase_price != null ? await incomingCurrency(app.db,request.body,[body.purchase_price]) : "MMK";
-    const [row] = await app.db
+    await assertPlateVin(tx, userId, body.license_plate, body.vin ?? null);
+    const subscription = await effectiveSubscription(tx, userId);
+    await assertVehicleLimit(tx, userId, subscription.plan);
+    const purchaseCurrency = body.purchase_price != null ? await incomingCurrency(tx,request.body,[body.purchase_price]) : "MMK";
+    const [row] = await tx
       .insert(vehicles)
       .values({
         id: body.id,
@@ -175,17 +178,25 @@ export const vehiclesPlugin: FastifyPluginAsync = async (app) => {
       })
       .returning();
     if (!user.activeVehicleId) {
-      await app.db.update(users).set({ activeVehicleId: row.id }).where(eq(users.id, userId));
+      await tx.update(users).set({ activeVehicleId: row.id }).where(eq(users.id, userId));
+    }
+    if (subscription.plan === "free" && user.billingManaged) {
+      const selection = await activeFreeVehicleId(tx, userId, user.freeVehicleId);
+      const owned = selection ? [] : await tx.select({ id: vehicles.id }).from(vehicles)
+        .where(and(eq(vehicles.userId, userId), eq(vehicles.archived, false))).limit(2);
+      if (owned.length === 1 && owned[0].id === row.id) {
+        await tx.update(users).set({ freeVehicleId: row.id }).where(eq(users.id, userId));
+      }
     }
     const payload = publicVehicle(row, null);
-    await recordChange(app.db, { userId, entityType: "vehicle", entityId: row.id, op: "upsert", payload });
+    await recordChange(tx, { userId, entityType: "vehicle", entityId: row.id, op: "upsert", payload });
     return reply.code(201).send(payload);
-  });
+  }));
 
   app.get("/vehicles/:vehicleId", async (request) => {
     requireOwner(request);
     const { vehicleId } = request.params as { vehicleId: string };
-    const row = await getAccessibleVehicle(app.db, request.authUser!.sub, vehicleId, "drive_only", true);
+    const row = await getAccessibleVehicle(app.db, request.authUser!.sub, vehicleId, "drive_only");
     return publicVehicle(row, await nextMaintenance(app.db, row.id, reqNum(row.mileage)));
   });
 
@@ -193,6 +204,7 @@ export const vehiclesPlugin: FastifyPluginAsync = async (app) => {
     requireOwner(request);
     const { vehicleId } = request.params as { vehicleId: string };
     const body = vehiclePatch.parse(request.body ?? {});
+    await tx.select({ id: users.id }).from(users).where(eq(users.id, request.authUser!.sub)).for("update");
     await tx.select({ id: vehicles.id }).from(vehicles).where(eq(vehicles.id, vehicleId)).for("update");
     const row = await getOwnedVehicle(tx, request.authUser!.sub, vehicleId);
     const raw = request.body as {purchase_currency?:string;currency?:string};
@@ -249,49 +261,65 @@ export const vehiclesPlugin: FastifyPluginAsync = async (app) => {
     return payload;
   }));
 
-  app.post("/vehicles/:vehicleId/archive", async (request) => {
-    requireOwner(request);
-    const { vehicleId } = request.params as { vehicleId: string };
-    const row = await getOwnedVehicle(app.db, request.authUser!.sub, vehicleId, true);
-    const [updated] = await app.db
-      .update(vehicles)
-      .set({ archived: true, archivedAt: new Date(), updatedAt: new Date() })
-      .where(eq(vehicles.id, vehicleId))
-      .returning();
-    const user = await getUser(app.db, request.authUser!.sub);
-    if (user?.activeVehicleId === vehicleId) {
-      const rest = await app.db.select().from(vehicles).where(eq(vehicles.userId, request.authUser!.sub));
-      const next = rest.find((v) => !v.archived && v.id !== vehicleId);
-      await app.db.update(users).set({ activeVehicleId: next?.id ?? null }).where(eq(users.id, request.authUser!.sub));
-    }
-    const payload = publicVehicle(updated, null);
-    await fanOutVehicleChange(app.db, {
-      vehicleId,
-      entityType: "vehicle",
-      entityId: vehicleId,
-      op: "archive",
-      payload,
-    });
-    return payload;
-  });
-
-  app.post("/vehicles/:vehicleId/activate", async (request) => {
+  app.post("/vehicles/:vehicleId/archive", async (request) => app.db.transaction(async (tx) => {
     requireOwner(request);
     const { vehicleId } = request.params as { vehicleId: string };
     const userId = request.authUser!.sub;
-    const [vehicle] = await app.db.select().from(vehicles).where(eq(vehicles.id, vehicleId)).limit(1);
+    const [user] = await tx.select().from(users).where(eq(users.id, userId)).for("update");
+    const [row] = await tx.select().from(vehicles).where(and(eq(vehicles.id, vehicleId), eq(vehicles.userId, userId))).for("update");
+    const [organizationLink] = await tx.select({ id: organizationVehicles.id }).from(organizationVehicles)
+      .where(eq(organizationVehicles.vehicleId, vehicleId)).limit(1);
+    if (!user || !row || organizationLink) throw new AppError(404, "not_found", "Vehicle not found");
+
+    const archivedAt = row.archivedAt ?? new Date();
+    const payload = { id: vehicleId, archived: true, archived_at: archivedAt.toISOString() };
+    if (!row.archived) {
+      if (row.photoMediaId) {
+        await tx.update(mediaObjects).set({ vehicleId }).where(and(
+          eq(mediaObjects.id, row.photoMediaId), eq(mediaObjects.userId, userId), isNull(mediaObjects.vehicleId),
+        ));
+      }
+      await tx.update(vehicles).set({
+        archived: true, archivedAt, updatedAt: archivedAt, name: "Archived vehicle",
+        nickname: null, licensePlate: "", vin: null, color: null, mileage: "0",
+        purchaseDate: null, purchasePrice: null, photoMediaId: null,
+      }).where(eq(vehicles.id, vehicleId));
+      await fanOutVehicleChange(tx, { vehicleId, entityType: "vehicle", entityId: vehicleId, op: "archive", payload });
+      await tx.delete(vehicleShares).where(eq(vehicleShares.vehicleId, vehicleId));
+      await tx.delete(vehicleShareInvitations).where(eq(vehicleShareInvitations.vehicleId, vehicleId));
+    }
+    if (user.activeVehicleId === vehicleId || user.freeVehicleId === vehicleId) {
+      const [next] = user.activeVehicleId === vehicleId
+        ? await tx.select({ id: vehicles.id }).from(vehicles)
+          .where(and(eq(vehicles.userId, userId), eq(vehicles.archived, false)))
+          .orderBy(desc(vehicles.updatedAt), asc(vehicles.id)).limit(1)
+        : [];
+      await tx.update(users).set({
+        ...(user.activeVehicleId === vehicleId ? { activeVehicleId: next?.id ?? null } : {}),
+        ...(user.freeVehicleId === vehicleId ? { freeVehicleId: null } : {}),
+      }).where(eq(users.id, userId));
+    }
+    return payload;
+  }));
+
+  app.post("/vehicles/:vehicleId/activate", async (request) => app.db.transaction(async (tx) => {
+    requireOwner(request);
+    const { vehicleId } = request.params as { vehicleId: string };
+    const userId = request.authUser!.sub;
+    await tx.select({ id: users.id }).from(users).where(eq(users.id, userId)).for("update");
+    const [vehicle] = await tx.select().from(vehicles).where(eq(vehicles.id, vehicleId)).limit(1);
     const allowed =
       vehicle &&
       !vehicle.archived &&
-      (vehicle.userId === userId || (await getVehicleAccessLevel(app.db, userId, vehicleId)) !== null);
+      (vehicle.userId === userId || (await getVehicleAccessLevel(tx, userId, vehicleId)) !== null);
     if (!allowed) throw new AppError(404, "not_found", "Vehicle not found");
-    const [updated] = await app.db
+    const [updated] = await tx
       .update(users)
       .set({ activeVehicleId: vehicleId })
       .where(eq(users.id, userId))
       .returning();
     return publicUser(updated);
-  });
+  }));
 
   app.get("/vehicles/:vehicleId/dashboard", async (request) => {
     requireOwner(request);

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../../../../core/providers.dart';
 import '../../../../core/gating/providers.dart';
 import '../../../../core/widgets/dco_card.dart';
@@ -34,7 +35,7 @@ class _AdminSubscriptionCardState extends ConsumerState<AdminSubscriptionCard> {
         setState(
           () => error = Localizations.localeOf(context).languageCode == 'my'
               ? 'ရွေးချယ်မှု မသိမ်းနိုင်ပါ။ အင်တာနက်ချိတ်ဆက်ပြီး ပြန်ကြိုးစားပါ။'
-              : 'Could not save selection. Connect and retry, or contact your admin if selection is locked.',
+              : 'Could not save selection. Connect to the internet, sync Garage changes, and try again.',
         );
       }
     } finally {
@@ -87,10 +88,10 @@ class _AdminSubscriptionCardState extends ConsumerState<AdminSubscriptionCard> {
               ))
                 ListTile(
                   title: Text(v.name),
-                  subtitle: v.id == sub.freeVehicleId
+                  subtitle: v.id == claims?.freeVehicleId
                       ? Text(my ? 'ရွေးချယ်ထားသည်' : 'Selected · locked')
                       : null,
-                  trailing: sub.freeVehicleId == null
+                  trailing: claims?.freeVehicleId == null
                       ? TextButton(
                           onPressed: busy
                               ? null
@@ -105,8 +106,8 @@ class _AdminSubscriptionCardState extends ConsumerState<AdminSubscriptionCard> {
                                       ),
                                       content: Text(
                                         my
-                                            ? 'ရွေးချယ်ပြီးနောက် အက်ဒမင်မှသာ ပြောင်းနိုင်ပါမည်။'
-                                            : 'Only an admin can change this selection while you remain on Free.',
+                                            ? 'ဤကား ဂိုထောင်ထဲတွင် ရှိနေသမျှ ရွေးချယ်မှုကို ပြောင်းလဲ၍ မရပါ။ ဤကားကို သိမ်းဆည်းပြီးပါက အခြားကားတစ်စီးကို ရွေးချယ်နိုင်ပါသည်။'
+                                            : 'Your selection stays locked while this vehicle is in your Garage. Archiving it lets you choose another.',
                                       ),
                                       actions: [
                                         TextButton(

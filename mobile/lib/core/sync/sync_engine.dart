@@ -71,6 +71,7 @@ class SyncEngine {
     required String? Function() currentUser,
     required bool Function() autoSyncEnabled,
     this.afterPull,
+    this.afterVehicleAccessChanged,
     OutboxWriter? outbox,
     ChangeApplier? applier,
     Uuid uuid = const Uuid(),
@@ -99,6 +100,7 @@ class SyncEngine {
   final OutboxWriter _outbox;
   final ChangeApplier _applier;
   final Future<void> Function(String user)? afterPull;
+  final Future<void> Function(String user)? afterVehicleAccessChanged;
   final Uuid _uuid;
   final Duration _debounce;
   final int _batchSize;
@@ -191,13 +193,22 @@ class SyncEngine {
             .write(const OutboxEntriesCompanion(attemptCount: Value(0)));
       }
       if (_outbox.derivesExpenses) await _uploadPendingMedia(userId);
-      await _pushAll(userId);
+      var vehicleAccessChanged = await _pushAll(userId);
       if (_pausedForAccountChange) return;
       final linked = await _uploadPendingMedia(userId);
       if (linked > 0) {
-        await _pushAll(userId);
+        vehicleAccessChanged = await _pushAll(userId) || vehicleAccessChanged;
       }
-      await _pullAll(userId);
+      final pulledArchive = await _pullAll(userId);
+      if (pulledArchive && !_pausedForAccountChange) {
+        final unparked = await _requeueVehicleCreatesAtLimit(userId);
+        if (unparked > 0 && await _pushAll(userId)) {
+          await _pullAll(userId);
+        }
+      }
+      if ((vehicleAccessChanged || pulledArchive) && !_pausedForAccountChange) {
+        await afterVehicleAccessChanged?.call(userId);
+      }
       if (!_pausedForAccountChange) await afterPull?.call(userId);
       final remaining =
           await (_db.select(_db.outboxEntries)
@@ -254,16 +265,58 @@ class SyncEngine {
     }
   }
 
-  Future<int> _pushAll(String userId) async {
-    var pushedBatches = 0;
+  Future<int> _requeueVehicleCreatesAtLimit(String userId) {
+    return (_db.update(_db.outboxEntries)..where(
+          (entry) =>
+              entry.userId.equals(userId) &
+              entry.entityType.equals(OutboxEntityType.vehicle) &
+              entry.op.equals(OutboxOp.upsert.storage) &
+              entry.parked.equals(true) &
+              entry.errorCode.equals('LIMIT_EXCEEDED'),
+        ))
+        .write(
+          const OutboxEntriesCompanion(
+            parked: Value(false),
+            attemptCount: Value(0),
+          ),
+        );
+  }
+
+  Future<bool> _pushAll(String userId) async {
+    var vehicleAccessChanged = false;
+    await (_db.update(_db.outboxEntries)..where(
+          (row) =>
+              row.userId.equals(userId) &
+              row.entityType.equals(OutboxEntityType.vehicle) &
+              row.op.equals(OutboxOp.archive.storage) &
+              row.parked.equals(true) &
+              row.errorCode.equals('vehicle_read_only'),
+        ))
+        .write(
+          const OutboxEntriesCompanion(
+            parked: Value(false),
+            attemptCount: Value(0),
+          ),
+        );
     final attempted = <int>{};
     while (true) {
-      if (_pausedForAccountChange) return pushedBatches;
+      if (_pausedForAccountChange) return vehicleAccessChanged;
       final pending =
           await (_db.select(_db.outboxEntries)
                 ..where((r) => r.userId.equals(userId))
                 ..orderBy([(r) => OrderingTerm.asc(r.id)]))
               .get();
+      bool isArchive(OutboxEntry row) =>
+          row.entityType == OutboxEntityType.vehicle &&
+          row.op == OutboxOp.archive.storage;
+      final archives = pending
+          .where(isArchive)
+          .map((row) => row.entityId)
+          .toSet();
+      final ordered = [
+        ...pending.where(isArchive),
+        ...pending.where((row) => !isArchive(row)),
+      ];
       final blocked = pending
           .where((r) => r.parked)
           .map((r) => '${r.entityType}:${r.entityId}')
@@ -278,24 +331,33 @@ class SyncEngine {
           .toSet();
       final parents = <String, String>{};
       for (final row in pending) {
-        final parent =
-            (jsonDecode(row.payload)
-                as Map<String, dynamic>)['_currency_parent_id'];
+        final parent = (jsonDecode(
+          row.payload,
+        ) as Map<String, dynamic>)['_currency_parent_id'];
         if (parent is String) {
           parents['${row.entityType}:${row.entityId}'] = parent;
         }
       }
       final seen = <String>{};
       final batchIds = <String>{};
-      final rows = pending
+      final rows = ordered
           .where((row) {
+            final archive = isArchive(row);
+            if (!archive && archives.isNotEmpty) {
+              // The server must release capacity before it sees a replacement.
+              if (row.entityType == OutboxEntityType.vehicle) return false;
+              final vehicleId = (jsonDecode(
+                row.payload,
+              ) as Map<String, dynamic>)['vehicle_id'];
+              if (archives.contains(vehicleId)) return false;
+            }
             if (!seen.add('${row.entityType}:${row.entityId}')) return false;
             final key = '${row.entityType}:${row.entityId}';
             final parent = parents[key];
             // A derived expense waits for its source, including a rejected source.
             return !attempted.contains(row.id) &&
                 !row.parked &&
-                !blocked.contains(key) &&
+                (archive || !blocked.contains(key)) &&
                 row.attemptCount < _maxAttempts &&
                 !pendingSourceIds.contains(parent) &&
                 // Push responses identify results by UUID only.
@@ -303,7 +365,7 @@ class SyncEngine {
           })
           .take(_batchSize)
           .toList();
-      if (rows.isEmpty) return pushedBatches;
+      if (rows.isEmpty) return vehicleAccessChanged;
 
       final operations = rows
           .map(
@@ -325,6 +387,22 @@ class SyncEngine {
       for (final row in rows) {
         final result = byEntityId[row.entityId];
         if (result != null && result.acked) {
+          if (row.entityType == OutboxEntityType.vehicle) {
+            vehicleAccessChanged = true;
+          }
+          if (isArchive(row)) {
+            await _applier.apply(
+              SyncChange(
+                entityType: row.entityType,
+                entityId: row.entityId,
+                op: SyncChangeOp.archive,
+                payload: const {},
+                serverTs: _now().toUtc(),
+              ),
+              userId: userId,
+            );
+            await _requeueVehicleCreatesAtLimit(userId);
+          }
           await (_db.delete(
             _db.outboxEntries,
           )..where((r) => r.id.equals(row.id))).go();
@@ -439,7 +517,6 @@ class SyncEngine {
           )..where((r) => r.id.equals(row.id))).go();
         });
       }
-      pushedBatches++;
     }
   }
 
@@ -718,17 +795,21 @@ class SyncEngine {
     );
   }
 
-  Future<void> _pullAll(String userId) async {
+  Future<bool> _pullAll(String userId) async {
+    var archivedVehicle = false;
     var cursor = await _readCursor(userId);
     const maxPages = 100;
     for (var page = 0; page < maxPages; page++) {
-      if (_pausedForAccountChange) return;
+      if (_pausedForAccountChange) return archivedVehicle;
       final pulled = await _api.pull(cursor);
       if (pulled.changes.isNotEmpty) {
         await _db.transaction(() async {
           for (final change in pulled.changes) {
             try {
               await _applier.apply(change, userId: userId);
+              archivedVehicle |=
+                  change.entityType == OutboxEntityType.vehicle &&
+                  change.op == SyncChangeOp.archive;
             } catch (_) {
               if (_outbox.derivesExpenses) rethrow;
               // One malformed change must not roll back the whole page or
@@ -740,7 +821,7 @@ class SyncEngine {
       await _writeCursor(userId, pulled.cursor);
       if (pulled.changes.isEmpty || pulled.cursor == cursor) {
         await _writeMeta('garage_loaded:$userId', 'true');
-        return;
+        return archivedVehicle;
       }
       cursor = pulled.cursor;
     }

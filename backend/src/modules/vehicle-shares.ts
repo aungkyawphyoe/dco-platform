@@ -227,7 +227,7 @@ export async function getVehicleAccessLevel(
   vehicleId: string,
 ): Promise<"owner" | "view" | "add_edit_own" | null> {
   const [vehicle] = await db.select().from(vehicles).where(eq(vehicles.id, vehicleId)).limit(1);
-  if (!vehicle) return null;
+  if (!vehicle || vehicle.archived) return null;
   const [organizationLink] = await db
     .select()
     .from(organizationVehicles)

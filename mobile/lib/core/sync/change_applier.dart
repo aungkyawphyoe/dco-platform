@@ -4,6 +4,7 @@ import 'package:drift/drift.dart';
 
 import '../database/app_database.dart';
 import 'outbox_models.dart';
+import 'archived_vehicle_cleanup.dart';
 import 'sync_api.dart';
 
 /// Applies one pulled server change to the local Drift tables.
@@ -20,6 +21,14 @@ class ChangeApplier {
   final AppDatabase _db;
 
   Future<void> apply(SyncChange change, {required String userId}) async {
+    if (!authoritative && change.entityType == OutboxEntityType.vehicle &&
+        change.op == SyncChangeOp.archive) {
+      await removeArchivedVehicleDetails(
+        _db, vehicleId: change.entityId, userId: userId,
+        archivedAt: _dt(change.payload['archived_at']) ?? change.serverTs,
+      );
+      return;
+    }
     // A pull must not overwrite the local amount behind a recoverable conflict.
     final conflicts =
         await (_db.select(_db.outboxEntries)..where(

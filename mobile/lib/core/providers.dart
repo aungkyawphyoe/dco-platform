@@ -407,6 +407,25 @@ final syncEngineProvider = Provider<SyncEngine>((ref) {
     ),
     batchSize: org == null ? 25 : 1,
     afterPull: tripGpsEnabled ? (user) => uploadTripTracks(recordDb, ref.read(dioProvider), user, org) : null,
+    afterVehicleAccessChanged: org == null
+        ? (userId) async {
+            if (ref.read(currentUserIdProvider) != userId) return;
+            final claims = ref.read(licenseControllerProvider).valueOrNull;
+            if (claims?.planId != 'free' || claims?.billingManaged != true) {
+              return;
+            }
+            final selection = claims?.freeVehicleId;
+            if (selection != null) {
+              final selected = await (recordDb.select(recordDb.vehicleRecords)
+                    ..where((row) => row.id.equals(selection)))
+                  .getSingleOrNull();
+              if (selected?.archived == false) return;
+            }
+            if (ref.read(currentUserIdProvider) != userId) return;
+            await ref.read(licenseControllerProvider.notifier)
+                .refreshIfStale(force: true);
+          }
+        : null,
     autoSyncEnabled: () => ref.read(autoSyncProvider),
   );
   final coordinator = ref.read(syncAccountCoordinatorProvider);

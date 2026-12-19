@@ -1,3 +1,5 @@
+import { eq } from "drizzle-orm";
+import { notificationFeed, users, vehicles, vehicleShares } from "../src/db/schema.js";
 import { describe, expect, it } from "vitest";
 import { createTestApp, testEnv, uuid } from "./helpers.js";
 
@@ -94,6 +96,92 @@ describe("vehicle plan limit enforcement (POST /v1/vehicles)", () => {
     const second = await createVehicle(app, owner.token);
     expect(second.statusCode).toBe(201);
     await app.close();
+  });
+
+  it("archives a managed Free selection, syncs a writable replacement and revokes access", async () => {
+    const { app, db } = await createTestApp();
+    try {
+      const owner = await signup(app, "managed-owner");
+      const member = await signup(app, "managed-member");
+      const { payload: old } = await createVehicle(app, owner.token);
+      await db.update(users).set({ billingManaged: true, freeVehicleId: old.id }).where(eq(users.id, owner.id));
+      await db.insert(vehicleShares).values({
+        id: uuid(), vehicleId: old.id, userId: member.id, grantedBy: owner.id,
+        accessLevel: "view", status: "active",
+      });
+      const notificationId = uuid();
+      await db.insert(notificationFeed).values({
+        id: notificationId, vehicleId: old.id, userId: owner.id, title: "Service due", body: "Private note",
+      });
+
+      const request = (url: string, method: "GET" | "POST" | "PATCH" = "GET", payload?: object) =>
+        app.inject({ method, url: `/v1${url}`, headers: auth(owner.token), payload });
+      const archive = await request(`/vehicles/${old.id}/archive`, "POST");
+      expect(archive.statusCode).toBe(200);
+      expect(archive.json()).toEqual({ id: old.id, archived: true, archived_at: expect.any(String) });
+      expect((await request("/me/subscription")).json()).toMatchObject({ free_vehicle_id: null });
+
+      const replacement = { ...vehiclePayload(), license_plate: old.license_plate };
+      const push = await request("/sync/push", "POST", { operations: [
+        { entity_type: "vehicle", entity_id: old.id, op: "archive",
+          payload: { id: old.id }, client_ts: new Date().toISOString() },
+        { entity_type: "vehicle", entity_id: replacement.id, op: "upsert",
+          payload: replacement, client_ts: new Date().toISOString() },
+      ] });
+      expect(push.statusCode).toBe(200);
+      expect(push.json().results.map((r: { status: string }) => r.status)).toEqual(["applied", "idempotent"]);
+      expect((await request("/me/subscription")).json()).toMatchObject({ free_vehicle_id: replacement.id });
+      expect((await request(`/vehicles/${replacement.id}`, "PATCH", { name: "Replacement" })).statusCode).toBe(200);
+      expect((await request(`/vehicles/${old.id}`)).statusCode).toBe(404);
+      expect((await request(`/vehicles/${old.id}/expenses`)).statusCode).toBe(404);
+      expect((await request("/notifications")).json()).toEqual({ items: [] });
+      expect((await request(`/notifications/${notificationId}`, "PATCH", { status: "read" })).statusCode).toBe(404);
+      expect((await request("/vehicles?include_archived=true")).json().items).toEqual([
+        expect.objectContaining({ id: replacement.id }),
+      ]);
+      expect((await request("/vehicles", "POST", old)).statusCode).toBe(409);
+      expect((await request(`/vehicles/${old.id}/archive`, "POST")).json()).toEqual(archive.json());
+      const [archived] = await db.select().from(vehicles).where(eq(vehicles.id, old.id));
+      expect(archived).toMatchObject({
+        name: "Archived vehicle", licensePlate: "", vin: null, make: old.make, model: old.model,
+      });
+      for (const token of [owner.token, member.token]) {
+        const changes = await app.inject({ url: "/v1/sync/changes?cursor=", headers: auth(token) });
+        const entries = changes.json().changes.filter((change: { entity_id: string, op: string }) =>
+          change.entity_id === old.id && change.op !== "delete");
+        expect(entries).toEqual([expect.objectContaining({ op: "archive", payload: archive.json() })]);
+      }
+      expect((await app.inject({ url: `/v1/vehicles/${old.id}`, headers: auth(member.token) })).statusCode).toBe(404);
+    } finally {
+      await app.close();
+    }
+  });
+
+  it("lets a downgraded Free owner select among remaining vehicles after archive", async () => {
+    const { app, db } = await createTestApp();
+    try {
+      const owner = await signup(app, "managed-downgrade");
+      await setPlan(app, owner.id, "lite");
+      const [first, second, third] = [
+        await createVehicle(app, owner.token),
+        await createVehicle(app, owner.token),
+        await createVehicle(app, owner.token),
+      ];
+      await db.update(users).set({ billingManaged: true, plan: "free", freeVehicleId: first.payload.id })
+        .where(eq(users.id, owner.id));
+      const post = (url: string, payload?: object) =>
+        app.inject({ method: "POST", url, headers: auth(owner.token), payload });
+      expect((await post("/v1/me/free-vehicle", { vehicle_id: second.payload.id })).statusCode).toBe(409);
+      expect((await post(`/v1/vehicles/${first.payload.id}/archive`)).statusCode).toBe(200);
+      // Earlier versions could leave the archived selection behind.
+      await db.update(users).set({ freeVehicleId: first.payload.id }).where(eq(users.id, owner.id));
+      expect((await post("/v1/me/free-vehicle", { vehicle_id: second.payload.id })).statusCode).toBe(200);
+      expect((await post(`/v1/vehicles/${third.payload.id}/archive`)).statusCode).toBe(200);
+      expect((await app.inject({ url: "/v1/me/subscription", headers: auth(owner.token) })).json())
+        .toMatchObject({ free_vehicle_id: second.payload.id });
+    } finally {
+      await app.close();
+    }
   });
 
   it("lite: caps at 3 with an upgrade message toward Standard", async () => {

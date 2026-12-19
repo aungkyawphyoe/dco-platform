@@ -128,9 +128,9 @@ These grace rules do not add an independent grace period to store subscriptions.
 
 Preserve vehicles, records, and existing shares. Do not delete excess shares on subscription expiry. New vehicles and shares remain constrained by Free limits. Preserve readable/downloadable files and the existing storage policy for quota-reducing actions.
 
-Only one chosen vehicle remains editable on Free; additional vehicles become read-only. The selection remains locked while the customer stays on Free. System admins may correct it with a required reason and audit history. Existing sharing permissions cannot provide a write bypass for an otherwise read-only vehicle.
+Only one chosen vehicle remains editable on Free; additional vehicles become read-only. The selection stays locked while the chosen vehicle is active and the customer stays on Free. System admins may correct it with a required reason and audit history. Existing sharing permissions cannot provide a write bypass for an otherwise read-only vehicle.
 
-Proposed interaction detail, not separately approved in the interview: when several vehicles exist and none is selected, keep them readable and require selection before edits; automatically select the sole eligible vehicle when there is only one. Finalize deletion/archive and replacement-selection behavior before implementing this gate.
+The owner can archive the selected vehicle to free its slot and clear the selection. The server automatically selects a sole new replacement. If several eligible vehicles remain, keep them readable until the owner selects one. Treat an older selection pointing to an archived or missing vehicle as empty.
 
 ### FR-07: Complimentary grants
 
@@ -253,7 +253,7 @@ A failed or unknown save must not claim activation. Support fetching the confirm
 4. Early renewal preserves remaining paid time; grace-period renewal extends from prior paid expiry; post-grace renewal defaults to today.
 5. At direct-paid expiry, access continues for seven days. At grace end, personal access becomes Free and Fleet becomes read-only without deleting records.
 6. Existing Fleet members retain only their authorized read access; organization admins can export. Operational writes fail server-side after grace.
-7. Personal excess vehicles and shares survive downgrade. Only the chosen Free vehicle is editable; swapping requires an audited admin correction.
+7. Personal excess vehicles and shares survive downgrade. Only the chosen Free vehicle is editable. The owner can select a replacement after archiving it. Changing the selection while the chosen vehicle is active requires an audited admin correction.
 8. Complimentary access has a required reason, no payment record, and no grace. Unpaid extensions are represented as complimentary grants.
 9. Direct-paid and complimentary personal grants are blocked while store access is active; canceling auto-renewal does not bypass the rule. New store checkout is likewise blocked during admin-issued access/grace.
 10. A manual Lite-to-Standard upgrade is immediate, keeps expiry, and records added payment or a complimentary reason.
@@ -309,7 +309,7 @@ Apple in-app subscriptions, local payment integrations, provider reconciliation 
 ## Implementation resolutions — 24 October 2026
 
 - Forms use explicitly labeled UTC instants. Calendar months/years clamp to the last valid day; custom days and grace use exact 24-hour durations. Expiry is exclusive.
-- One active owned vehicle may be selected automatically on a server write when no selection exists; multiple vehicles require explicit selection. Deleting/archiving the selected vehicle does not silently unlock rotation; an admin correction is required.
+- One active owned vehicle may be selected automatically on a server write when no selection exists. Multiple eligible vehicles require explicit selection. Archiving the selected vehicle clears the selection and lets the owner choose a replacement.
 - Existing promotional gifts retain their historical expiry contract for accounts not enrolled in managed billing. Admin-issued terms enroll personal accounts in managed billing. Active promotional gifts block new admin-issued personal terms.
 - Scheduled personal terms also block new store checkout. Unexpected externally verified store purchases remain recorded and overlapping admin access is flagged for reconciliation; effective access uses the highest applicable plan.
 - Manual quotes for custom durations require a negotiated-price reason. Payment methods are bounded text; optional receipts are reference URLs, not a new file-upload system.

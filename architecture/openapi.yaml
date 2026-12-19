@@ -2109,15 +2109,9 @@ paths:
   /vehicles:
     get:
       tags: [Vehicles]
-      parameters:
-        - in: query
-          name: include_archived
-          schema:
-            type: boolean
-            default: false
       responses:
         '200':
-          description: Garage list
+          description: Active vehicles in the owner Garage
           content:
             application/json:
               schema:
@@ -2193,14 +2187,20 @@ paths:
       tags: [Vehicles]
       parameters:
         - $ref: '#/components/parameters/vehicleId'
-      summary: Soft-delete vehicle and hide child records
+      summary: Archive an owned Personal vehicle and free its Garage slot
+      description: Revokes shares and clears the editable Free selection if it points to this vehicle. Repeat calls return the same archive marker.
       responses:
         '200':
           description: Archived
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Vehicle'
+                type: object
+                required: [id, archived, archived_at]
+                properties:
+                  id: {type: string, format: uuid}
+                  archived: {type: boolean, enum: [true]}
+                  archived_at: {type: string, format: date-time}
   /vehicles/{vehicleId}/activate:
     post:
       tags: [Vehicles]

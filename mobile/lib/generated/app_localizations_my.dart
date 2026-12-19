@@ -426,7 +426,7 @@ class AppLocalizationsMy extends AppLocalizations {
 
   @override
   String get vehicleArchiveBody =>
-      'မှတ်တမ်းများကို သိမ်းဆည်းထားမည်ဖြစ်ပြီး ဝှက်ထားပါမည်။ အပြီးတိုင် ဖျက်ပစ်မည် မဟုတ်ပါ။';
+      'ဤယာဉ်နှင့် ၎င်း၏မှတ်တမ်းများကို သင့်ဂိုထောင်မှ ဖယ်ရှားပါမည်။ Free အစီအစဉ်အတွက် ရွေးထားသောယာဉ်ဖြစ်ပါက စင့်ခ်လုပ်ပြီးနောက် အစားထိုးယာဉ်ကို ရွေးနိုင်ပါသည်။';
 
   @override
   String get vehicleArchiveAction => 'သိမ်းဆည်းထားမည်';

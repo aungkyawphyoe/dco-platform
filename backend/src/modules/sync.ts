@@ -83,6 +83,14 @@ export const syncPlugin: FastifyPluginAsync = async (app) => {
     const changes = [];
     for (const row of limited) {
       const payload = row.payload as Record<string, unknown>;
+      if (row.entityType === "vehicle" && row.op === "archive") {
+        changes.push({
+          entity_type: row.entityType, entity_id: row.entityId, op: row.op,
+          payload: { id: row.entityId, archived: true, archived_at: payload.archived_at },
+          server_ts: row.serverTs.toISOString(),
+        });
+        continue;
+      }
       const table = tables[row.entityType as keyof typeof tables];
       const vehicleId = row.entityType === "vehicle" ? row.entityId : typeof payload.vehicle_id === "string" ? payload.vehicle_id : undefined;
       let visible = !vehicleId || Boolean(await getVehicleAccessLevel(app.db, request.authUser!.sub, vehicleId));
@@ -159,7 +167,8 @@ async function applyOp(app: FastifyInstance, auth: string, op: Op): Promise<"app
     return finish(res);
   }
   if (op.entity_type === "vehicle" && op.op === "archive") {
-    return finish(await call("POST", `/vehicles/${op.entity_id}/archive`));
+    const archived = await call("POST", `/vehicles/${op.entity_id}/archive`);
+    return archived.statusCode === 404 ? "idempotent" : finish(archived);
   }
   if (op.entity_type === "plan_item" && op.op === "upsert") {
     try {

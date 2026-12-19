@@ -415,7 +415,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get vehicleArchiveBody =>
-      'Records stay attached and hidden. This does not permanently delete them.';
+      'This vehicle and its history will be removed from your Garage. If it is your selected Free vehicle, you can choose a replacement after syncing.';
 
   @override
   String get vehicleArchiveAction => 'Archive';

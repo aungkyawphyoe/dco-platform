@@ -244,7 +244,8 @@ class _VehicleFormScreenState extends ConsumerState<VehicleFormScreen> {
 
   Future<void> _archive() async {
     final userId = ref.read(sessionControllerProvider).valueOrNull?.user.id;
-    if (userId == null || widget.vehicleId == null) return;
+    final vehicleId = widget.vehicleId;
+    if (_saving || userId == null || vehicleId == null) return;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) {
@@ -265,12 +266,23 @@ class _VehicleFormScreenState extends ConsumerState<VehicleFormScreen> {
         );
       },
     );
-    if (confirmed != true) return;
-    await ref
-        .read(vehicleRepositoryProvider)
-        .archive(userId: userId, vehicleId: widget.vehicleId!);
-    ref.read(analyticsProvider).track(AnalyticsEvent.vehicleDeleted);
-    if (mounted) context.go(AppRoutes.dashboard);
+    if (!mounted || confirmed != true || _saving) return;
+    setState(() {
+      _saving = true;
+      _formError = null;
+    });
+    try {
+      await ref
+          .read(vehicleRepositoryProvider)
+          .archive(userId: userId, vehicleId: vehicleId);
+      if (!mounted) return;
+      ref.read(analyticsProvider).track(AnalyticsEvent.vehicleDeleted);
+      context.go(AppRoutes.dashboard);
+    } on VehicleFailure catch (failure) {
+      if (mounted) setState(() => _formError = failure.message);
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
   }
 
   @override

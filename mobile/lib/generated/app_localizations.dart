@@ -869,7 +869,7 @@ abstract class AppLocalizations {
   /// No description provided for @vehicleArchiveBody.
   ///
   /// In en, this message translates to:
-  /// **'Records stay attached and hidden. This does not permanently delete them.'**
+  /// **'This vehicle and its history will be removed from your Garage. If it is your selected Free vehicle, you can choose a replacement after syncing.'**
   String get vehicleArchiveBody;
 
   /// No description provided for @vehicleArchiveAction.

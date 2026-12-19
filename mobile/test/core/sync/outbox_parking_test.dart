@@ -4,7 +4,8 @@ import 'package:dco_mobile/core/sync/outbox_models.dart';
 import 'package:dco_mobile/core/sync/outbox_writer.dart';
 import 'package:dco_mobile/core/sync/sync_api.dart';
 import 'package:dco_mobile/core/sync/sync_engine.dart';
-import 'package:drift/drift.dart' hide isNotNull;
+import 'package:dco_mobile/features/garage/data/repositories/vehicle_repository_impl.dart';
+import 'package:drift/drift.dart' hide isNotNull, isNull;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:uuid/uuid.dart';
@@ -101,6 +102,69 @@ void main() {
       expect((await db.select(db.outboxEntries).get()).single.parked, isFalse);
     });
   }
+
+  test(
+    'offline archive clears vehicle data and retries the parked replacement',
+    () async {
+      final now = DateTime.utc(2026);
+      await db
+          .into(db.vehicleRecords)
+          .insert(
+            VehicleRecordsCompanion.insert(
+              id: 'old',
+              userId: 'u1',
+              name: 'Old car',
+              make: 'Toyota',
+              model: 'Camry',
+              licensePlate: 'private plate',
+              year: 2020,
+              fuelType: 'petrol',
+              mileage: 10,
+              updatedAt: now,
+              createdAt: now,
+            ),
+          );
+      await db
+          .into(db.expenseRecords)
+          .insert(
+            ExpenseRecordsCompanion.insert(
+              id: 'old-expense',
+              vehicleId: 'old',
+              category: 'fuel',
+              amount: 10,
+              incurredOn: now,
+              updatedAt: now,
+              createdAt: now,
+            ),
+          );
+      await enqueue('u1', OutboxEntityType.expense, 'old-expense');
+      await enqueue('u1', OutboxEntityType.vehicle, 'replacement');
+      await enqueue('u2', OutboxEntityType.expense, 'other-user-expense');
+      await (db.update(
+        db.outboxEntries,
+      )..where((row) => row.entityId.equals('replacement'))).write(
+        const OutboxEntriesCompanion(
+          parked: Value(true),
+          errorCode: Value('LIMIT_EXCEEDED'),
+        ),
+      );
+
+      final garage = VehicleRepositoryImpl(db: db, outbox: outbox);
+      await garage.archive(userId: 'u1', vehicleId: 'old');
+      expect(await garage.getById('old'), isNull);
+      expect(await db.select(db.expenseRecords).get(), isEmpty);
+      expect((await db.select(db.vehicleRecords).getSingle()).licensePlate, '');
+
+      await engine.syncNow();
+
+      expect(api.recordedOps.map((op) => (op.entityId, op.op)), [
+        ('old', OutboxOp.archive.storage),
+        ('replacement', OutboxOp.upsert.storage),
+      ]);
+      final remaining = await db.select(db.outboxEntries).getSingle();
+      expect(remaining.entityId, 'other-user-expense');
+    },
+  );
 
   test('parked rows are excluded from later pushes', () async {
     await enqueue('u1', OutboxEntityType.vehicle, 'v1');

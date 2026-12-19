@@ -4,6 +4,7 @@ import 'package:drift/drift.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../../core/database/app_database.dart';
+import '../../../../core/sync/archived_vehicle_cleanup.dart';
 import '../../../../core/sync/outbox_models.dart';
 import '../../../../core/sync/outbox_writer.dart';
 import '../../../../core/sync/sync_engine.dart';
@@ -96,8 +97,9 @@ class VehicleRepositoryImpl implements VehicleRepository {
     StreamController<List<Vehicle>> controller,
     Map<String, List<Vehicle>> latestLists,
   ) {
-    if (!latestLists.containsKey('owned') || !latestLists.containsKey('shared'))
+    if (!latestLists.containsKey('owned') || !latestLists.containsKey('shared')) {
       return;
+    }
     final all = [...latestLists['owned']!, ...latestLists['shared']!];
     all.sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
     controller.add(all);
@@ -137,7 +139,7 @@ class VehicleRepositoryImpl implements VehicleRepository {
               _db.vehicleShareRecords.userId.equals(userId) &
               _db.vehicleShareRecords.status.equals('active'),
         ),
-    ])..where(_db.vehicleRecords.id.equals(id));
+    ])..where(_db.vehicleRecords.id.equals(id) & _db.vehicleRecords.archived.equals(false));
     return query.watch().map((rows) {
       if (rows.isEmpty) return null;
       return _withShare(rows.first, userId);
@@ -161,7 +163,7 @@ class VehicleRepositoryImpl implements VehicleRepository {
   Future<Vehicle?> getById(String id) async {
     final row = await (_db.select(
       _db.vehicleRecords,
-    )..where((r) => r.id.equals(id))).getSingleOrNull();
+    )..where((r) => r.id.equals(id) & r.archived.equals(false))).getSingleOrNull();
     return row == null ? null : vehicleFromDrift(row);
   }
 
@@ -319,36 +321,15 @@ class VehicleRepositoryImpl implements VehicleRepository {
     }
     final now = DateTime.now().toUtc();
     await _db.transaction(() async {
-      await (_db.update(
-        _db.vehicleRecords,
-      )..where((row) => row.id.equals(vehicleId))).write(
-        VehicleRecordsCompanion(
-          archived: const Value(true),
-          archivedAt: Value(now),
-          updatedAt: Value(now),
-        ),
-      );
-      final profile = await (_db.select(
-        _db.userProfiles,
-      )..where((row) => row.userId.equals(userId))).getSingleOrNull();
-      if (profile?.activeVehicleId == vehicleId) {
-        final next =
-            await (_db.select(_db.vehicleRecords)
-                  ..where(
-                    (row) =>
-                        row.userId.equals(userId) & row.archived.equals(false),
-                  )
-                  ..orderBy([(row) => OrderingTerm.desc(row.updatedAt)])
-                  ..limit(1))
-                .getSingleOrNull();
-        await _upsertActive(userId, next?.id);
-      }
       await _outbox.enqueue(
         userId: userId,
         entityType: OutboxEntityType.vehicle,
         entityId: vehicleId,
         op: OutboxOp.archive,
         payload: {'id': vehicleId, 'archived': true},
+      );
+      await removeArchivedVehicleDetails(
+        _db, vehicleId: vehicleId, userId: userId, archivedAt: now,
       );
     });
     _sync?.requestSync();

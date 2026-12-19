@@ -6,6 +6,7 @@ import type { Db } from '../db/client.js';
 import { appleSubscriptions, auditEvents, giftGrants, organizations, plans, playSubscriptions, subscriptionTerms, users, vehicles } from '../db/schema.js';
 import { AppError } from '../lib/errors.js';
 import { newId, sha256 } from '../lib/crypto.js';
+import { activeFreeVehicleId } from '../lib/subscription-access.js';
 import { effectiveSubscription } from '../lib/gifts.js';
 import { assertPersonalGarageAllowed } from '../lib/personal-garage.js';
 import { accessEnd, organizationBilling, publicTerm, subscriberTerms, termEnd, termStatus } from '../lib/subscriptions.js';
@@ -39,7 +40,7 @@ export const subscriptionsPlugin: FastifyPluginAsync = async (app) => {
     app.get('/me/subscriptions', async (req) => {
         requireOwner(req);
         const sub = await effectiveSubscription(app.db, req.authUser!.sub);
-        return { plan: sub.plan, free_vehicle_id: sub.user.freeVehicleId, managed: sub.user.billingManaged,
+        return { plan: sub.plan, free_vehicle_id: await activeFreeVehicleId(app.db, sub.user.id, sub.user.freeVehicleId), managed: sub.user.billingManaged,
             apple: sub.apple ? publicAppleSubscription(sub.apple) : null, terms: (await subscriberTerms(app.db, 'user', sub.user.id)).map(publicTerm), store: sub.play ? { plan: sub.play.plan, state: sub.play.state, expiresAt: sub.play.expiresAt } : null };
     });
     app.post('/me/free-vehicle', async (req) => {
@@ -51,8 +52,9 @@ export const subscriptionsPlugin: FastifyPluginAsync = async (app) => {
             const sub = await effectiveSubscription(db, req.authUser!.sub);
             if (!sub.user.billingManaged || sub.plan !== 'free')
                 throw new AppError(409, 'not_free', 'Vehicle selection applies after a managed subscription downgrade');
-            if (sub.user.freeVehicleId && sub.user.freeVehicleId !== vehicle_id)
-                throw new AppError(409, 'selection_locked', 'Ask a system admin to correct your Free vehicle selection');
+            const selected = await activeFreeVehicleId(db, sub.user.id, sub.user.freeVehicleId);
+            if (selected && selected !== vehicle_id)
+                throw new AppError(409, 'selection_locked', 'Your selection stays locked while the selected vehicle is active');
             const [v] = await tx.select().from(vehicles).where(and(eq(vehicles.id, vehicle_id), eq(vehicles.userId, sub.user.id), eq(vehicles.archived, false)));
             if (!v)
                 throw new AppError(422, 'invalid_vehicle', 'Choose an active vehicle you own');

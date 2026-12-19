@@ -29,7 +29,7 @@ class OutboxWriter {
                   r.errorCode.like('currency_%'),
             ))
             .get();
-    if (conflict.isNotEmpty) {
+    if (conflict.isNotEmpty && !(entityType == OutboxEntityType.vehicle && op == OutboxOp.archive)) {
       throw StateError(
         'Resolve the currency conflict before editing this record.',
       );

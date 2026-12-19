@@ -36,7 +36,7 @@ The [Trips FRD](frd/trips.md) describes offline odometer logging for Personal ow
 
 Everything in MVP scope shipped and remains in the product, with **one replacement**: the MVP **Family Sharing** module was superseded by **Vehicle Sharing** (per-vehicle shares, no household/group entity) — see `product/frd/vehicle-sharing.md`. The family tables and endpoints were removed by `backend/drizzle/0008_vehicle_sharing.sql`, which converted existing grants into shares. Production scope otherwise **adds** to the MVP baseline; it does not remove MVP features. Rules that still apply from MVP unless this file overrides them:
 
-- Domain rules (plate/VIN uniqueness, archive-not-delete, mileage monotonic, fuel type enum) — see `architecture/data-model.md`.
+- Domain rules (plate/VIN uniqueness, owner-managed vehicle archive and slot release, mileage monotonic, fuel type enum) — see `architecture/data-model.md`.
 - Offline-first + sync outbox for server-backed entities.
 - Light and dark themes (default: system) on mobile, web admin, and fleet portal; ASCII Garage tokens — see `docs/design-system.md`.
 - Insurance policies, OCR, assistant/PDF export, and Autozis admin routes remain deferred. Trip logging follows the planned scope above. Fuel-efficiency KPIs ship only in the Stats module (`product/frd/stats.md`).

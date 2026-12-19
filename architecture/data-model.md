@@ -286,7 +286,7 @@ Local-only (mobile, not a server table): **outbox** rows (`entity_type`, `entity
 | `fuel_type` | Required: `petrol` \| `electric` \| `hybrid_plugin` |
 | `year` | 1900 … current year + 1 |
 | `mileage` | Required, ≥ 0. **Must not decrease** (higher value wins on sync) |
-| `archived` | Soft-delete. Child rows stay; they disappear from owner lists with the vehicle |
+| `archived` | Personal archive marker. Server-side history remains restricted and customer APIs exclude archived vehicles and their history. |
 
 Suggested maintenance catalog is **not** a table of user data. It is seed/config keyed by `fuel_type` (see Garage / Maintenance FRDs). Copying a suggestion into `plan_items` stores `catalog_key` for analytics; the row is then user-owned.
 
@@ -406,7 +406,7 @@ The [planned trip model](trips-and-routes.md) adds accepted trip completions as 
 
 | Action | Effect |
 |--------|--------|
-| Archive vehicle | `archived=true`, `archived_at` set. Cancel local notifications. Hide from garage and dashboard switcher. Keep all child rows. |
+| Archive vehicle | `archived=true`, `archived_at` set. Cancel local notifications, remove cached vehicle data and attachments, and clear an editable Free selection for this vehicle on the server. |
 | Un-archive | Not in MVP UI. Do not resurrect from an older outbox edit if archive already applied. |
 | Delete document / expense | Hard-delete that row + queue remote delete + delete media. Not the same as vehicle archive. |
 | Delete user | **Soft-delete** (deactivate). Vehicles archived; shares where they are the grantee or grantor are deleted. Admin can reactivate. |

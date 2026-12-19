@@ -151,7 +151,8 @@ MVP supports one account on more than one device via the same change log. There 
 ## Conflict policy
 
 - **Mileage / odometer:** the higher value wins. Never decrease.
-- **Archive vs edit:** archive wins; do not resurrect an archived vehicle from an older edit
+- **Archive vs edit**
+  - The Personal client pushes a pending archive before a replacement create and discards pending edits to the archived vehicle. When the server acknowledges the archive, the client retries replacement creates previously parked at the vehicle limit. The archive event contains only the vehicle ID, archive state, and timestamp. Receiving devices clear cached details, history, attachments, and superseded writes. The archived ID stays archived.
 - **All other fields:** last-write-wins using server-accepted timestamp; keep the discarded payload in a conflict log for support (not a user UI in MVP)
 - **Duplicate create with the same client id:** treat as idempotent success
 

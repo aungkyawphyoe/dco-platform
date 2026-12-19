@@ -4,7 +4,7 @@ import { saveReminderBaseline, recalculateReminders } from "../lib/reminder-sche
 import { incomingCurrency } from '../lib/operational-currency.js';
 import { createHash } from "node:crypto";
 import { AsyncLocalStorage } from "node:async_hooks";
-import { and, asc, desc, eq, isNull, sql } from "drizzle-orm";
+import { and, asc, desc, eq, isNull, or, sql } from "drizzle-orm";
 import type { FastifyPluginAsync, FastifyRequest } from "fastify";
 import { z } from "zod";
 import type { Db } from "../db/client.js";
@@ -1606,12 +1606,13 @@ async function recordVehicleScopedChange(
   app.get("/notifications", async (request) => {
     requireOwner(request);
     const rows = await db()
-      .select()
+      .select({ notification: notificationFeed })
       .from(notificationFeed)
-      .where(eq(notificationFeed.userId, uid(request)))
+      .leftJoin(vehicles, eq(vehicles.id, notificationFeed.vehicleId))
+      .where(and(eq(notificationFeed.userId, uid(request)), or(isNull(notificationFeed.vehicleId), eq(vehicles.archived, false))))
       .orderBy(desc(notificationFeed.createdAt));
     return {
-      items: rows.map((n) => ({
+      items: rows.map(({ notification: n }) => ({
         id: n.id,
         vehicle_id: n.vehicleId,
         plan_item_id: n.planItemId,
@@ -1630,6 +1631,7 @@ async function recordVehicleScopedChange(
     const body = z.object({ status: z.enum(["unread", "read", "done", "dismissed"]) }).parse(request.body ?? {});
     const [row] = await db().select().from(notificationFeed).where(eq(notificationFeed.id, notificationId)).limit(1);
     if (!row || row.userId !== uid(request)) throw new AppError(404, "not_found", "Notification not found");
+    if (row.vehicleId) await getAccessibleVehicle(db(), uid(request), row.vehicleId, "drive_only");
     const [updated] = await db()
       .update(notificationFeed)
       .set({ status: body.status })

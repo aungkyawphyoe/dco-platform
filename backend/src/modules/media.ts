@@ -1,7 +1,7 @@
 import { currentRecord, organizationRecord } from "../lib/record-ownership.js";
 import { createHash } from "node:crypto";
 import type { FastifyPluginAsync } from "fastify";
-import { and, eq, gt, isNull, lt, notExists } from "drizzle-orm";
+import { and, eq, inArray, gt, isNull, lt, notExists } from "drizzle-orm";
 import { mediaObjects, mediaCleanup, fleetIncidentPhotos, documents, expenses, serviceRecords, vehicles, organizationVehicles, driverAssignments } from "../db/schema.js";
 import { AppError } from "../lib/errors.js";
 import { recordChange } from "../lib/dbx.js";
@@ -25,12 +25,23 @@ export const mediaPlugin: FastifyPluginAsync = async (app) => {
   async function assertPersonalMedia(mediaId: string) {
     const [media] = await app.db.select().from(mediaObjects).where(eq(mediaObjects.id, mediaId));
     if (media?.vehicleId) {
+      const [scopedVehicle] = await app.db.select({ archived: vehicles.archived })
+        .from(vehicles).where(eq(vehicles.id, media.vehicleId));
+      if (scopedVehicle?.archived) throw new AppError(404, "not_found", "Media not found");
       const [visible] = await app.db.select({ id: mediaObjects.id }).from(mediaObjects).where(and(eq(mediaObjects.id, mediaId), currentRecord(mediaObjects)));
       if (!visible) throw new AppError(404, "not_found", "Media not found");
     }
     if (media?.purpose === "retired_license") throw new AppError(404,"not_found","Media not found");
     if (media?.ownerOrgId) throw new AppError(403, "organization_media", "Use authenticated organization media access");
-    for (const ref of await mediaVehicles(mediaId)) {
+    const references = await mediaVehicles(mediaId);
+    if (references.length) {
+      const related = await app.db.select({ archived: vehicles.archived }).from(vehicles)
+        .where(inArray(vehicles.id, references.map((ref) => ref.vehicleId)));
+      if (related.every((vehicle) => vehicle.archived)) {
+        throw new AppError(404, "not_found", "Media not found");
+      }
+    }
+    for (const ref of references) {
       const [link] = await app.db.select().from(organizationVehicles).where(eq(organizationVehicles.vehicleId, ref.vehicleId));
       if (link) throw new AppError(403, "organization_media", "Use authenticated organization media access");
     }
