@@ -41,6 +41,7 @@ secrets/
 
 # Local media
 .DS_Store
+/marketing/
 /user-manual/incoming/
 /user-manual/exports/
 /user-manual/drive-map.local.json
