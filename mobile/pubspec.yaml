@@ -89,3 +89,5 @@ flutter:
     - assets/onboarding/03-spending.svg
     - assets/auth/google.svg
     - assets/auth/apple.svg
+    - assets/auth/apple-button-black.png
+    - assets/auth/apple-button-white.png

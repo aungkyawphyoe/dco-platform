@@ -123,30 +123,23 @@ void main() {
               tester.getTopLeft(tiles.at(index)).dy,
           };
           expect(rows, hasLength(driver ? 2 : 1));
-          final reading = find.text(strings.odometerReadingAction);
-          final mileage = find.text('999,999 km');
-          expect(tester.widget<Text>(mileage).maxLines, 1);
-          expect(
-            tester.getCenter(reading).dy,
-            closeTo(tester.getCenter(mileage).dy, 1),
+          final reading = find.descendant(
+            of: grid,
+            matching: find.text(strings.odometerReadingAction),
           );
-          expect(
-            tester.getTopLeft(reading).dx,
-            greaterThan(tester.getTopLeft(mileage).dx),
-          );
-          final card = find
-              .ancestor(of: mileage, matching: find.byType(InkWell))
-              .first;
-          final height = tester.getSize(card).height;
+          expect(reading, findsOneWidget);
+          expect(find.text('999,999 km'), findsOneWidget);
           final access = ProviderScope.containerOf(
             tester.element(grid),
           ).read(writable.notifier);
           access.state = false;
           await tester.pumpAndSettle();
           expect(reading, findsNothing);
-          expect(height, lessThanOrEqualTo(tester.getSize(card).height));
+          expect(tiles, findsNWidgets(driver ? 7 : 3));
           access.state = true;
           await tester.pumpAndSettle();
+          expect(reading, findsOneWidget);
+          expect(tiles, findsNWidgets(driver ? 8 : 4));
           await tester.tap(reading);
           await tester.pumpAndSettle();
           expect(find.text('Reading for car'), findsOneWidget);

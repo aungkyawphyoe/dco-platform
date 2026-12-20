@@ -26,7 +26,10 @@ class _FakeSessionController extends SessionController {
   Future<Session?> build() async => null;
 
   @override
-  Future<void> signOut({bool discardUnsynced = false}) async {
+  Future<void> signOut({
+    bool discardUnsynced = false,
+    String? expectedUserId,
+  }) async {
     signOutCalls++;
     discarded = discardUnsynced;
     if (failure != null && !discardUnsynced) throw failure!;

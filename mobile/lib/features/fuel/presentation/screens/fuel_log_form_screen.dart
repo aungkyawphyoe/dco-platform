@@ -119,8 +119,8 @@ class _FuelLogFormState extends ConsumerState<FuelLogForm> {
   final _amount = TextEditingController();
   final _cost = TextEditingController();
   final _odometer = TextEditingController();
-  int? _batteryBefore = 20;
-  int? _batteryAfter = 80;
+  int? _batteryBefore;
+  int? _batteryAfter;
   final _errors = <String, String?>{};
 
   DateTime _loggedOn = DateTime.now();
@@ -512,9 +512,10 @@ class _FuelLogFormState extends ConsumerState<FuelLogForm> {
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Row(
-                          crossAxisAlignment: .center,
+                        Wrap(
+                          crossAxisAlignment: WrapCrossAlignment.center,
                           spacing: tokens.space.s2,
+                          runSpacing: tokens.space.s1,
                           children: [
                             Text(
                               s.fuelBatteryRange,

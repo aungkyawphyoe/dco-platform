@@ -15,16 +15,20 @@ import '../session_controller.dart';
 import 'auth_error_label.dart';
 import 'auth_feedback.dart';
 
+const _socialTileWidth = 64.0;
+
 class SocialButtons extends ConsumerStatefulWidget {
   const SocialButtons({
     super.key,
     this.connect = false,
     this.onConnected,
     this.connectProvider,
+    this.compactApple = false,
   });
   final bool connect;
   final String? connectProvider;
   final VoidCallback? onConnected;
+  final bool compactApple;
   @override
   ConsumerState<SocialButtons> createState() => _SocialButtonsState();
 }
@@ -98,9 +102,14 @@ class _SocialButtonsState extends ConsumerState<SocialButtons> {
 
   @override
   Widget build(BuildContext context) {
-    final apple = !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
+    final apple =
+        !kIsWeb &&
+        defaultTargetPlatform == TargetPlatform.iOS &&
+        widget.connectProvider != 'google';
+    final showAppleTile = apple && !widget.connect && widget.compactApple;
     final tokens = context.tokens;
     final s = AppLocalizations.of(context)!;
+    final dark = Theme.of(context).brightness == Brightness.dark;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -130,19 +139,46 @@ class _SocialButtonsState extends ConsumerState<SocialButtons> {
                   key: const Key('social-google'),
                   label: s.authGoogle,
                   asset: 'assets/auth/google.svg',
+                  square: showAppleTile,
                   onTap: busy ? null : () => run('google'),
                 ),
+                if (showAppleTile) ...[
+                  SizedBox(width: tokens.space.s3),
+                  SizedBox.square(
+                    dimension: _socialTileWidth,
+                    child: IconButton(
+                      key: const Key('social-apple'),
+                      tooltip: s.authApple,
+                      padding: EdgeInsets.zero,
+                      style: IconButton.styleFrom(
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(tokens.radius.lg),
+                        ),
+                      ),
+                      onPressed: busy ? null : () => run('apple'),
+                      icon: Ink.image(
+                        image: AssetImage(
+                          dark
+                              ? 'assets/auth/apple-button-white.png'
+                              : 'assets/auth/apple-button-black.png',
+                        ),
+                        width: _socialTileWidth,
+                        height: _socialTileWidth,
+                      ),
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
-        if (apple && widget.connectProvider != 'google') ...[
+        if (apple && !showAppleTile) ...[
           SizedBox(height: tokens.space.s3),
           AbsorbPointer(
             absorbing: busy,
             child: SignInWithAppleButton(
               key: const Key('social-apple'),
               text: widget.connect ? s.authConnectApple : s.authApple,
-              style: Theme.of(context).brightness == Brightness.dark
+              style: dark
                   ? SignInWithAppleButtonStyle.white
                   : SignInWithAppleButtonStyle.black,
               onPressed: () => run('apple'),
@@ -160,17 +196,21 @@ class _SocialTile extends StatelessWidget {
     required this.label,
     required this.asset,
     required this.onTap,
+    this.square = false,
   });
 
   final String label;
   final String asset;
   final VoidCallback? onTap;
+  final bool square;
 
   @override
   Widget build(BuildContext context) {
     final tokens = context.tokens;
     final icon = SvgPicture.asset(asset, width: 26, height: 26);
-    final radius = BorderRadius.circular(tokens.radius.md);
+    final radius = BorderRadius.circular(
+      square ? tokens.radius.lg : tokens.radius.md,
+    );
     return Semantics(
       button: true,
       label: label,
@@ -180,17 +220,20 @@ class _SocialTile extends StatelessWidget {
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
           child: Container(
-            width: 64,
-            padding: EdgeInsets.symmetric(
-              vertical: tokens.space.s4,
-              horizontal: tokens.space.s2,
-            ),
+            width: _socialTileWidth,
+            height: square ? _socialTileWidth : null,
+            padding: square
+                ? EdgeInsets.zero
+                : EdgeInsets.symmetric(
+                    vertical: tokens.space.s4,
+                    horizontal: tokens.space.s2,
+                  ),
             decoration: BoxDecoration(
               color: tokens.background.card,
               borderRadius: radius,
               border: Border.all(color: tokens.border.subtle),
             ),
-            child: icon,
+            child: square ? Center(child: icon) : icon,
           ),
         ),
       ),

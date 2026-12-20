@@ -145,7 +145,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           ).textTheme.bodyMedium?.copyWith(color: tokens.text.secondary),
         ),
         SizedBox(height: tokens.space.s3),
-        const SocialButtons(),
+        const SocialButtons(compactApple: true),
         const AuthTermsFooter(),
       ],
     );

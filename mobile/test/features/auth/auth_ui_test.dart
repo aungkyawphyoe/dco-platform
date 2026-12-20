@@ -106,14 +106,19 @@ void main() {
     await db.close();
   });
 
-  testWidgets('iOS sign-in offers Apple and Google', (tester) async {
-    final db = await pumpAuthScreen(
-      tester,
-      const LoginScreen(),
-      key: GlobalKey(),
-    );
-    expect(find.byKey(const Key('social-apple')), findsOneWidget);
-    expect(find.byKey(const Key('social-google')), findsOneWidget);
+  testWidgets('iOS sign-in shows matching Apple and Google tiles', (
+    tester,
+  ) async {
+    final key = GlobalKey();
+    final db = await pumpAuthScreen(tester, const LoginScreen(), key: key);
+    final apple = find.byKey(const Key('social-apple'));
+    final google = find.byKey(const Key('social-google'));
+    expect(tester.getSize(apple), const Size.square(64));
+    expect(tester.getSize(google), tester.getSize(apple));
+    expect(tester.getTopLeft(apple).dy, tester.getTopLeft(google).dy);
+    expect(tester.widget<IconButton>(apple).tooltip, 'Sign in with Apple');
+    expect(tester.widget<IconButton>(apple).onPressed, isNotNull);
+    await capture(tester, key, 'login-ios');
     await tester.pumpWidget(const SizedBox());
     await db.close();
   }, variant: const TargetPlatformVariant({TargetPlatform.iOS}));

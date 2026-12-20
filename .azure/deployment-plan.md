@@ -1,5 +1,29 @@
 # Azure Deployment Plan
 
+## AutoX production restoration
+
+**Restoration status:** Public HTTPS verified for `api`, `admin`, `fleet`, and `www` with Azure-managed certificates. The apex redirect resolves to the marketing homepage over HTTPS. Public Google OAuth initiation, provider sign-in page, and cancellation callback passed. A real account sign-in from AutoX is pending. Target Microsoft Azure Sponsorship (ModernWork), subscription `ebd8a960-72c8-4898-af1b-c9881be9a4bc`. Apps run in Southeast Asia and the PostgreSQL server is in East Asia.
+
+1. Confirm the new subscription is enabled and the signed-in account can provision resources and assign the runtime roles. Use Southeast Asia as the proposed region. The old Visual Studio Enterprise subscription is disabled.
+2. Use the committed fresh-schema release `60a383197bbcde5b4507f5f5c0d9e0ddb7d6a4d4` for the API, Admin Web, Fleet Portal, and marketing site. Verify the four Azure builds. Mobile publication remains a separate release with on-device upgrade and fresh-install checks.
+3. Provision Container Apps, ACR, PostgreSQL 16, private Blob storage, and Azure Communication Services Email. Apply the new migration lineage to `dco_baseline` from the matching release before starting the API. Grant `dco_app`, use its own app-level connection reference, and preserve the earlier `dco` database with its matching revision for recovery. Old test database rows are excluded by request.
+4. Configure Google OAuth from the existing Google Cloud project, reuse the verified `lic-2026-10-23` license-signing key, and provision new application credentials in the new subscription. Reuse the existing public hostnames. Keep secret values out of this file and logs.
+5. Validate the target infrastructure, app configuration, health and readiness, portal access, Google OAuth, signed subscription access, email, and media. Prepare Azure custom domains and certificates and coordinate Cloudflare cutover. Verify all public endpoints after switching traffic.
+
+### Restoration evidence
+
+- The encrypted recovery image passed its SHA-256 check.
+- The recovery baseline is available in Git. The earlier isolated rehearsal passed fresh PostgreSQL migrations and API health and readiness. Admin and Fleet builds require a retry with access to their font dependencies.
+- The new subscription contains `dco-rg`, the `autox-prod-env` Container Apps environment, `autoxacrebd8a960` private registry, the `dco-media` Blob container, and Azure Communication Services linked to an Azure-managed test sender.
+- Azure built all four images as `restore-29aad73`. The site homepage and both portal login pages returned HTTP 200 on their Azure origin URLs. The API Container App has an internal placeholder and awaits Google OAuth configuration and the fresh database.
+- The signed-in principal cannot assign Azure roles. The frontends pull images with a registry-scoped, read-only credential. The created Key Vault awaits permission assignment.
+- Azure rejected the Southeast Asia PostgreSQL `Standard_B1ms` and `Standard_B2s` requests with `SkuNotAvailable`. The East Asia B1ms fallback `autox-pg-hk-ebd8a960` provisioned successfully with PostgreSQL 16. Compiled migrations and the restricted `dco_app` grants passed against `dco`. The users table is empty. Production cutover needs approved runtime database connectivity and OAuth verification.
+- The owner confirmed the repository's new schema lineage is the intended deployment target. Azure created `dco_baseline` separately and accepted the four matching ACR builds. The legacy API revision recovered after PostgreSQL firewall provisioning. The fresh revision uses `database-url-app-baseline`, which preserves the existing database reference for older revisions.
+- The `dco_baseline` ledger contains `0000_baseline.sql` and `0001_unified_work_order_intake.sql`. A repeat migration preserved the ledger. The restricted role verified four plans, seventeen maintenance catalog entries, one currency control row, and zero users after baseline setup.
+- All four `baseline-60a3831` revisions are ready. API health, readiness and pricing, the marketing homepage, and both portal login pages returned HTTP 200. Google OAuth start returned the production callback with PKCE. A disposable Standard subscription returned a license that verified against the mobile keyring. The temporary account and subscription were removed.
+
+## Original Phase 1 plan
+
 > **Status:** Approved
 
 Generated: 2026-08-21
