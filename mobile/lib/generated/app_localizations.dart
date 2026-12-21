@@ -8118,6 +8118,12 @@ abstract class AppLocalizations {
   /// **'Subscribe with the App Store'**
   String get appleSubscribe;
 
+  /// No description provided for @appleTerms.
+  ///
+  /// In en, this message translates to:
+  /// **'Apple charges your Apple Account at purchase. Your subscription renews automatically at the displayed price each billing period until you cancel. Manage or cancel it in the App Store. You can also use AutoX Free.'**
+  String get appleTerms;
+
   /// No description provided for @appleCheckoutTerms.
   ///
   /// In en, this message translates to:

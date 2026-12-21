@@ -240,6 +240,33 @@ void main() {
   );
 
   for (final lang in ['en', 'my']) {
+    testWidgets('iOS uses App Store renewal terms and legal links in $lang', (
+      tester,
+    ) async {
+      await pumpPricing(tester, lang, play: true);
+      final s = AppLocalizations.of(
+        tester.element(find.byType(PricingScreen)),
+      )!;
+      expect(find.text(s.appleSubscribe), findsOneWidget);
+      expect(find.text(s.termsOfService), findsOneWidget);
+      expect(find.text(s.privacyPolicy), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text(s.pricingAnnual).hitTestable(),
+        120,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(find.text(s.pricingAnnual));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('\$29.99'), findsWidgets);
+      await tester.scrollUntilVisible(
+        find.text(s.appleTerms),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text(s.playTerms), findsNothing);
+      expect(tester.takeException(), isNull);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
     testWidgets(
       'Play checkout uses native prices and exposes restore/manage in $lang',
       (tester) async {
@@ -261,12 +288,13 @@ void main() {
           '\$2.99',
         );
         await tester.scrollUntilVisible(
-          find.text(s.pricingAnnual),
-          200,
+          find.text(s.pricingAnnual).hitTestable(),
+          120,
           scrollable: find.byType(Scrollable).first,
         );
         await tester.tap(find.text(s.pricingAnnual));
         await tester.pumpAndSettle();
+        expect(find.textContaining('\$29.99'), findsWidgets);
         expect(find.text(s.playTerms), findsOneWidget);
         expect(find.textContaining('MMK'), findsNothing);
         expect(tester.takeException(), isNull);

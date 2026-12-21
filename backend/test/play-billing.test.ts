@@ -12,7 +12,7 @@ import { signAccess } from "../src/lib/crypto.js";
 function purchase(id: string, state = "SUBSCRIPTION_STATE_ACTIVE", expiry = new Date(Date.now() + 30 * 86400000)): PlayPurchase {
   return { subscriptionState: state, acknowledgementState: "ACKNOWLEDGEMENT_STATE_PENDING",
     externalAccountIdentifiers: { obfuscatedExternalAccountId: playAccountId(id) },
-    lineItems: [{ productId: "autox_standard", expiryTime: expiry.toISOString(), offerDetails: { basePlanId: "monthly" }, autoRenewingPlan: { autoRenewEnabled: true } }] };
+    lineItems: [{ productId: "autox_standard", expiryTime: expiry.toISOString(), offerDetails: { basePlanId: "standard-monthly" }, autoRenewingPlan: { autoRenewEnabled: true } }] };
 }
 describe("Google Play subscriptions", () => {
   let ctx: Awaited<ReturnType<typeof createTestApp>>;
@@ -23,6 +23,23 @@ describe("Google Play subscriptions", () => {
     await ctx.db.insert(users).values({ id, email: `${id}@test.local`, username: id, passwordHash: "unused", role: "owner", plan: "free", emailVerified: true });
     return id;
   }
+  it.each([
+    ["autox_lite", "lite-monthly", "lite"],
+    ["autox_lite", "lite-yearly", "lite"],
+    ["autox_standard", "standard-monthly", "standard"],
+    ["autox_standard", "standard-yearly", "standard"],
+    ["autox_standard", "monthly", "standard"],
+    ["autox_lite", "annual", "lite"],
+  ])("recognizes %s / %s", (productId, basePlanId, plan) => {
+    const data = purchase("u");
+    Object.assign(data.lineItems![0], { productId, offerDetails: { basePlanId } });
+    expect(verifiedPlayLine(data, playAccountId("u"))).toMatchObject({ plan, entitled: true });
+  });
+  it.each(["lite-monthly", "lite-yearly", "autox-lite", "standard-annual"])("rejects %s for Standard", (basePlanId) => {
+    const data = purchase("u");
+    data.lineItems![0].offerDetails = { basePlanId };
+    expect(() => verifiedPlayLine(data, playAccountId("u"))).toThrow("Unsupported subscription");
+  });
   it("grants only active/grace/canceled-unexpired states", () => {
     for (const state of ["SUBSCRIPTION_STATE_ACTIVE", "SUBSCRIPTION_STATE_IN_GRACE_PERIOD", "SUBSCRIPTION_STATE_CANCELED"]) {
       expect(verifiedPlayLine(purchase("u", state), playAccountId("u")).entitled).toBe(true);

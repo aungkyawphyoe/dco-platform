@@ -4387,6 +4387,10 @@ class AppLocalizationsMy extends AppLocalizations {
   String get appleSubscribe => 'App Store မှ စာရင်းသွင်းရန်';
 
   @override
+  String get appleTerms =>
+      'ဝယ်ယူသည့်အခါ သင့် Apple အကောင့်မှ ငွေကောက်ခံပါမည်။ မပယ်ဖျက်မချင်း ကာလတစ်ခုစီတွင် ဖော်ပြထားသောဈေးနှုန်းဖြင့် အလိုအလျောက် သက်တမ်းတိုးပါမည်။ App Store တွင် စီမံနိုင်ပြီး ပယ်ဖျက်နိုင်ပါသည်။ AutoX Free ကိုလည်း အသုံးပြုနိုင်ပါသည်။';
+
+  @override
   String appleCheckoutTerms(String price, String period) {
     return '$price / $period။ App Store တွင် မပယ်ဖျက်မချင်း အလိုအလျောက် သက်တမ်းတိုးပါမည်။';
   }

@@ -1400,6 +1400,7 @@
   },
   "playUnavailablePrice": "Not available",
   "appleSubscribe": "Subscribe with the App Store",
+  "appleTerms": "Apple charges your Apple Account at purchase. Your subscription renews automatically at the displayed price each billing period until you cancel. Manage or cancel it in the App Store. You can also use AutoX Free.",
   "appleCheckoutTerms": "{price} / {period}. Auto-renews until canceled in the App Store.",
   "@appleCheckoutTerms": {"placeholders": {"price": {"type": "String"}, "period": {"type": "String"}}},
   "applePending": "Payment is pending. Access starts when the App Store confirms it.",

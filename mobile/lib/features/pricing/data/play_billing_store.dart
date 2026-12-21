@@ -11,6 +11,19 @@ class GooglePlayStore implements BillingStore {
   final _products = <String, GooglePlayProductDetails>{};
   final _purchases = <String, PurchaseDetails>{};
   static const products = {'autox_lite': 'lite', 'autox_standard': 'standard'};
+
+  static String? billingPeriod(
+    String productId,
+    String basePlanId,
+    String isoPeriod,
+  ) {
+    final plan = products[productId];
+    if (plan == null) return null;
+    if (basePlanId == '$plan-monthly' && isoPeriod == 'P1M') return 'monthly';
+    if (basePlanId == '$plan-yearly' && isoPeriod == 'P1Y') return 'annual';
+    return null;
+  }
+
   @override
   Stream<List<BillingEvent>> get events => _iap.purchaseStream.map(
     (purchases) => [
@@ -48,20 +61,22 @@ class GooglePlayStore implements BillingStore {
       if (index == null) continue;
       final offer = product.productDetails.subscriptionOfferDetails![index];
       // First release sells regular auto-renewing base plans only, not trial/intro offers.
-      if (offer.offerId != null ||
-          !['monthly', 'annual'].contains(offer.basePlanId) ||
-          offer.pricingPhases.length != 1) {
+      if (offer.offerId != null || offer.pricingPhases.length != 1) {
         continue;
       }
       final phase = offer.pricingPhases.single;
+      final period = billingPeriod(
+        product.id,
+        offer.basePlanId,
+        phase.billingPeriod,
+      );
       if (phase.recurrenceMode != RecurrenceMode.infiniteRecurring ||
-          phase.billingPeriod !=
-              (offer.basePlanId == 'annual' ? 'P1Y' : 'P1M')) {
+          period == null) {
         continue;
       }
       final entry = BillingOffer(
         plan: products[product.id]!,
-        period: offer.basePlanId,
+        period: period,
         price: phase.formattedPrice,
       );
       _products[entry.key] = product;

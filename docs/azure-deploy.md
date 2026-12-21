@@ -130,7 +130,7 @@ az containerapp show --name dco-api-24739 --resource-group dco-rg \
     latest:properties.latestRevisionName,
     ready:properties.latestReadyRevisionName,
     traffic:properties.configuration.ingress.traffic,
-    publicSettings:properties.template.containers[].env[] | [?contains(`["APP_ENV","PUBLIC_API_URL","LICENSE_KID","DB_MIGRATE_ON_START","CORS_ORIGINS"]`,name)].{name:name,value:value},
+    publicSettings:properties.template.containers[].env[] | [?contains(`["APP_ENV","PUBLIC_API_URL","LICENSE_KID","DB_MIGRATE_ON_START","CORS_ORIGINS","PLAY_BILLING_ENABLED","PLAY_PACKAGE_NAME","PLAY_RTDN_AUDIENCE","PLAY_RTDN_SERVICE_ACCOUNT"]`,name)].{name:name,value:value},
     googleClientIdPresent:contains(properties.template.containers[].env[].name,`"GOOGLE_CLIENT_ID"`),
     secretRefs:properties.template.containers[].env[] | [?secretRef].{name:name,ref:secretRef},
     secretNames:properties.configuration.secrets[].name
@@ -141,7 +141,8 @@ az containerapp show --name dco-api-24739 --resource-group dco-rg \
 |---|---|
 | Google sign-in | `GOOGLE_CLIENT_ID` is configured, `GOOGLE_CLIENT_SECRET` references `google-client-secret`, and `PUBLIC_API_URL=https://api.autoxmm.com/v1`. |
 | Subscription access | `LICENSE_KID` matches a public key shipped in [the mobile keyring](../mobile/assets/license_keys.json). The current production key ID is `lic-2026-10-23`. `LICENSE_ED25519_KEY` references `license-ed25519-key`. |
-| Runtime | `APP_ENV=prod`, `DB_MIGRATE_ON_START=off`, and `DATABASE_URL` references `database-url-app`. Keep existing JWT and media signing secret references and CORS origins. |
+| Android billing | Preserve the [Play settings](google-play-subscriptions.md), including the sales switch. `PLAY_SERVICE_ACCOUNT_JSON` references `play-service-account-json`. Verify the package and authenticated push audience against production. |
+| Runtime | `APP_ENV=prod`, `DB_MIGRATE_ON_START=off`, and `DATABASE_URL` references `database-url-app-baseline` for `dco_baseline`. Keep existing JWT and media signing secret references and CORS origins. |
 
 Confirm the referenced secrets exist. If any check fails, resolve the configuration before proceeding. For license restoration, use the existing private key that matches the mobile public key and store it in the app-level secret or a Key Vault-backed secret reference. Keep historical secrets needed by rollback revisions. [Restore missing Google settings](auth-provider-setup.md#restore-google-sign-in-in-production)
 

@@ -4,7 +4,11 @@ import { AppError } from "./errors.js";
 import { sha256 } from "./crypto.js";
 
 export const PLAY_PRODUCTS = { autox_lite: "lite", autox_standard: "standard" } as const;
-export const PLAY_BASE_PLANS = ["monthly", "annual"] as const;
+// Keep accepting legacy receipts during upgrades.
+const PLAY_BASE_PLANS = {
+  lite: ["lite-monthly", "lite-yearly", "monthly", "annual"],
+  standard: ["standard-monthly", "standard-yearly", "monthly", "annual"],
+};
 export const playAccountId = (userId: string) => sha256(`autox-play:${userId}`);
 export type PlayPurchase = {
   subscriptionState: string;
@@ -30,7 +34,7 @@ export function verifiedPlayLine(purchase: PlayPurchase, accountId: string, now 
   if (purchase.lineItems?.length !== 1) throw new AppError(422, "unsupported_purchase", "Unsupported subscription");
   const line = purchase.lineItems[0];
   const plan = PLAY_PRODUCTS[line.productId as keyof typeof PLAY_PRODUCTS];
-  if (!plan || !PLAY_BASE_PLANS.includes(line.offerDetails?.basePlanId as typeof PLAY_BASE_PLANS[number])) {
+  if (!PLAY_BASE_PLANS[plan]?.includes(line.offerDetails?.basePlanId ?? "")) {
     throw new AppError(422, "unsupported_purchase", "Unsupported subscription");
   }
   const expiresAt = new Date(line.expiryTime ?? 0);

@@ -37,10 +37,12 @@ Complete your Play developer account/app setup and payments profile. Upload a si
 
 | Product ID (exact) | Display name | Base plan ID (exact) | Type | Period |
 |---|---|---|---|---|
-| `autox_lite` | AutoX Lite | `monthly` | Auto-renewing | Monthly |
-| `autox_lite` | AutoX Lite | `annual` | Auto-renewing | Yearly |
-| `autox_standard` | AutoX Standard | `monthly` | Auto-renewing | Monthly |
-| `autox_standard` | AutoX Standard | `annual` | Auto-renewing | Yearly |
+| `autox_lite` | AutoX Lite | `lite-monthly` | Auto-renewing | Monthly |
+| `autox_lite` | AutoX Lite | `lite-yearly` | Auto-renewing | Yearly |
+| `autox_standard` | AutoX Standard | `standard-monthly` | Auto-renewing | Monthly |
+| `autox_standard` | AutoX Standard | `standard-yearly` | Auto-renewing | Yearly |
+
+Flutter maps the product-specific yearly IDs to the internal `annual` period. The API also accepts legacy `monthly` and `annual` receipts. Keep the inactive `autox-lite` plan out of checkout.
 
 For each base plan, set the desired regional prices and country availability, configure grace period/account hold, save, and **Activate**. Do not create a paid Free product. You do not need offers for this implementation. Confirm final regional prices in Console; AutoX's existing MMK prices are not automatically synchronized to Play. The app displays whatever Play returns for the customer's account/region.
 
@@ -78,6 +80,10 @@ See [Google Play API setup](https://developers.google.com/android-publisher/gett
 4. In Play Console's **Monetization setup → Real-time developer notifications**, set the full topic name `projects/YOUR_PROJECT/topics/autox-play-subscriptions`. Enable subscription notifications and send a test notification.
 5. Confirm the endpoint returns 204 for an authenticated test. Monitor Pub/Sub retries/dead letters and API failures. The endpoint checks Google's signature, issuer, audience, verified service-account email, and package name.
 6. Schedule `npm run billing:reconcile` from `backend/` **hourly** with the same backend environment as a backstop for missed notifications. It refreshes purchases whose expiry is within the last 60 days or later. Alert on a nonzero exit status. For compiled production deployments run `node dist/scripts/reconcile-play.js` instead.
+
+Production uses topic `projects/autox-512507/topics/autox-play-subscriptions` and authenticated push subscription `autox-play-rtdn`. In Play Console, use **Monetisation setup → Send test notification** and confirm HTTP 204 on the API. An unsigned request should return 401.
+
+The Azure Container Apps job `dco-play-reconcile` in `dco-rg` runs at the start of each hour. Its pinned image and secrets are independent of the API. Update both when changing verification logic or rotating the Play or database credentials. The job uses its own isolated values for unused session, media and license settings required by the shared configuration loader. It does not issue tokens or licenses.
 
 Unknown purchase tokens in notifications are not attached to an arbitrary account. The app's authenticated verification/restore binds the initial purchase; startup/resume restore retries if the initial response was lost. Known tokens are refreshed on every notification. Pub/Sub non-2xx responses retry automatically according to your subscription policy.
 

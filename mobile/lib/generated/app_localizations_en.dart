@@ -4344,6 +4344,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get appleSubscribe => 'Subscribe with the App Store';
 
   @override
+  String get appleTerms =>
+      'Apple charges your Apple Account at purchase. Your subscription renews automatically at the displayed price each billing period until you cancel. Manage or cancel it in the App Store. You can also use AutoX Free.';
+
+  @override
   String appleCheckoutTerms(String price, String period) {
     return '$price / $period. Auto-renews until canceled in the App Store.';
   }

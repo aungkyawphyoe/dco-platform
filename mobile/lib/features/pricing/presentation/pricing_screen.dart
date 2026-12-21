@@ -289,7 +289,9 @@ class _PricingScreenState extends ConsumerState<PricingScreen> {
                   SizedBox(width: t.space.s2),
                   Expanded(
                     child: Text(
-                      storeBilling ? s.playTerms : s.playAndroidOnly,
+                      ios
+                          ? s.appleTerms
+                          : (storeBilling ? s.playTerms : s.playAndroidOnly),
                       style: text.bodySmall?.copyWith(color: t.text.caption),
                     ),
                   ),
