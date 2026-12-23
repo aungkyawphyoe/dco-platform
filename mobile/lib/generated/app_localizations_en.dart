@@ -990,6 +990,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get expenseFormAddTitle => 'Add expense';
 
   @override
+  String get expenseRenewalVehicleChanged => 'Different vehicle selected';
+
+  @override
+  String get expenseRenewalSelectVehicle =>
+      'Select the vehicle that owns this document before recording the renewal expense.';
+
+  @override
   String get expenseFormNoActiveVehicleBody =>
       'Register a vehicle to log spend.';
 
@@ -1167,6 +1174,34 @@ class AppLocalizationsEn extends AppLocalizations {
   String get documentCategoryOther => 'Other';
 
   @override
+  String get documentRenew => 'Renew document';
+
+  @override
+  String get documentRenewAction => 'Renew';
+
+  @override
+  String get documentRenewDate => 'New expiry date *';
+
+  @override
+  String get documentRenewInvalid =>
+      'Choose a date after today and the current expiry date.';
+
+  @override
+  String get documentRenewFile =>
+      'Keep the current file or replace it with a new one.';
+
+  @override
+  String get documentRenewed => 'Document renewed';
+
+  @override
+  String get documentRenewExpense =>
+      'Record a renewal expense for this vehicle?';
+
+  @override
+  String get documentChanged =>
+      'This document has changed. Reopen it to continue.';
+
+  @override
   String get documentFormEditTitle => 'Edit Document';
 
   @override
@@ -1210,6 +1245,30 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get documentFormDeleteTitle => 'Delete this document?';
+
+  @override
+  String get documentConfirmReplaceTitle => 'Replace linked file?';
+
+  @override
+  String get documentConfirmReplaceBody =>
+      'These records use this file. Replacing it may change their attachments. The records and amounts will stay the same.';
+
+  @override
+  String get documentConfirmDeleteLinks =>
+      'The file will also be removed from these records. The records and amounts will stay the same.';
+
+  @override
+  String get documentConfirmExpense => 'Expense';
+
+  @override
+  String get documentConfirmFuel => 'Fuel log';
+
+  @override
+  String get documentConfirmUnavailable => 'Record details unavailable';
+
+  @override
+  String get documentConfirmError =>
+      'Could not check linked records. Reopen the document and try again.';
 
   @override
   String get documentFormDeleteBody =>
@@ -1973,7 +2032,22 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get remindersDocumentDaysHelp =>
-      'Choose how early to receive expiry alerts for insurance, registration, and your driving license. Phone alerts follow your device notification settings.';
+      'Choose how early to receive alerts for dated vehicle documents and your driving license. Phone alerts follow your device notification settings.';
+
+  @override
+  String get documentRemindLater => 'Remind me later';
+
+  @override
+  String get documentReminderTime => 'Remind me at 9 AM';
+
+  @override
+  String documentReminderSaved(Object date) {
+    return 'Reminder saved for $date at 9 AM';
+  }
+
+  @override
+  String get documentReminderDenied =>
+      'Enable notifications in your device settings to receive reminders.';
 
   @override
   String get remindersDocumentSaveError =>

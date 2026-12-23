@@ -42,10 +42,10 @@ Future<String?> cacheDocument({
   await directory.create(recursive: true);
   final file = File('${directory.path}/${row.mediaId}.$extension');
   await file.writeAsBytes(response.data!);
-  // Revocation may have removed the row while the download was in flight.
+  // A renewal or revocation may have changed the file during download.
   final updated =
       await (db.update(db.documentRecords)
-            ..where((r) => r.id.equals(documentId)))
+            ..where((r) => r.id.equals(documentId) & r.mediaId.equals(row.mediaId!)))
           .write(DocumentRecordsCompanion(localFilePath: Value(file.path)));
   if (updated == 0) {
     await file.delete();

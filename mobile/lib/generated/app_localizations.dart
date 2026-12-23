@@ -1928,6 +1928,18 @@ abstract class AppLocalizations {
   /// **'Add expense'**
   String get expenseFormAddTitle;
 
+  /// No description provided for @expenseRenewalVehicleChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Different vehicle selected'**
+  String get expenseRenewalVehicleChanged;
+
+  /// No description provided for @expenseRenewalSelectVehicle.
+  ///
+  /// In en, this message translates to:
+  /// **'Select the vehicle that owns this document before recording the renewal expense.'**
+  String get expenseRenewalSelectVehicle;
+
   /// No description provided for @expenseFormNoActiveVehicleBody.
   ///
   /// In en, this message translates to:
@@ -2258,6 +2270,54 @@ abstract class AppLocalizations {
   /// **'Other'**
   String get documentCategoryOther;
 
+  /// No description provided for @documentRenew.
+  ///
+  /// In en, this message translates to:
+  /// **'Renew document'**
+  String get documentRenew;
+
+  /// No description provided for @documentRenewAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Renew'**
+  String get documentRenewAction;
+
+  /// No description provided for @documentRenewDate.
+  ///
+  /// In en, this message translates to:
+  /// **'New expiry date *'**
+  String get documentRenewDate;
+
+  /// No description provided for @documentRenewInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a date after today and the current expiry date.'**
+  String get documentRenewInvalid;
+
+  /// No description provided for @documentRenewFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep the current file or replace it with a new one.'**
+  String get documentRenewFile;
+
+  /// No description provided for @documentRenewed.
+  ///
+  /// In en, this message translates to:
+  /// **'Document renewed'**
+  String get documentRenewed;
+
+  /// No description provided for @documentRenewExpense.
+  ///
+  /// In en, this message translates to:
+  /// **'Record a renewal expense for this vehicle?'**
+  String get documentRenewExpense;
+
+  /// No description provided for @documentChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'This document has changed. Reopen it to continue.'**
+  String get documentChanged;
+
   /// No description provided for @documentFormEditTitle.
   ///
   /// In en, this message translates to:
@@ -2347,6 +2407,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Delete this document?'**
   String get documentFormDeleteTitle;
+
+  /// No description provided for @documentConfirmReplaceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace linked file?'**
+  String get documentConfirmReplaceTitle;
+
+  /// No description provided for @documentConfirmReplaceBody.
+  ///
+  /// In en, this message translates to:
+  /// **'These records use this file. Replacing it may change their attachments. The records and amounts will stay the same.'**
+  String get documentConfirmReplaceBody;
+
+  /// No description provided for @documentConfirmDeleteLinks.
+  ///
+  /// In en, this message translates to:
+  /// **'The file will also be removed from these records. The records and amounts will stay the same.'**
+  String get documentConfirmDeleteLinks;
+
+  /// No description provided for @documentConfirmExpense.
+  ///
+  /// In en, this message translates to:
+  /// **'Expense'**
+  String get documentConfirmExpense;
+
+  /// No description provided for @documentConfirmFuel.
+  ///
+  /// In en, this message translates to:
+  /// **'Fuel log'**
+  String get documentConfirmFuel;
+
+  /// No description provided for @documentConfirmUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Record details unavailable'**
+  String get documentConfirmUnavailable;
+
+  /// No description provided for @documentConfirmError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not check linked records. Reopen the document and try again.'**
+  String get documentConfirmError;
 
   /// No description provided for @documentFormDeleteBody.
   ///
@@ -3749,8 +3851,32 @@ abstract class AppLocalizations {
   /// No description provided for @remindersDocumentDaysHelp.
   ///
   /// In en, this message translates to:
-  /// **'Choose how early to receive expiry alerts for insurance, registration, and your driving license. Phone alerts follow your device notification settings.'**
+  /// **'Choose how early to receive alerts for dated vehicle documents and your driving license. Phone alerts follow your device notification settings.'**
   String get remindersDocumentDaysHelp;
+
+  /// No description provided for @documentRemindLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Remind me later'**
+  String get documentRemindLater;
+
+  /// No description provided for @documentReminderTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Remind me at 9 AM'**
+  String get documentReminderTime;
+
+  /// No description provided for @documentReminderSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminder saved for {date} at 9 AM'**
+  String documentReminderSaved(Object date);
+
+  /// No description provided for @documentReminderDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'Enable notifications in your device settings to receive reminders.'**
+  String get documentReminderDenied;
 
   /// No description provided for @remindersDocumentSaveError.
   ///

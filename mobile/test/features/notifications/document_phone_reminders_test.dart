@@ -52,6 +52,55 @@ void main() {
   );
   final license = ExpirySource(id: 'license', expiresOn: DateTime(2027, 3, 15));
 
+  test('a follow-up survives restart, moves and cancels on renewal while expiry stays scheduled', () async {
+    final now = DateTime(2027, 2, 1, 10);
+    final due = DateTime(2027, 2, 15, 9);
+    await sync(now, [policy]);
+    await store.remindLater(policy, DateTime(2027, 2, 3));
+    store = DocumentExpiryStore(db, 'owner');
+    await sync(now, [policy]);
+    expect(
+      client.pending.values,
+      unorderedEquals([DateTime(2027, 2, 3, 9), due]),
+    );
+    await store.remindLater(policy, DateTime(2027, 2, 4));
+    await sync(now, [policy]);
+    expect(
+      client.pending.values,
+      unorderedEquals([DateTime(2027, 2, 4, 9), due]),
+    );
+    client.limit = 1;
+    await sync(now, [policy]);
+    expect(client.pending.values, [due]);
+    client.limit = null;
+    await sync(now, [
+      ExpirySource(
+        id: policy.id,
+        vehicleId: policy.vehicleId,
+        expiresOn: DateTime(2028, 2, 15),
+      ),
+    ]);
+    expect(client.pending.values.every((date) => date.year == 2028), isTrue);
+    await sync(now, [policy]);
+    expect(client.pending.values, [due]);
+  });
+
+  test(
+    'overdue follow-up is local to one account and cancels on deletion',
+    () async {
+      final now = DateTime(2027, 2, 16);
+      await store.remindLater(policy, DateTime(2027, 2, 17));
+      store = DocumentExpiryStore(db, 'other');
+      await sync(now, [policy]);
+      expect(client.pending, isEmpty);
+      store = DocumentExpiryStore(db, 'owner');
+      await sync(now, [policy]);
+      expect(client.pending.values, [DateTime(2027, 2, 17, 9)]);
+      await sync(now, []);
+      expect(client.pending, isEmpty);
+    },
+  );
+
   test(
     'schedules both phone alerts and moves the warning when settings change',
     () async {

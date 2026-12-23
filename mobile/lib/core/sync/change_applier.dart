@@ -888,8 +888,8 @@ class ChangeApplier {
       final removed = await (_db.select(
         _db.documentRecords,
       )..where((row) => row.id.equals(id))).getSingleOrNull();
-      if (removed?.mediaId != null) {
-        await detachLegacyDocumentMedia(_db, removed!.mediaId!);
+      if (removed != null) {
+        await detachDocumentReceipts(_db, id, removed.vehicleId, removed.mediaId);
       }
       await (_db.delete(
         _db.documentRecords,
@@ -906,6 +906,8 @@ class ChangeApplier {
     final remoteUpdatedAt = _dt(payload['updated_at']) ?? change.serverTs;
 
     if (existing != null) {
+      final remoteMedia = _strN(payload['media_id']);
+      final pendingUpload = existing.localFilePath != null && existing.mediaId == null;
       await (_db.update(
         _db.documentRecords,
       )..where((row) => row.id.equals(id))).write(
@@ -917,13 +919,22 @@ class ChangeApplier {
           category: Value(
             _str(payload['category'], fallback: existing.category),
           ),
-          notes: Value(_strN(payload['notes']) ?? existing.notes),
+          notes: payload.containsKey('notes')
+              ? Value(_strN(payload['notes']))
+              : const Value.absent(),
           expiresOn: Value(
             payload.containsKey('expires_on')
                 ? _dt(payload['expires_on'])
                 : existing.expiresOn,
           ),
-          mediaId: Value(_strN(payload['media_id']) ?? existing.mediaId),
+          // A metadata-only acknowledgment can still reference the old file
+          // until the local replacement has uploaded.
+          mediaId: pendingUpload || remoteMedia == null
+              ? const Value.absent()
+              : Value(remoteMedia),
+          localFilePath: !pendingUpload && remoteMedia != null && remoteMedia != existing.mediaId
+              ? const Value(null)
+              : const Value.absent(),
           createdBy: Value(_strN(payload['created_by']) ?? existing.createdBy),
           updatedAt: Value(remoteUpdatedAt),
         ),

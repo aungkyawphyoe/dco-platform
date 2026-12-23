@@ -1,5 +1,7 @@
 import 'dart:convert';
+
 import 'package:drift/drift.dart';
+
 import 'app_database.dart';
 
 /// A deleted log detaches its documents, including queued offline writes.
@@ -38,18 +40,83 @@ Future<void> detachDocumentLinks(
   }
 }
 
+// A replacement has no new media ID until upload. Until its upsert is
+// acknowledged, the server still deletes receipts pointing to the old file.
+String _previousMediaKey(String id) => 'document_previous_media:$id';
 
-Future<void> detachLegacyDocumentMedia(AppDatabase db, String mediaId) async {
-  await (db.update(db.serviceRecordRows)..where((r) => r.receiptMediaId.equals(mediaId))).write(
-    const ServiceRecordRowsCompanion(receiptMediaId: Value(null), receiptLocalPath: Value(null)),
-  );
-  await (db.update(db.expenseRecords)..where((r) => r.receiptMediaId.equals(mediaId))).write(
-    const ExpenseRecordsCompanion(receiptMediaId: Value(null), receiptLocalPath: Value(null)),
-  );
+Future<void> rememberDocumentMedia(AppDatabase db, String id, String mediaId) =>
+    db
+        .into(db.appMeta)
+        .insert(
+          AppMetaCompanion.insert(
+            key: _previousMediaKey(id),
+            value: Value(mediaId),
+          ),
+          mode: InsertMode.insertOrIgnore,
+        );
+
+Future<String?> documentReceiptMedia(
+  AppDatabase db,
+  String id,
+  String? current,
+) async {
+  final previous = await (db.select(
+    db.appMeta,
+  )..where((r) => r.key.equals(_previousMediaKey(id)))).getSingleOrNull();
+  return previous?.value ?? current;
+}
+
+Future<void> forgetDocumentMedia(
+  AppDatabase db,
+  String id, {
+  String? acknowledged,
+}) async {
+  await (db.delete(db.appMeta)..where(
+        (r) =>
+            r.key.equals(_previousMediaKey(id)) &
+            (acknowledged == null
+                ? const Constant(true)
+                : r.value.equals(acknowledged).not()),
+      ))
+      .go();
+}
+
+Future<void> detachDocumentReceipts(
+  AppDatabase db,
+  String documentId,
+  String vehicleId,
+  String? currentMedia,
+) async {
+  final mediaId = await documentReceiptMedia(db, documentId, currentMedia);
+  await forgetDocumentMedia(db, documentId);
+  if (mediaId == null) return;
+  await (db.update(db.serviceRecordRows)..where(
+        (r) => r.vehicleId.equals(vehicleId) & r.receiptMediaId.equals(mediaId),
+      ))
+      .write(
+        const ServiceRecordRowsCompanion(
+          receiptMediaId: Value(null),
+          receiptLocalPath: Value(null),
+        ),
+      );
+  await (db.update(db.expenseRecords)..where(
+        (r) => r.vehicleId.equals(vehicleId) & r.receiptMediaId.equals(mediaId),
+      ))
+      .write(
+        const ExpenseRecordsCompanion(
+          receiptMediaId: Value(null),
+          receiptLocalPath: Value(null),
+        ),
+      );
   for (final op in await db.select(db.outboxEntries).get()) {
     final payload = jsonDecode(op.payload) as Map<String, dynamic>;
-    if (payload['receipt_media_id'] != mediaId) continue;
+    if (payload['receipt_media_id'] != mediaId ||
+        (payload['vehicle_id'] != null && payload['vehicle_id'] != vehicleId)) {
+      continue;
+    }
     payload['receipt_media_id'] = null;
-    await (db.update(db.outboxEntries)..where((r) => r.id.equals(op.id))).write(OutboxEntriesCompanion(payload: Value(jsonEncode(payload))));
+    await (db.update(db.outboxEntries)..where((r) => r.id.equals(op.id))).write(
+      OutboxEntriesCompanion(payload: Value(jsonEncode(payload))),
+    );
   }
 }

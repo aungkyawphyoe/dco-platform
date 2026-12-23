@@ -9,6 +9,7 @@ import 'package:drift/drift.dart';
 import 'package:uuid/uuid.dart';
 
 import '../database/app_database.dart';
+import '../database/document_links.dart';
 import '../media/media_api.dart';
 import '../network/api_error.dart';
 import 'change_applier.dart';
@@ -390,6 +391,12 @@ class SyncEngine {
           if (row.entityType == OutboxEntityType.vehicle) {
             vehicleAccessChanged = true;
           }
+          if (row.entityType == OutboxEntityType.document) {
+            final media = (jsonDecode(row.payload) as Map)['media_id'];
+            if (media is String) {
+              await forgetDocumentMedia(_db, row.entityId, acknowledged: media);
+            }
+          }
           if (isArchive(row)) {
             await _applier.apply(
               SyncChange(
@@ -677,13 +684,20 @@ class SyncEngine {
         vehicleId: row.vehicleId,
       );
       if (media == null) continue;
-      await (_db.update(_db.documentRecords)..where((r) => r.id.equals(row.id)))
-          .write(DocumentRecordsCompanion(mediaId: Value(media)));
-      final refreshed = await (_db.select(
-        _db.documentRecords,
-      )..where((r) => r.id.equals(row.id))).getSingle();
-      await _enqueueDocumentUpsert(refreshed, userId);
-      linked++;
+      await _db.transaction(() async {
+        // A replacement or deletion may have completed while the file uploaded.
+        final changed = await (_db.update(_db.documentRecords)
+              ..where((r) => r.id.equals(row.id) &
+                  r.localFilePath.equals(row.localFilePath!) &
+                  r.mediaId.isNull()))
+            .write(DocumentRecordsCompanion(mediaId: Value(media)));
+        if (changed == 0) return;
+        final refreshed = await (_db.select(
+          _db.documentRecords,
+        )..where((r) => r.id.equals(row.id))).getSingle();
+        await _enqueueDocumentUpsert(refreshed, userId);
+        linked++;
+      });
     }
     return linked;
   }
@@ -928,6 +942,7 @@ class SyncEngine {
 
   Map<String, dynamic> _documentWriteJson(DocumentRecord row) => {
     'id': row.id,
+    'vehicle_id': row.vehicleId,
     'links': jsonDecode(row.linksJson),
     'name': row.name,
     'category': row.category,

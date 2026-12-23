@@ -13,6 +13,7 @@ import 'package:dco_mobile/core/units/money_format.dart';
 import 'package:dco_mobile/core/widgets/dco_button.dart';
 import 'package:dco_mobile/core/widgets/dco_empty_state.dart';
 import 'package:dco_mobile/core/widgets/dco_text_field.dart';
+import 'package:dco_mobile/features/documents/domain/entities/document.dart';
 import 'package:dco_mobile/features/expenses/domain/entities/expense.dart';
 import 'package:dco_mobile/features/expenses/domain/expense_failure.dart';
 import 'package:dco_mobile/features/expenses/domain/expense_validators.dart';
@@ -30,10 +31,16 @@ import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 
 class ExpenseFormScreen extends ConsumerStatefulWidget {
-  const ExpenseFormScreen({super.key, this.expenseId, this.tripId});
+  const ExpenseFormScreen({
+    super.key,
+    this.expenseId,
+    this.tripId,
+    this.renewal,
+  }) : assert(renewal == null || (expenseId == null && tripId == null));
 
   final String? expenseId;
   final String? tripId;
+  final Document? renewal;
 
   bool get isEditing => expenseId != null;
 
@@ -72,7 +79,14 @@ class _ExpenseFormScreenState extends ConsumerState<ExpenseFormScreen> {
   }
 
   Future<void> _hydrate() async {
-    if (widget.expenseId != null) {
+    final renewal = widget.renewal;
+    if (renewal != null) {
+      _notes.text = renewal.name;
+      _category = renewal.category == DocumentCategory.insurance
+          ? ExpenseCategory.insurance
+          : ExpenseCategory.other;
+      _categoryLabel.text = _category!.label;
+    } else if (widget.expenseId != null) {
       final expense = await ref
           .read(expenseRepositoryProvider)
           .getById(widget.expenseId!);
@@ -142,6 +156,11 @@ class _ExpenseFormScreenState extends ConsumerState<ExpenseFormScreen> {
     if (draft == null) return;
     final vehicle = ref.read(activeVehicleProvider).valueOrNull;
     if (vehicle == null) return;
+    if (widget.renewal != null &&
+        (widget.renewal!.vehicleId != vehicle.id ||
+            !ref.read(vehicleAccessProvider(vehicle)).canCreate)) {
+      return;
+    }
     final currentUserId = ref
         .read(sessionControllerProvider)
         .valueOrNull
@@ -502,6 +521,16 @@ class _ExpenseFormScreenState extends ConsumerState<ExpenseFormScreen> {
         body: DcoEmptyState(
           title: s.expensesNoActiveVehicle,
           body: s.expenseFormNoActiveVehicleBody,
+        ),
+      );
+    }
+
+    if (widget.renewal != null && widget.renewal!.vehicleId != vehicle.id) {
+      return Scaffold(
+        appBar: AppBar(title: Text(s.expenseFormAddTitle)),
+        body: DcoEmptyState(
+          title: s.expenseRenewalVehicleChanged,
+          body: s.expenseRenewalSelectVehicle,
         ),
       );
     }

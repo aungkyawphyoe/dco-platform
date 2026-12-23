@@ -1008,6 +1008,13 @@ class AppLocalizationsMy extends AppLocalizations {
   String get expenseFormAddTitle => 'ကုန်ကျစရိတ် ထည့်မည်';
 
   @override
+  String get expenseRenewalVehicleChanged => 'အခြားယာဉ်ကို ရွေးထားသည်';
+
+  @override
+  String get expenseRenewalSelectVehicle =>
+      'သက်တမ်းတိုးခကို မှတ်တမ်းမတင်မီ ဤစာရွက်စာတမ်းနှင့် သက်ဆိုင်သောယာဉ်ကို ရွေးပါ။';
+
+  @override
   String get expenseFormNoActiveVehicleBody =>
       'ကုန်ကျစရိတ် မှတ်တမ်းတင်ရန် ယာဉ်တစ်စီး မှတ်ပုံတင်ပါ။';
 
@@ -1186,6 +1193,34 @@ class AppLocalizationsMy extends AppLocalizations {
   String get documentCategoryOther => 'အခြား';
 
   @override
+  String get documentRenew => 'စာရွက်စာတမ်း သက်တမ်းတိုးရန်';
+
+  @override
+  String get documentRenewAction => 'သက်တမ်းတိုးရန်';
+
+  @override
+  String get documentRenewDate => 'သက်တမ်းကုန်မည့် ရက်အသစ် *';
+
+  @override
+  String get documentRenewInvalid =>
+      'ယနေ့နှင့် လက်ရှိသက်တမ်းကုန်ရက်ထက် နောက်ကျသောရက်ကို ရွေးပါ။';
+
+  @override
+  String get documentRenewFile =>
+      'လက်ရှိဖိုင်ကို ဆက်သုံးနိုင်သည် သို့မဟုတ် ဖိုင်အသစ်ဖြင့် အစားထိုးနိုင်သည်။';
+
+  @override
+  String get documentRenewed => 'စာရွက်စာတမ်း သက်တမ်းတိုးပြီးပါပြီ';
+
+  @override
+  String get documentRenewExpense =>
+      'ဤယာဉ်အတွက် သက်တမ်းတိုးစရိတ်ကို မှတ်တမ်းတင်မလား။';
+
+  @override
+  String get documentChanged =>
+      'စာရွက်စာတမ်း ပြောင်းလဲသွားပါပြီ။ ဆက်လုပ်ရန် ပြန်ဖွင့်ပါ။';
+
+  @override
   String get documentFormEditTitle => 'စာရွက်စာတမ်း ပြင်ဆင်မည်';
 
   @override
@@ -1229,6 +1264,31 @@ class AppLocalizationsMy extends AppLocalizations {
 
   @override
   String get documentFormDeleteTitle => 'ဒီစာရွက်စာတမ်းကို ဖျက်မလား?';
+
+  @override
+  String get documentConfirmReplaceTitle =>
+      'ချိတ်ဆက်ထားသောဖိုင်ကို အစားထိုးမလား။';
+
+  @override
+  String get documentConfirmReplaceBody =>
+      'အောက်ပါမှတ်တမ်းများတွင် ဤဖိုင်ကို အသုံးပြုထားပါသည်။ ဖိုင်ကို အစားထိုးလျှင် ပူးတွဲဖိုင်များ ပြောင်းလဲနိုင်ပါသည်။ မှတ်တမ်းများနှင့် ငွေပမာဏများ မပြောင်းလဲပါ။';
+
+  @override
+  String get documentConfirmDeleteLinks =>
+      'အောက်ပါမှတ်တမ်းများမှ ဖိုင်ကိုလည်း ဖယ်ရှားပါမည်။ မှတ်တမ်းများနှင့် ငွေပမာဏများ မပြောင်းလဲပါ။';
+
+  @override
+  String get documentConfirmExpense => 'အသုံးစရိတ်';
+
+  @override
+  String get documentConfirmFuel => 'လောင်စာဆီမှတ်တမ်း';
+
+  @override
+  String get documentConfirmUnavailable => 'မှတ်တမ်းအသေးစိတ်ကို မရနိုင်ပါ';
+
+  @override
+  String get documentConfirmError =>
+      'ချိတ်ဆက်ထားသော မှတ်တမ်းများကို မစစ်ဆေးနိုင်ပါ။ စာရွက်စာတမ်းကို ပြန်ဖွင့်ပြီး ထပ်ကြိုးစားပါ။';
 
   @override
   String get documentFormDeleteBody =>
@@ -1996,7 +2056,22 @@ class AppLocalizationsMy extends AppLocalizations {
 
   @override
   String get remindersDocumentDaysHelp =>
-      'အာမခံ၊ ယာဉ်မှတ်ပုံတင်နှင့် ယာဉ်မောင်းလိုင်စင် သက်တမ်းမကုန်မီ ဘယ်နှရက်အလိုမှာ အကြောင်းကြားမလဲ ရွေးပါ။ ဖုန်းတွင် ပြသမည့် အကြောင်းကြားချက်များသည် စက်၏ အကြောင်းကြားချက် ဆက်တင်များအတိုင်း ဖြစ်ပါမည်။';
+      'သက်တမ်းကုန်ရက်ပါသော ယာဉ်စာရွက်စာတမ်းများနှင့် ယာဉ်မောင်းလိုင်စင်အတွက် ဘယ်နှရက်ကြိုတင်၍ သတိပေးမည်ကို ရွေးပါ။ ဖုန်းသတိပေးချက်များသည် စက်၏ ဆက်တင်များအတိုင်း ဖြစ်ပါမည်။';
+
+  @override
+  String get documentRemindLater => 'နောက်မှ သတိပေးရန်';
+
+  @override
+  String get documentReminderTime => 'နံနက် ၉ နာရီတွင် သတိပေးရန်';
+
+  @override
+  String documentReminderSaved(Object date) {
+    return '$date နံနက် ၉ နာရီအတွက် သတိပေးချက် သိမ်းပြီးပါပြီ';
+  }
+
+  @override
+  String get documentReminderDenied =>
+      'သတိပေးချက်များ ရရှိရန် ဖုန်းဆက်တင်များတွင် အကြောင်းကြားချက်များကို ဖွင့်ပါ။';
 
   @override
   String get remindersDocumentSaveError =>

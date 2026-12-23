@@ -78,6 +78,42 @@ class DocumentExpiryStore {
     );
   }
 
+  String get _followUps => '${_prefix}follow-up:';
+
+  Future<void> remindLater(ExpirySource source, DateTime day) => _saveValue(
+    '$_followUps${source.alertKey(ReminderPhase.due)}',
+    DateTime(
+      day.year,
+      day.month,
+      day.day,
+      ReminderPolicy.fireHour,
+    ).toIso8601String(),
+  );
+
+  Future<Map<String, DateTime>> followUps(
+    Set<String> active, {
+    required bool vehiclesReady,
+  }) async {
+    final rows =
+        await (_db.select(_db.appMeta)..where(
+              (row) => row.key.substr(1, _followUps.length).equals(_followUps),
+            ))
+            .get();
+    final result = <String, DateTime>{};
+    for (final row in rows) {
+      final key = row.key.substring(_followUps.length);
+      final at = DateTime.tryParse(row.value ?? '');
+      if (active.contains(key) && at != null) {
+        result[key] = at;
+      } else if (vehiclesReady) {
+        await (_db.delete(
+          _db.appMeta,
+        )..where((r) => r.key.equals(row.key))).go();
+      }
+    }
+    return result;
+  }
+
   Future<Map<int, DocumentPhoneAlarm>> readPhoneAlarms() async {
     final key = '${_prefix}phone';
     final row = await (_db.select(

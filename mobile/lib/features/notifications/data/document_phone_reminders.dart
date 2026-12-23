@@ -30,8 +30,14 @@ class DocumentPhoneReminders {
   }) async {
     final at = now ?? DateTime.now();
     final previous = await store.readPhoneAlarms();
+    final followUps = await store.followUps({
+      for (final source in sources)
+        if (source.vehicleId != null && source.expiresOn != null)
+          source.alertKey(ReminderPhase.due),
+    }, vehiclesReady: vehiclesReady);
     final pending = (await _client.pendingIds()).toSet();
     final next = Map<int, DocumentPhoneAlarm>.of(previous);
+    final extraIds = <int>{};
     final candidates =
         <int, ({ExpirySource source, ReminderPhase phase, DateTime fireAt})>{};
     for (final source in sources) {
@@ -43,6 +49,17 @@ class DocumentPhoneReminders {
         expiry.day,
         ReminderPolicy.fireHour,
       );
+      final followUp = followUps[source.alertKey(ReminderPhase.due)];
+      if (followUp != null) {
+        final phase = followUp.isBefore(dueAt)
+            ? ReminderPhase.upcoming
+            : ReminderPhase.due;
+        final id = _osId(userId, source, phase, followUp: followUp);
+        if (followUp.isAfter(at) || pending.contains(id)) {
+          extraIds.add(id);
+          candidates[id] = (source: source, phase: phase, fireAt: followUp);
+        }
+      }
       for (final phase in ReminderPhase.values) {
         if (phase == ReminderPhase.upcoming && source.daysUntil(at)! <= 0) {
           continue;
@@ -79,7 +96,12 @@ class DocumentPhoneReminders {
     var remaining =
         (_client.pendingLimit ?? (reserved + candidates.length)) - reserved;
     final queued = candidates.entries.toList()
-      ..sort((a, b) => a.value.fireAt.compareTo(b.value.fireAt));
+      ..sort((a, b) {
+        // Optional follow-ups never displace a regular alarm on a full device.
+        final extra = extraIds.contains(a.key);
+        if (extra != extraIds.contains(b.key)) return extra ? 1 : -1;
+        return a.value.fireAt.compareTo(b.value.fireAt);
+      });
     final keep = <int>{};
     final display = <int>{};
 
@@ -180,10 +202,18 @@ class DocumentPhoneReminders {
 
   // Maintenance IDs occupy the non-negative range. Split negative IDs so
   // a missing data source during startup cannot cancel the other kind's alarms.
-  static int _osId(String userId, ExpirySource source, ReminderPhase phase) {
+  static int _osId(
+    String userId,
+    ExpirySource source,
+    ReminderPhase phase, {
+    DateTime? followUp,
+  }) {
+    final suffix = followUp == null
+        ? ''
+        : ':later:${followUp.toIso8601String()}';
     final hash = const Uuid().v5(
       Namespace.url.value,
-      '$userId:${source.alertKey(phase)}',
+      '$userId:${source.alertKey(phase)}$suffix',
     );
     final bits = int.parse(hash.substring(0, 8), radix: 16) & 0x3fffffff;
     final id = -1 - (bits | (source.vehicleId == null ? 0x40000000 : 0));

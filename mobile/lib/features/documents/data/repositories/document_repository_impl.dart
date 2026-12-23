@@ -1,4 +1,5 @@
 import 'dart:io';
+
 import '../../../../core/database/document_links.dart';
 
 import 'package:drift/drift.dart';
@@ -90,20 +91,25 @@ class DocumentRepositoryImpl implements DocumentRepository {
     required DocumentDraft draft,
   }) async {
     _assertDraft(draft);
-    final existing = await getById(documentId);
-    if (existing == null) throw const DocumentNotFoundFailure();
-
-    final updated = existing.copyWith(
-      name: draft.name.trim(),
-      category: draft.category,
-      notes: _emptyToNull(draft.notes),
-      links: draft.links,
-      expiresOn: draft.expiresOn,
-      localFilePath: draft.localFilePath,
-      updatedAt: DateTime.now().toUtc(),
-    );
-
-    await _db.transaction(() async {
+    final (existing, updated) = await _db.transaction(() async {
+      final existing = await getById(documentId);
+      if (existing == null) throw const DocumentNotFoundFailure();
+      final replacing =
+          draft.localFilePath != null &&
+          draft.localFilePath != existing.localFilePath;
+      if (replacing && existing.mediaId != null) {
+        await rememberDocumentMedia(_db, documentId, existing.mediaId!);
+      }
+      final updated = existing.copyWith(
+        name: draft.name.trim(),
+        category: draft.category,
+        notes: _emptyToNull(draft.notes),
+        links: draft.links,
+        expiresOn: draft.expiresOn,
+        localFilePath: draft.localFilePath,
+        mediaId: replacing ? null : existing.mediaId,
+        updatedAt: DateTime.now().toUtc(),
+      );
       await (_db.update(_db.documentRecords)
             ..where((row) => row.id.equals(documentId)))
           .write(documentToCompanion(updated));
@@ -114,6 +120,7 @@ class DocumentRepositoryImpl implements DocumentRepository {
         op: OutboxOp.upsert,
         payload: updated.toWriteJson(),
       );
+      return (existing, updated);
     });
 
     if (existing.localFilePath != null &&
@@ -130,11 +137,26 @@ class DocumentRepositoryImpl implements DocumentRepository {
     required String userId,
     required String documentId,
   }) async {
-    final existing = await getById(documentId);
-    if (existing == null) throw const DocumentNotFoundFailure();
-
-    await _db.transaction(() async {
-      if (existing.mediaId != null) await detachLegacyDocumentMedia(_db, existing.mediaId!);
+    final existing = await _db.transaction(() async {
+      final existing = await getById(documentId);
+      if (existing == null) throw const DocumentNotFoundFailure();
+      await detachDocumentReceipts(
+        _db,
+        existing.id,
+        existing.vehicleId,
+        existing.mediaId,
+      );
+      // Personal deletes are idempotent. Fleet mutations require every queued revision.
+      if (!_outbox.derivesExpenses) {
+        await (_db.delete(_db.outboxEntries)..where(
+              (row) =>
+                  row.userId.equals(userId) &
+                  row.entityType.equals(OutboxEntityType.document) &
+                  row.entityId.equals(documentId) &
+                  row.op.equals(OutboxOp.upsert.storage),
+            ))
+            .go();
+      }
       await (_db.delete(
         _db.documentRecords,
       )..where((row) => row.id.equals(documentId))).go();
@@ -145,6 +167,7 @@ class DocumentRepositoryImpl implements DocumentRepository {
         op: OutboxOp.delete,
         payload: {'id': documentId, 'vehicle_id': existing.vehicleId},
       );
+      return existing;
     });
 
     await _deleteLocalFile(existing.localFilePath);
@@ -164,6 +187,16 @@ class DocumentRepositoryImpl implements DocumentRepository {
 
   Future<void> _deleteLocalFile(String? path) async {
     if (path == null || path.isEmpty) return;
+    // A legacy receipt can still own the old file after a replacement.
+    final retained = await _db
+        .customSelect(
+          'SELECT 1 FROM ${_db.expenseRecords.actualTableName} WHERE receipt_local_path = ? '
+          'UNION ALL SELECT 1 FROM ${_db.serviceRecordRows.actualTableName} WHERE receipt_local_path = ? '
+          'UNION ALL SELECT 1 FROM ${_db.documentRecords.actualTableName} WHERE local_file_path = ? LIMIT 1',
+          variables: [Variable(path), Variable(path), Variable(path)],
+        )
+        .getSingleOrNull();
+    if (retained != null) return;
     try {
       final file = File(path);
       if (await file.exists()) await file.delete();

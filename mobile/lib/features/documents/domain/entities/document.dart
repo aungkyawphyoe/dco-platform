@@ -100,7 +100,7 @@ class Document {
     'name': name,
     'category': category.storage,
     'links': links.map((link) => link.toJson()).toList(),
-    if (notes != null) 'notes': notes,
+    'notes': notes,
     'expires_on': expiresOnDate,
     if (mediaId != null) 'media_id': mediaId,
   };
@@ -109,10 +109,10 @@ class Document {
     List<DocumentLink>? links,
     String? name,
     DocumentCategory? category,
-    String? notes,
+    Object? notes = _unset,
     Object? expiresOn = _unset,
     String? localFilePath,
-    String? mediaId,
+    Object? mediaId = _unset,
     DateTime? updatedAt,
   }) {
     return Document(
@@ -121,12 +121,12 @@ class Document {
       links: links ?? this.links,
       name: name ?? this.name,
       category: category ?? this.category,
-      notes: notes ?? this.notes,
+      notes: identical(notes, _unset) ? this.notes : notes as String?,
       expiresOn: identical(expiresOn, _unset)
           ? this.expiresOn
           : expiresOn as DateTime?,
       localFilePath: localFilePath ?? this.localFilePath,
-      mediaId: mediaId ?? this.mediaId,
+      mediaId: identical(mediaId, _unset) ? this.mediaId : mediaId as String?,
       createdBy: createdBy,
       updatedAt: updatedAt ?? this.updatedAt,
       createdAt: createdAt,

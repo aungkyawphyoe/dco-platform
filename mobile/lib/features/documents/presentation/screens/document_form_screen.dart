@@ -8,7 +8,10 @@ import 'package:file_picker/file_picker.dart';
 import 'package:dco_mobile/core/media/media_api.dart';
 
 import 'package:dco_mobile/core/analytics/analytics.dart';
-import 'package:dco_mobile/features/auth/presentation/session_controller.dart';
+
+import '../widgets/document_actions.dart';
+import '../widgets/document_confirmation.dart';
+
 import 'package:dco_mobile/core/providers.dart';
 import 'package:dco_mobile/core/theme/dco_tokens.dart';
 import 'package:dco_mobile/core/widgets/dco_button.dart';
@@ -33,7 +36,10 @@ class DocumentFormScreen extends ConsumerStatefulWidget {
     this.documentId,
     this.vehicleId,
     this.category,
-  });
+    this.renewing = false,
+  }) : assert(!renewing || documentId != null);
+
+  final bool renewing;
 
   final String? documentId;
   final String? vehicleId;
@@ -53,7 +59,7 @@ class _DocumentFormScreenState extends ConsumerState<DocumentFormScreen> {
   final _errors = <String, String?>{};
 
   DocumentCategory? _category;
-  List<DocumentLink> _links = const [];
+  Document? _original;
   String? _localFilePath;
   DateTime? _expiresOn;
   String? _formError;
@@ -62,11 +68,9 @@ class _DocumentFormScreenState extends ConsumerState<DocumentFormScreen> {
   bool _processing = false;
   final _draftFiles = DraftAttachmentFiles();
   bool _missing = false;
-  String? _createdBy;
-  String? _documentVehicleId;
 
   String? get _vehicleId =>
-      widget.isEditing ? _documentVehicleId : widget.vehicleId;
+      widget.isEditing ? _original?.vehicleId : widget.vehicleId;
 
   @override
   void initState() {
@@ -80,15 +84,14 @@ class _DocumentFormScreenState extends ConsumerState<DocumentFormScreen> {
           .read(documentRepositoryProvider)
           .getById(widget.documentId!);
       if (doc != null && mounted) {
-        _createdBy = doc.createdBy;
-        _documentVehicleId = doc.vehicleId;
-        _links = doc.links;
+        _original = doc;
+        _missing = widget.renewing && doc.expiresOn == null;
         _name.text = doc.name;
         _category = doc.category;
         _categoryLabel.text = _categoryLabelFor(doc.category);
         _notes.text = doc.notes ?? '';
-        _expiresOn = doc.expiresOn;
-        if (doc.expiresOn != null) {
+        _expiresOn = widget.renewing ? null : doc.expiresOn;
+        if (_expiresOn != null) {
           _expiry.text = DateFormat.yMMMd().format(doc.expiresOn!);
         }
         _localFilePath = doc.localFilePath;
@@ -125,33 +128,39 @@ class _DocumentFormScreenState extends ConsumerState<DocumentFormScreen> {
       return false;
     }
     return widget.isEditing
-        ? (access.canEditRecord(_createdBy) &&
-              !(ref
-                      .read(
-                        recordAdminLockProvider(
-                          'document:${widget.documentId}',
-                        ),
-                      )
-                      .valueOrNull ??
-                  (ref.read(driverOrganizationIdProvider) != null)))
+        ? _original != null && ref.read(canChangeDocumentProvider(_original!))
         : access.canCreate;
   }
 
-  DocumentDraft? _draftOrNull() {
+  DateTime get _firstRenewalDate {
+    final today = DateUtils.dateOnly(DateTime.now());
+    final current = DateUtils.dateOnly(_original!.expiresOn!);
+    return DateUtils.addDaysToDate(current.isAfter(today) ? current : today, 1);
+  }
+
+  bool _validate() {
     setState(() {
       _errors
+        ..['expiry'] =
+            widget.renewing &&
+                (_expiresOn == null || _expiresOn!.isBefore(_firstRenewalDate))
+            ? AppLocalizations.of(context)!.documentRenewInvalid
+            : null
         ..['name'] = _validateName(_name.text)
         ..['category'] = _category == null ? 'Required' : null;
       _formError = null;
     });
     if (_localFilePath == null && !widget.isEditing) {
-      _formError = 'Select an image or PDF';
-      return null;
+      _formError = AppLocalizations.of(context)!.documentFormFileRequired;
+      return false;
     }
-    if (_errors.values.any((error) => error != null)) return null;
+    return _errors.values.every((error) => error == null);
+  }
+
+  DocumentDraft _draft(Document? current) {
     return DocumentDraft(
       name: _name.text.trim(),
-      links: _links,
+      links: current?.links ?? const [],
       category: _category!,
       notes: _notes.text,
       expiresOn: _expiresOn,
@@ -160,33 +169,70 @@ class _DocumentFormScreenState extends ConsumerState<DocumentFormScreen> {
   }
 
   Future<void> _save() async {
-    if (_saving || _processing) return;
-    final draft = _draftOrNull();
-    if (draft == null) return;
+    if (_saving || _processing || !_validate()) return;
     final vehicleId =
         _vehicleId ?? ref.read(activeVehicleProvider).valueOrNull?.id;
-    final userId = ref.read(sessionControllerProvider).valueOrNull?.user.id;
+    final userId = ref.read(currentUserIdProvider);
     if (vehicleId == null || userId == null) return;
     if (!_canWrite()) return;
     setState(() => _saving = true);
     _draftFiles.beginSave();
     try {
       final repo = ref.read(documentRepositoryProvider);
+      final current = widget.isEditing
+          ? await repo.getById(widget.documentId!)
+          : null;
+      if (!mounted) return;
+      if (widget.isEditing &&
+          (current == null ||
+              current.vehicleId != vehicleId ||
+              current.updatedAt != _original!.updatedAt)) {
+        setState(
+          () => _formError = AppLocalizations.of(context)!.documentChanged,
+        );
+        return;
+      }
+      final draft = _draft(current);
+      if (current != null &&
+          _localFilePath != null &&
+          _localFilePath != _original?.localFilePath) {
+        if (!await confirmDocumentChange(
+          context,
+          ref,
+          current,
+          replacing: true,
+        )) {
+          return;
+        }
+      }
+      if (!mounted ||
+          !_canWrite() ||
+          ref.read(currentUserIdProvider) != userId ||
+          ref.read(documentRepositoryProvider) != repo) {
+        return;
+      }
       if (widget.isEditing) {
-        await repo.update(
+        final updated = await repo.update(
           userId: userId,
           documentId: widget.documentId!,
           draft: draft,
         );
+        _draftFiles.retain(draft.localFilePath);
+        if (mounted) {
+          if (widget.renewing) {
+            context.pop(updated);
+          } else {
+            context.pop();
+          }
+        }
       } else {
         await repo.add(userId: userId, vehicleId: vehicleId, draft: draft);
         _draftFiles.retain(_localFilePath);
         if (mounted) {
           ref.read(analyticsProvider).track(AnalyticsEvent.documentUploaded);
+          context.pop();
         }
       }
-      _draftFiles.retain(_localFilePath);
-      if (mounted) context.pop();
     } on DocumentFailure catch (failure) {
       if (mounted) {
         setState(
@@ -195,6 +241,14 @@ class _DocumentFormScreenState extends ConsumerState<DocumentFormScreen> {
             DocumentTooLargeFailure() => 'File is too large',
             DocumentNotFoundFailure() => 'Document not found',
           },
+        );
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(
+          () =>
+              _formError = AppLocalizations.of(context)!
+                  .somethingWentWrongTryAgain,
         );
       }
     } finally {
@@ -204,54 +258,12 @@ class _DocumentFormScreenState extends ConsumerState<DocumentFormScreen> {
   }
 
   Future<void> _delete() async {
-    final userId = ref.read(sessionControllerProvider).valueOrNull?.user.id;
-    if (userId == null || widget.documentId == null) return;
-    if (!_canWrite()) return;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) {
-        final s = AppLocalizations.of(context)!;
-        return AlertDialog(
-          title: Text(s.documentFormDeleteTitle),
-          content: Text(
-            _links.isEmpty
-                ? s.documentFormDeleteBody
-                : '${s.documentFormDeleteBody}\n\nAlso removed from:\n${_links.map((link) => "${link.kind == 'service_record' ? 'Service' : 'Fuel log'} · ${link.recordId}").join('\n')}\n\nThe log records will remain.',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: Text(s.cancel),
-            ),
-            TextButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: Text(s.delete),
-            ),
-          ],
-        );
-      },
-    );
-    if (confirmed != true) return;
+    if (_saving || _processing || _original == null) return;
     setState(() => _saving = true);
-    try {
-      await ref
-          .read(documentRepositoryProvider)
-          .delete(userId: userId, documentId: widget.documentId!);
-      ref.read(analyticsProvider).track(AnalyticsEvent.documentDeleted);
-      if (mounted) context.pop();
-    } on DocumentFailure catch (failure) {
-      if (mounted) {
-        setState(
-          () => _formError = switch (failure) {
-            DocumentValidationFailure(:final message) => message,
-            DocumentTooLargeFailure() => 'File is too large',
-            DocumentNotFoundFailure() => 'Document not found',
-          },
-        );
-      }
-    } finally {
-      if (mounted) setState(() => _saving = false);
-    }
+    final deleted = await deleteDocument(context, ref, _original!);
+    if (!mounted) return;
+    setState(() => _saving = false);
+    if (deleted) context.pop();
   }
 
   Future<void> _pickFile() async {
@@ -428,14 +440,21 @@ class _DocumentFormScreenState extends ConsumerState<DocumentFormScreen> {
   }
 
   Future<void> _pickExpiry() async {
+    final first = widget.renewing ? _firstRenewalDate : DateTime(1900);
+    final initial = _expiresOn ?? (widget.renewing ? first : DateTime.now());
     final picked = await showDatePicker(
       context: context,
-      initialDate: _expiresOn ?? DateTime.now(),
-      firstDate: DateTime(1900),
-      lastDate: DateTime.now().add(const Duration(days: 365 * 20)),
+      initialDate: initial.isBefore(first) ? first : initial,
+      firstDate: first,
+      lastDate: DateTime(
+        (DateTime.now().year + 20).clamp(initial.year + 1, 9999),
+        12,
+        31,
+      ),
     );
     if (picked == null || !mounted) return;
     setState(() {
+      _errors['expiry'] = null;
       _expiresOn = picked;
       _expiry.text = DateFormat.yMMMd().format(picked);
     });
@@ -459,11 +478,13 @@ class _DocumentFormScreenState extends ConsumerState<DocumentFormScreen> {
 
   @override
   Widget build(BuildContext context) {
-    if (widget.documentId != null) {
-      ref.watch(recordAdminLockProvider('document:${widget.documentId}'));
-    }
     final s = AppLocalizations.of(context)!;
     final tokens = context.tokens;
+    final title = widget.renewing
+        ? s.documentRenew
+        : widget.isEditing
+        ? s.documentFormEditTitle
+        : s.documentFormAddTitle;
     final vehicleId = _vehicleId;
     final vehicleAsync = vehicleId != null
         ? ref.watch(vehicleByIdProvider(vehicleId))
@@ -471,11 +492,7 @@ class _DocumentFormScreenState extends ConsumerState<DocumentFormScreen> {
 
     if (_loading || vehicleAsync.isLoading) {
       return Scaffold(
-        appBar: AppBar(
-          title: Text(
-            widget.isEditing ? s.documentFormEditTitle : s.documentFormAddTitle,
-          ),
-        ),
+        appBar: AppBar(title: Text(title)),
         body: Center(
           child: CircularProgressIndicator(color: tokens.text.accent),
         ),
@@ -486,11 +503,7 @@ class _DocumentFormScreenState extends ConsumerState<DocumentFormScreen> {
 
     if (vehicle == null) {
       return Scaffold(
-        appBar: AppBar(
-          title: Text(
-            widget.isEditing ? s.documentFormEditTitle : s.documentFormAddTitle,
-          ),
-        ),
+        appBar: AppBar(title: Text(title)),
         body: DcoEmptyState(
           title: s.documentsNoActiveVehicle,
           body: s.documentFormNoActiveVehicleBody,
@@ -500,15 +513,7 @@ class _DocumentFormScreenState extends ConsumerState<DocumentFormScreen> {
 
     final access = ref.watch(vehicleAccessProvider(vehicle));
     final canWrite = widget.isEditing
-        ? (access.canEditRecord(_createdBy) &&
-              !(ref
-                      .read(
-                        recordAdminLockProvider(
-                          'document:${widget.documentId}',
-                        ),
-                      )
-                      .valueOrNull ??
-                  (ref.read(driverOrganizationIdProvider) != null)))
+        ? _original != null && ref.watch(canChangeDocumentProvider(_original!))
         : access.canCreate;
 
     if (_missing) {
@@ -522,11 +527,7 @@ class _DocumentFormScreenState extends ConsumerState<DocumentFormScreen> {
     }
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          widget.isEditing ? s.documentFormEditTitle : s.documentFormAddTitle,
-        ),
-      ),
+      appBar: AppBar(title: Text(title)),
       body: Column(
         children: [
           Expanded(
@@ -539,32 +540,50 @@ class _DocumentFormScreenState extends ConsumerState<DocumentFormScreen> {
                       ?.copyWith(color: tokens.text.caption),
                 ),
                 SizedBox(height: tokens.space.s4),
-                DcoTextField(
-                  key: const Key('document-name'),
-                  label: s.documentFormName,
-                  controller: _name,
-                  hint: s.documentFormNameHint,
-                  errorText: _errors['name'],
-                  onChanged: (_) => setState(() => _errors['name'] = null),
-                ),
-                SizedBox(height: tokens.space.s4),
-                DcoTextField(
-                  key: const Key('document-category'),
-                  label: s.documentFormCategory,
-                  controller: _categoryLabel,
-                  readOnly: true,
-                  hint: s.documentFormCategoryHint,
-                  onTap: _pickCategory,
-                  errorText: _errors['category'],
-                  suffix: Icon(Icons.expand_more, color: tokens.icon.inactive),
-                ),
-                SizedBox(height: tokens.space.s4),
+                if (widget.renewing) ...[
+                  Text(
+                    _original!.name,
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
+                  SizedBox(height: tokens.space.s2),
+                  Text(
+                    '${s.documentFormExpiryDate} · ${MaterialLocalizations.of(context).formatMediumDate(_original!.expiresOn!)}',
+                  ),
+                  SizedBox(height: tokens.space.s5),
+                ] else ...[
+                  DcoTextField(
+                    key: const Key('document-name'),
+                    label: s.documentFormName,
+                    controller: _name,
+                    hint: s.documentFormNameHint,
+                    errorText: _errors['name'],
+                    onChanged: (_) => setState(() => _errors['name'] = null),
+                  ),
+                  SizedBox(height: tokens.space.s4),
+                  DcoTextField(
+                    key: const Key('document-category'),
+                    label: s.documentFormCategory,
+                    controller: _categoryLabel,
+                    readOnly: true,
+                    hint: s.documentFormCategoryHint,
+                    onTap: _pickCategory,
+                    errorText: _errors['category'],
+                    suffix: Icon(
+                      Icons.expand_more,
+                      color: tokens.icon.inactive,
+                    ),
+                  ),
+                  SizedBox(height: tokens.space.s4),
+                ],
                 DcoTextField(
                   key: const Key('document-expiry'),
-                  label: s.documentFormExpiryDate,
+                  label: widget.renewing
+                      ? s.documentRenewDate
+                      : s.documentFormExpiryDate,
+                  errorText: _errors['expiry'],
                   controller: _expiry,
                   readOnly: true,
-                  hint: s.documentFormNotesHint,
+                  hint: widget.renewing ? null : s.documentFormNotesHint,
                   onTap: _pickExpiry,
                   suffix: _expiresOn == null
                       ? Icon(Icons.expand_more, color: tokens.icon.inactive)
@@ -603,6 +622,10 @@ class _DocumentFormScreenState extends ConsumerState<DocumentFormScreen> {
                   style: Theme.of(context).textTheme.labelLarge,
                 ),
                 SizedBox(height: tokens.space.s3),
+                if (widget.renewing) ...[
+                  Text(s.documentRenewFile),
+                  SizedBox(height: tokens.space.s3),
+                ],
                 if (_processing) ...[
                   const LinearProgressIndicator(),
                   Text(s.attachmentProcessing),
@@ -612,10 +635,14 @@ class _DocumentFormScreenState extends ConsumerState<DocumentFormScreen> {
                   child: _FilePicker(
                     path: _localFilePath,
                     onAdd: _pickFile,
-                    onRemove: () => setState(() {
-                      _draftFiles.discard(_localFilePath);
-                      _localFilePath = null;
-                    }),
+                    onRemove:
+                        widget.isEditing &&
+                            _localFilePath == _original?.localFilePath
+                        ? null
+                        : () => setState(() {
+                            _draftFiles.discard(_localFilePath);
+                            _localFilePath = _original?.localFilePath;
+                          }),
                   ),
                 ),
                 if (_formError != null) ...[
@@ -625,7 +652,7 @@ class _DocumentFormScreenState extends ConsumerState<DocumentFormScreen> {
                     style: TextStyle(color: tokens.status.dangerFg),
                   ),
                 ],
-                if (widget.isEditing && canWrite) ...[
+                if (widget.isEditing && !widget.renewing && canWrite) ...[
                   SizedBox(height: tokens.space.s5),
                   DcoButton(
                     key: const Key('document-delete'),
@@ -640,7 +667,7 @@ class _DocumentFormScreenState extends ConsumerState<DocumentFormScreen> {
           DcoStickyActions(
             secondaryLabel: s.cancel,
             onSecondary: () => context.pop(),
-            primaryLabel: s.save,
+            primaryLabel: widget.renewing ? s.documentRenewAction : s.save,
             onPrimary: canWrite && !_processing && !_saving ? _save : null,
             primaryLoading: _saving,
           ),
@@ -659,7 +686,7 @@ class _FilePicker extends StatelessWidget {
 
   final String? path;
   final VoidCallback onAdd;
-  final VoidCallback onRemove;
+  final VoidCallback? onRemove;
 
   @override
   Widget build(BuildContext context) {
@@ -727,13 +754,14 @@ class _FilePicker extends StatelessWidget {
                 style: TextStyle(color: tokens.text.link),
               ),
             ),
-            TextButton(
-              onPressed: onRemove,
-              child: Text(
-                s.remove,
-                style: TextStyle(color: tokens.status.dangerFg),
+            if (onRemove != null)
+              TextButton(
+                onPressed: onRemove,
+                child: Text(
+                  s.remove,
+                  style: TextStyle(color: tokens.status.dangerFg),
+                ),
               ),
-            ),
           ],
         ),
       ],

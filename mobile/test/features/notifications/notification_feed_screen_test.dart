@@ -28,6 +28,61 @@ import '../maintenance/suggested_items_scope_test.dart' show vehicle;
 void main() {
   GoogleFonts.config.allowRuntimeFetching = false;
 
+  test(
+    'all dated categories are tracked, with one current registration',
+    () async {
+      final car = vehicle('car', 'owner');
+      final db = AppDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
+      final day = DateTime(2027, 1, 2);
+      final docs = [
+        for (final category in DocumentCategory.values)
+          Document(
+            id: category.name,
+            vehicleId: car.id,
+            name: category.name,
+            category: category,
+            expiresOn: day,
+            createdAt: day,
+            updatedAt: day,
+          ),
+        Document(
+          id: 'older',
+          vehicleId: car.id,
+          name: 'older',
+          category: DocumentCategory.registration,
+          expiresOn: DateTime(2026),
+          createdAt: day,
+          updatedAt: day,
+        ),
+      ];
+      final container = ProviderContainer(
+        overrides: [
+          documentExpiryStoreProvider.overrideWithValue(
+            DocumentExpiryStore(db, 'owner'),
+          ),
+          myDrivingLicenseProvider.overrideWith((ref) => null),
+          garageVehiclesProvider.overrideWith((ref) => Stream.value([car])),
+          documentsForVehicleProvider(car.id)
+              .overrideWith((ref) => Stream.value(docs)),
+        ],
+      );
+      addTearDown(container.dispose);
+      container.listen(documentExpirySourcesProvider, (_, _) {});
+      await container.read(garageVehiclesProvider.future);
+      await container.read(documentsForVehicleProvider(car.id).future);
+      expect(
+        container
+            .read(documentExpirySourcesProvider)
+            .tracked
+            .map((item) => item.id),
+        unorderedEquals(
+          DocumentCategory.values.map((category) => category.name),
+        ),
+      );
+    },
+  );
+
   for (final language in ['en', 'my']) {
     for (final brightness in Brightness.values) {
       testWidgets(

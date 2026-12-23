@@ -103,10 +103,6 @@ final documentExpirySourcesProvider = Provider.autoDispose<ExpirySources>((
 
     for (final document in documents) {
       final category = document.category;
-      if (category != DocumentCategory.insurance &&
-          category != DocumentCategory.registration) {
-        continue;
-      }
       final source = ExpirySource(
         id: document.id,
         vehicleId: vehicle.id,
@@ -114,8 +110,8 @@ final documentExpirySourcesProvider = Provider.autoDispose<ExpirySources>((
         expiresOn: document.expiresOn,
       );
       available[source.identity] = source;
-      if (category == DocumentCategory.insurance ||
-          document.id == registrationId) {
+      if (document.expiresOn != null &&
+          (category != DocumentCategory.registration || document.id == registrationId)) {
         tracked.add(source);
       }
     }

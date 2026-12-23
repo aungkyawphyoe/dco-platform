@@ -387,7 +387,10 @@ final goRouterProvider = Provider<GoRouter>((ref) {
                   GoRoute(
                     path: 'new',
                     parentNavigatorKey: rootNavigatorKey,
-                    builder: (context, state) => ExpenseFormScreen(tripId: state.extra is String ? state.extra as String : null),
+                    builder: (context, state) => ExpenseFormScreen(
+                      tripId: state.extra is String ? state.extra as String : null,
+                      renewal: state.extra is Document ? state.extra as Document : null,
+                    ),
                   ),
                   GoRoute(
                     path: 'success',
@@ -494,6 +497,7 @@ final goRouterProvider = Provider<GoRouter>((ref) {
             path: ':documentId/edit',
             parentNavigatorKey: rootNavigatorKey,
             builder: (context, state) => DocumentFormScreen(
+              renewing: state.uri.queryParameters['renew'] == 'true',
               documentId: state.pathParameters['documentId'],
             ),
           ),

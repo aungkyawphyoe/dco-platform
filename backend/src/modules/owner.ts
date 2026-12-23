@@ -1434,6 +1434,10 @@ async function recordVehicleScopedChange(
       .where(and(eq(documents.id, documentId), currentRecord(documents)))
       .returning();
     if (body.links) await replaceDocumentLinks(request, updated.id, row.vehicleId, body.links);
+    if (row.mediaId && updated.mediaId !== row.mediaId) {
+      // Storage refresh checks for other references after this transaction commits.
+      await db().insert(mediaCleanup).values({ mediaId: row.mediaId }).onConflictDoNothing();
+    }
     const payload = await publicDoc(db(), updated);
     await recordVehicleScopedChange(db(), { actorUserId: uid(request), vehicleId: row.vehicleId, entityType: "document", entityId: updated.id, op: "upsert", payload });
     return payload;

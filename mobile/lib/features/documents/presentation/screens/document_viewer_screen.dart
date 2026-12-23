@@ -6,7 +6,10 @@ import 'package:dco_mobile/core/theme/dco_tokens.dart';
 import 'package:dco_mobile/core/widgets/dco_button.dart';
 import 'package:dco_mobile/core/widgets/dco_empty_state.dart';
 import 'package:dco_mobile/features/documents/domain/entities/document.dart';
-import 'package:dco_mobile/features/garage/access_provider.dart';
+
+import '../widgets/document_actions.dart';
+import '../widgets/document_follow_up.dart';
+
 import 'package:dco_mobile/features/garage/providers.dart';
 import 'package:dco_mobile/generated/app_localizations.dart';
 import 'package:flutter/material.dart';
@@ -29,6 +32,7 @@ class _DocumentViewerScreenState extends ConsumerState<DocumentViewerScreen> {
   Document? _document;
   bool _loading = true;
   bool _missing = false;
+  bool _deleting = false;
 
   @override
   void initState() {
@@ -52,6 +56,58 @@ class _DocumentViewerScreenState extends ConsumerState<DocumentViewerScreen> {
         _loading = false;
       });
     }
+  }
+
+  Future<void> _edit(Document doc, {bool renew = false}) async {
+    final path = AppRoutes.documentEdit(doc.id);
+    final renewed = await context.push<Document>(
+      renew ? '$path?renew=true' : path,
+    );
+    if (!mounted) return;
+    final current = await ref.read(documentRepositoryProvider).getById(doc.id);
+    if (!mounted) return;
+    if (current == null) {
+      context.pop();
+      return;
+    }
+    setState(() => _document = current);
+    if (renewed == null ||
+        ref.read(activeVehicleProvider).valueOrNull?.id != current.vehicleId ||
+        !ref.read(canChangeDocumentProvider(current))) {
+      return;
+    }
+    final s = AppLocalizations.of(context)!;
+    final addExpense = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(s.documentRenewed),
+        content: Text(s.documentRenewExpense),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(s.done),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(s.expenseFormAddTitle),
+          ),
+        ],
+      ),
+    );
+    if (mounted &&
+        addExpense == true &&
+        ref.read(activeVehicleProvider).valueOrNull?.id == current.vehicleId) {
+      context.push(AppRoutes.expenseNew, extra: current);
+    }
+  }
+
+  Future<void> _delete(Document doc) async {
+    if (_deleting) return;
+    setState(() => _deleting = true);
+    final deleted = await deleteDocument(context, ref, doc);
+    if (!mounted) return;
+    setState(() => _deleting = false);
+    if (deleted) context.pop();
   }
 
   @override
@@ -79,18 +135,7 @@ class _DocumentViewerScreenState extends ConsumerState<DocumentViewerScreen> {
     }
 
     final doc = _document!;
-    final access = ref.watch(
-      vehicleAccessProvider(
-        ref.watch(vehicleByIdProvider(doc.vehicleId)).valueOrNull,
-      ),
-    );
-    final canEdit =
-        (access.isOwner || ref.watch(driverOrganizationIdProvider) != null) &&
-        access.canEditRecord(doc.createdBy) &&
-        !(ref
-                .watch(recordAdminLockProvider('document:${doc.id}'))
-                .valueOrNull ??
-            (ref.watch(driverOrganizationIdProvider) != null));
+    final canEdit = ref.watch(canChangeDocumentProvider(doc));
     final isImage =
         doc.localFilePath != null &&
         (doc.localFilePath!.endsWith('.jpg') ||
@@ -104,8 +149,15 @@ class _DocumentViewerScreenState extends ConsumerState<DocumentViewerScreen> {
           if (canEdit)
             IconButton(
               tooltip: s.documentViewerEdit,
-              onPressed: () => context.push(AppRoutes.documentEdit(doc.id)),
+              onPressed: _deleting ? null : () => _edit(doc),
               icon: Icon(Icons.edit_outlined, color: tokens.icon.active),
+            ),
+          if (canEdit)
+            IconButton(
+              key: const Key('document-view-delete'),
+              tooltip: s.documentFormDeleteButton,
+              onPressed: _deleting ? null : () => _delete(doc),
+              icon: Icon(Icons.delete_outline, color: tokens.status.dangerFg),
             ),
         ],
       ),
@@ -154,7 +206,19 @@ class _DocumentViewerScreenState extends ConsumerState<DocumentViewerScreen> {
                     .toList(),
               ),
             ),
-          _DocumentInfoBar(document: doc),
+          ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.sizeOf(context).height * .4,
+            ),
+            child: SingleChildScrollView(
+              child: _DocumentInfoBar(
+                document: doc,
+                onRenew: canEdit && !_deleting
+                    ? () => _edit(doc, renew: true)
+                    : null,
+              ),
+            ),
+          ),
         ],
       ),
     );
@@ -233,7 +297,8 @@ class _RemoteDocument extends ConsumerWidget {
 }
 
 class _DocumentInfoBar extends StatelessWidget {
-  const _DocumentInfoBar({required this.document});
+  const _DocumentInfoBar({required this.document, required this.onRenew});
+  final VoidCallback? onRenew;
 
   final Document document;
 
@@ -251,6 +316,27 @@ class _DocumentInfoBar extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
+          if (document.expiresOn != null) ...[
+            Row(
+              children: [
+                Expanded(
+                  child: _InfoRow(
+                    label: s.documentFormExpiryDate,
+                    value: MaterialLocalizations.of(context)
+                        .formatMediumDate(document.expiresOn!),
+                  ),
+                ),
+                if (onRenew != null)
+                  TextButton(
+                    key: const Key('document-renew'),
+                    onPressed: onRenew,
+                    child: Text(s.documentRenewAction),
+                  ),
+              ],
+            ),
+            if (onRenew != null) DocumentFollowUp(document: document),
+            SizedBox(height: tokens.space.s2),
+          ],
           _InfoRow(
             label: s.documentInfoCategory,
             value: _categoryLabel(document.category, s),
@@ -304,24 +390,18 @@ class _InfoRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = context.tokens;
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          '$label: ',
-          style: Theme.of(
-            context,
-          ).textTheme.bodySmall?.copyWith(color: tokens.text.caption),
-        ),
-        Expanded(
-          child: Text(
-            value,
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-              color: valueColor ?? tokens.text.primary,
-            ),
+    return Text.rich(
+      TextSpan(
+        text: '$label: ',
+        style: Theme.of(context).textTheme.bodySmall
+            ?.copyWith(color: tokens.text.caption),
+        children: [
+          TextSpan(
+            text: value,
+            style: TextStyle(color: valueColor ?? tokens.text.primary),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }

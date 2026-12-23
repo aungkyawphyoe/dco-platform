@@ -41,6 +41,32 @@ describe("reusable document attachments", () => {
     expect((await storageUsage(db, { userId })).used_bytes).toBe(8);
   });
 
+  it("releases replaced files on storage refresh only after the last reference is gone", async () => {
+    const { app, db, userId, headers, vehicleId, services } = await setup();
+    const upload = () => storeWithQuota(db, app.media, { id: uuid(), owner: { userId }, vehicleId,
+      purpose: "document", bytes: Buffer.from("%PDF-1.7"), contentType: "application/pdf" });
+    const original = await upload();
+    const replacement = await upload();
+    const linked = await upload();
+    const id = uuid();
+    const created = await app.inject({ method: "POST", url: `/v1/vehicles/${vehicleId}/documents`, headers,
+      payload: { id, name: "Insurance", category: "insurance", media_id: original.id,
+        links: [{ kind: "service_record", record_id: services[0] }] } });
+    expect(created.statusCode).toBe(201);
+    const replace = async (media_id: string) => {
+      const result = await app.inject({ method: "PATCH", url: `/v1/documents/${id}`, headers,
+        payload: { media_id, expires_on: "2029-01-01" } });
+      expect(result.statusCode).toBe(200);
+      expect(result.json().links).toHaveLength(1);
+      const storage = await app.inject({ method: "GET", url: "/v1/users/me/storage", headers });
+      expect(storage.statusCode).toBe(200);
+      return storage.json().used_bytes;
+    };
+    expect(await replace(replacement.id)).toBe(16);
+    await db.update(serviceRecords).set({ receiptMediaId: replacement.id }).where(eq(serviceRecords.id, services[1]));
+    expect(await replace(linked.id)).toBe(16);
+  });
+
   it("rejects cross-vehicle links atomically and removes links on explicit document deletion", async () => {
     const { app, db, headers, vehicleId, services } = await setup();
     const id = uuid();
