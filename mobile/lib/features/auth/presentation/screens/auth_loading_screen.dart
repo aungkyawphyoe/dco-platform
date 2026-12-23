@@ -6,6 +6,7 @@ import '../../../../core/widgets/dco_alert_box.dart';
 import '../../../fleet/providers.dart';
 import '../../../../core/widgets/dco_logo.dart';
 import '../../../../generated/app_localizations.dart';
+import '../session_controller.dart';
 
 class AuthLoadingScreen extends ConsumerWidget {
   const AuthLoadingScreen({super.key});
@@ -14,7 +15,11 @@ class AuthLoadingScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final tokens = context.tokens;
     final s = AppLocalizations.of(context)!;
-    final failed = ref.watch(entitlementsProvider).hasError;
+    final session = ref.watch(sessionControllerProvider);
+    final restoreFailed = session.error is SessionRestoreFailure;
+    final failed =
+        !session.isLoading &&
+        (restoreFailed || ref.watch(entitlementsProvider).hasError);
     return Scaffold(
       body: Center(
         child: Padding(
@@ -29,7 +34,13 @@ class AuthLoadingScreen extends ConsumerWidget {
                   title: s.authServiceUnavailable,
                   message: s.authLoadAccessFailed,
                   actionLabel: s.retry,
-                  onAction: () => ref.invalidate(entitlementsProvider),
+                  onAction: () {
+                    if (restoreFailed) {
+                      ref.invalidate(sessionControllerProvider);
+                    } else {
+                      ref.invalidate(entitlementsProvider);
+                    }
+                  },
                 ),
               ] else
                 CircularProgressIndicator(color: tokens.text.accent),

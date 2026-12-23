@@ -1,7 +1,7 @@
 name: dco_mobile
 description: AutoX owner app — digital garage, offline-first.
 publish_to: 'none'
-version: 1.1.0+11
+version: 1.0.0+12
 
 environment:
   sdk: ^3.13.0

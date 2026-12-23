@@ -6,6 +6,14 @@ import 'api_error.dart';
 // Private fields with public constructor names.
 // ignore_for_file: prefer_initializing_formals
 
+// A gateway can return its own 401. Only this API response rejects the session.
+bool isRefreshRejected(DioException error) =>
+    error.response?.statusCode == 401 &&
+    switch (error.response?.data) {
+      {'error': {'code': 'invalid_refresh'}} => true,
+      _ => false,
+    };
+
 typedef RefreshTokens =
     Future<({String accessToken, String refreshToken})?> Function();
 

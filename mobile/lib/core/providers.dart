@@ -55,6 +55,7 @@ import 'config/app_config.dart';
 import 'database/app_database.dart';
 import 'media/media_api.dart';
 import 'media/document_cache.dart';
+import 'network/auth_interceptor.dart' show isRefreshRejected;
 import 'network/dio_client.dart';
 import 'notifications/flutter_local_notification_client.dart';
 import 'notifications/local_notification_client.dart';
@@ -201,6 +202,7 @@ final dioProvider = Provider<Dio>((ref) {
       final bare = Dio(
         BaseOptions(
           baseUrl: config.apiBaseUrl,
+          followRedirects: false,
           connectTimeout: const Duration(seconds: 15),
           receiveTimeout: const Duration(seconds: 20),
           headers: const {
@@ -242,20 +244,9 @@ final dioProvider = Provider<Dio>((ref) {
           refreshToken: session.refreshToken,
         );
       } on DioException catch (error) {
-        if (error.response?.statusCode == 401 &&
-            tokens.generation == generation &&
-            await tokens.readRefreshToken() == refresh) {
-          final cached = await tokens.readUserJson();
-          if (cached != null) {
-            final userId = (jsonDecode(cached) as Map)['id'] as String?;
-            if (userId != null) {
-              try {
-                await ref.read(accountLifecycleProvider).lock(userId);
-              } catch (_) {
-                /* The session gate stays locked in memory. */
-              }
-            }
-          }
+        if (isRefreshRejected(error) &&
+            await tokens.readRefreshToken() == refresh &&
+            tokens.generation == generation) {
           try {
             await tokens.clear();
           } finally {

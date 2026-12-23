@@ -114,6 +114,9 @@ final goRouterProvider = Provider<GoRouter>((ref) {
       final onSplash = location == AppRoutes.splash;
       final onChangePassword = location == AppRoutes.changePassword;
 
+      if (session.error is SessionRestoreFailure) {
+        return onSplash ? null : AppRoutes.splash;
+      }
       if (session.isLoading) {
         // Keep entered credentials and validation feedback mounted during login/signup.
         if (onAuth) return null;

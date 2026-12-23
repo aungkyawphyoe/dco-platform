@@ -16,9 +16,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/analytics/analytics.dart';
 import '../../../core/providers.dart';
-import '../../../core/gating/trusted_clock.dart';
 import '../domain/auth_failure.dart';
 import '../domain/entities/session.dart';
+
+class SessionRestoreFailure implements Exception {
+  const SessionRestoreFailure(this.cause);
+  final Object cause;
+}
 
 class SessionController extends AsyncNotifier<Session?> {
   bool _changingAccount = false;
@@ -56,6 +60,7 @@ class SessionController extends AsyncNotifier<Session?> {
 
   @override
   Future<Session?> build() async {
+    _restoring = true;
     try {
       final lifecycle = ref.read(accountLifecycleProvider);
       try {
@@ -63,23 +68,7 @@ class SessionController extends AsyncNotifier<Session?> {
       } finally {
         _publishLifecycle();
       }
-      final cached = await ref.read(tokenStoreProvider).readUserJson();
-      Session? session;
-      try {
-        session = await ref.read(authRepositoryProvider).restoreSession();
-      } catch (_) {
-        if (cached != null) {
-          final owner = (jsonDecode(cached) as Map)['id'] as String?;
-          if (owner != null) await lifecycle.lock(owner);
-        }
-        _publishLifecycle();
-        rethrow;
-      }
-      if (session == null && cached != null) {
-        final owner = (jsonDecode(cached) as Map)['id'] as String?;
-        if (owner != null) await lifecycle.lock(owner);
-        _publishLifecycle();
-      }
+      final session = await ref.read(authRepositoryProvider).restoreSession();
       if (session != null &&
           lifecycle.lockedUserId != null &&
           lifecycle.lockedUserId != session.user.id) {
@@ -99,6 +88,8 @@ class SessionController extends AsyncNotifier<Session?> {
         await ref.read(entryPreferencesProvider.notifier).complete();
       }
       return session;
+    } catch (error, stack) {
+      Error.throwWithStackTrace(SessionRestoreFailure(error), stack);
     } finally {
       _restoring = false;
     }
@@ -268,29 +259,6 @@ class SessionController extends AsyncNotifier<Session?> {
     ref.read(accountLockProvider.notifier).state = lifecycle.lockedUserId;
     ref.read(accountCleanupPendingProvider.notifier).state =
         lifecycle.cleanupPending;
-  }
-
-  Future<void> checkSessionDeadline() async {
-    final current = state.valueOrNull;
-    if (current == null || _changingAccount) return;
-    final tokens = ref.read(tokenStoreProvider);
-    final generation = tokens.generation;
-    final refresh = await tokens.readRefreshToken();
-    if (refresh == null ||
-        tokens.generation != generation ||
-        !identical(state.valueOrNull, current) ||
-        _changingAccount)
-      return;
-    final expiresAt = jwtExpiresAt(refresh);
-    if (expiresAt != null && !DateTime.now().isBefore(expiresAt)) {
-      // The account lock and outbox are retained for reauthentication.
-      final cleared = tokens.clear();
-      try {
-        await sessionExpired();
-      } finally {
-        await cleared;
-      }
-    }
   }
 
   Future<void> sessionExpired() async {

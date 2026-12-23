@@ -27,11 +27,24 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+class _UnavailableTokenStore extends MemoryTokenStore {
+  bool unavailable = true;
+
+  @override
+  Future<String?> readRefreshToken() async {
+    if (unavailable) throw StateError('Storage unavailable');
+    return super.readRefreshToken();
+  }
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   GoogleFonts.config.allowRuntimeFetching = false;
 
-  Future<AppDatabase> pumpSignedInApp(WidgetTester tester) async {
+  Future<AppDatabase> pumpApp(
+    WidgetTester tester,
+    MemoryTokenStore tokens,
+  ) async {
     final database = AppDatabase(NativeDatabase.memory());
 
     await tester.pumpWidget(
@@ -45,7 +58,7 @@ void main() {
               analyticsEnabled: false,
             ),
           ),
-          tokenStoreProvider.overrideWithValue(MemoryTokenStore()),
+          tokenStoreProvider.overrideWithValue(tokens),
           licenseStoreProvider.overrideWithValue(MemoryLicenseStore()),
           licenseKeyringProvider.overrideWith((ref) async => const []),
           appDatabaseProvider.overrideWithValue(database),
@@ -60,6 +73,28 @@ void main() {
 
     await tester.pumpAndSettle();
 
+    return database;
+  }
+
+  testWidgets('failed startup stays on splash until session restore retries', (
+    tester,
+  ) async {
+    final tokens = _UnavailableTokenStore();
+    final database = await pumpApp(tester, tokens);
+    addTearDown(database.close);
+    expect(find.text('Retry'), findsOneWidget);
+    expect(find.byType(LoginScreen), findsNothing);
+    expect(find.text('A home for your car'), findsNothing);
+
+    tokens.unavailable = false;
+    await tester.tap(find.text('Retry'));
+    await tester.pumpAndSettle();
+    expect(find.text('A home for your car'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  Future<AppDatabase> pumpSignedInApp(WidgetTester tester) async {
+    final database = await pumpApp(tester, MemoryTokenStore());
     expect(find.text('A home for your car'), findsOneWidget);
 
     await tester.tap(find.text('Skip'));

@@ -1,7 +1,6 @@
 import 'dart:convert';
 
 import '../../../../core/storage/token_store.dart';
-import '../../../../core/gating/trusted_clock.dart';
 import '../../domain/auth_failure.dart';
 import '../../domain/entities/session.dart';
 import '../../domain/repositories/auth_repository.dart';
@@ -25,13 +24,11 @@ class AuthRepositoryImpl implements AuthRepository {
     final generation = _tokenStore.generation;
     final refresh = await _tokenStore.readRefreshToken();
     if (refresh == null || refresh.isEmpty) return null;
-    final expiresAt = jwtExpiresAt(refresh);
-    final expired = expiresAt != null && !DateTime.now().isBefore(expiresAt);
     final cached = await _readCachedSession(refresh);
     if (_tokenStore.generation != generation) return null;
-    // API requests can refresh the access token when the server rejects it.
-    // A slow connection must not delay access to an unexpired local session.
-    if (expiresAt != null && !expired && cached != null) return cached;
+    // The server checks credentials on API requests. Local access must not
+    // depend on the device clock or a successful network round trip.
+    if (cached != null) return cached;
 
     try {
       final session = await _remote.refresh(refreshToken: refresh);
@@ -40,14 +37,9 @@ class AuthRepositoryImpl implements AuthRepository {
     } on AuthFailure catch (failure) {
       if (_tokenStore.generation != generation) return null;
       final rejected =
-          expired ||
           failure is InvalidCredentialsFailure ||
           failure is SessionExpiredFailure ||
           failure is ForbiddenFailure;
-      if ((!rejected || refresh.startsWith('mock_refresh_')) &&
-          cached != null) {
-        return cached;
-      }
       if (!rejected) rethrow;
       await _tokenStore.clear();
       return null;
@@ -59,11 +51,9 @@ class AuthRepositoryImpl implements AuthRepository {
     final access = await _tokenStore.readAccessToken();
     if (userJson == null || access == null || access.isEmpty) return null;
     try {
-      return Session(
-        accessToken: access,
-        refreshToken: refresh,
-        user: User.fromJson(jsonDecode(userJson) as Map<String, dynamic>),
-      );
+      final user = User.fromJson(jsonDecode(userJson) as Map<String, dynamic>);
+      if (user.id.trim().isEmpty) return null;
+      return Session(accessToken: access, refreshToken: refresh, user: user);
     } on FormatException {
       return null;
     } on TypeError {

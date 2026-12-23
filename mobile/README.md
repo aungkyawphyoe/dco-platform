@@ -59,6 +59,19 @@ release bundle used version code 8:
 flutter build appbundle --release --dart-define-from-file=config/prod.json --dart-define=DCO_TRIP_GPS=true --build-name=1.0.1 --build-number=9
 ```
 
+### iOS
+
+```sh
+FIREBASE_ANALYTICS_WITHOUT_ADID=true flutter build ipa --release \
+  --dart-define-from-file=config/prod.json \
+  --dart-define=DCO_MOCK_AUTH=false \
+  --dart-define=DCO_TRIP_GPS=true \
+  --build-name=1.0.0 \
+  --build-number=12
+
+open build/ios/archive/Runner.xcarchive
+```
+
 If Play reports deprecated window APIs after processing the bundle, compare
 its method list with `build/app/outputs/mapping/release/mapping.txt` for that
 build. Flutter and AndroidX retain compatibility calls for older Android

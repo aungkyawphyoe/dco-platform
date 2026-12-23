@@ -91,6 +91,16 @@ class DioAuthRemoteDataSource implements AuthRemoteDataSource {
       );
       return Session.fromJson(response.data!);
     } on DioException catch (error) {
+      if (path == '/auth/refresh') {
+        if (isRefreshRejected(error)) throw const SessionExpiredFailure();
+        final failure = _toFailure(error);
+        if (failure is InvalidCredentialsFailure ||
+            failure is SessionExpiredFailure ||
+            failure is ForbiddenFailure) {
+          throw const NetworkAuthFailure();
+        }
+        throw failure;
+      }
       throw _toFailure(error);
     }
   }

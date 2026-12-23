@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:dco_mobile/core/config/app_config.dart';
 import 'package:dco_mobile/core/database/app_database.dart';
@@ -13,13 +14,18 @@ import 'package:dco_mobile/core/sync/outbox_writer.dart';
 import 'package:dco_mobile/core/sync/sync_api.dart';
 import 'package:dco_mobile/features/auth/domain/auth_failure.dart';
 import 'package:dco_mobile/features/auth/presentation/session_controller.dart';
+import 'package:dio/dio.dart';
 import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+
 import '../../core/sync/sync_engine_test.dart' show FakeSyncApi, FakeMediaApi;
 
+class _LocalHttp extends HttpOverrides {}
+
 void main() {
+  late HttpServer server;
   TestWidgetsFlutterBinding.ensureInitialized();
   late AppDatabase db;
   late ProviderContainer container;
@@ -29,6 +35,7 @@ void main() {
   var failCleanup = false;
   setUp(() async {
     failCleanup = false;
+    server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     db = AppDatabase(NativeDatabase.memory());
     tokens = MemoryTokenStore();
     final notifications = NoopLocalNotificationClient();
@@ -52,8 +59,8 @@ void main() {
         licenseStoreProvider.overrideWithValue(licenses),
         localNotificationClientProvider.overrideWithValue(notifications),
         appConfigProvider.overrideWithValue(
-          const AppConfig(
-            apiBaseUrl: 'http://localhost:8080/v1',
+          AppConfig(
+            apiBaseUrl: 'http://127.0.0.1:${server.port}/v1',
             jwtOwnerAud: 'dco-owner',
             mockAuth: true,
             analyticsEnabled: false,
@@ -67,6 +74,7 @@ void main() {
   });
   tearDown(() async {
     container.dispose();
+    await server.close(force: true);
     await db.close();
   });
 
@@ -179,31 +187,75 @@ void main() {
     },
   );
 
+  test('incomplete cache cannot replace the original account lock', () async {
+    final first = await login('first@test.local');
+    await queue(first);
+    await tokens.writeSession(
+      accessToken: '',
+      refreshToken: '',
+      userJson: '{"id":" "}',
+    );
+    container.invalidate(sessionControllerProvider);
+    expect(await container.read(sessionControllerProvider.future), isNull);
+    expect(lifecycle.lockedUserId, first);
+    expect(await db.select(db.outboxEntries).get(), isNotEmpty);
+  });
+
+  Future<void> rejectedRequest(String code) async {
+    final paths = <String>[];
+    server.listen((request) async {
+      paths.add(request.uri.path);
+      await request.drain<void>();
+      request.response
+        ..statusCode = 401
+        ..headers.contentType = ContentType.json
+        ..write(
+          jsonEncode({
+            'error': {'code': code},
+          }),
+        );
+      await request.response.close();
+    });
+    await HttpOverrides.runWithHttpOverrides(() async {
+      await expectLater(
+        container.read(dioProvider).get('/me'),
+        throwsA(isA<DioException>()),
+      );
+    }, _LocalHttp());
+    expect(paths, ['/v1/me', '/v1/auth/refresh']);
+  }
+
   test(
-    'expired session permits only its original account to reauthenticate',
+    'unrecognized 401 during refresh preserves session and pending work',
     () async {
       final first = await login('first@test.local');
       await queue(first);
-      final session = container.read(sessionControllerProvider).requireValue!;
-      final claims = base64Url.encode(utf8.encode('{"exp":1}'));
-      await tokens.writeSession(
-        accessToken: session.accessToken,
-        refreshToken: 'header.$claims.signature',
-        userJson: jsonEncode(session.user.toJson()),
+      final refresh = await tokens.readRefreshToken();
+      await rejectedRequest('proxy_auth');
+      expect(await tokens.readRefreshToken(), refresh);
+      expect(
+        container.read(sessionControllerProvider).valueOrNull?.user.id,
+        first,
       );
-      await container
-          .read(sessionControllerProvider.notifier)
-          .checkSessionDeadline();
-      expect(await tokens.readRefreshToken(), isNull);
-      await expectLater(
-        login('second@test.local'),
-        throwsA(isA<ApiAuthFailure>()),
-      );
-      expect(lifecycle.lockedUserId, first);
       expect(await db.select(db.outboxEntries).get(), isNotEmpty);
-      expect(await login('first@test.local'), first);
     },
   );
+
+  test('confirmed refresh rejection permits only its original account to reauthenticate', () async {
+    final first = await login('first@test.local');
+    await queue(first);
+    await rejectedRequest('invalid_refresh');
+    expect(container.read(sessionControllerProvider).valueOrNull, isNull);
+    expect(await tokens.readRefreshToken(), isNull);
+    await expectLater(
+      login('second@test.local'),
+      throwsA(isA<ApiAuthFailure>()),
+    );
+    expect(lifecycle.lockedUserId, first);
+    expect(await db.select(db.outboxEntries).get(), isNotEmpty);
+    expect(await login('first@test.local'), first);
+  });
+
   test(
     'failed cleanup hides the account and blocks another login until cleanup completes',
     () async {

@@ -35,22 +35,16 @@ class DcoApp extends ConsumerStatefulWidget {
 }
 
 class _DcoAppState extends ConsumerState<DcoApp> with WidgetsBindingObserver {
-  Timer? _sessionDeadlineCheck;
-
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _sessionDeadlineCheck = Timer.periodic(const Duration(minutes: 1), (_) {
-      unawaited(_checkSessionDeadline());
-    });
     // Cold-start license refresh behind the cached gate (decision 14).
     unawaited(_refreshLicenseIfStale());
   }
 
   @override
   void dispose() {
-    _sessionDeadlineCheck?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -61,20 +55,11 @@ class _DcoAppState extends ConsumerState<DcoApp> with WidgetsBindingObserver {
       ref.invalidate(notificationDayProvider);
       ref.read(reminderSyncControllerProvider).schedule();
       ref.invalidate(myDrivingLicenseProvider);
-      unawaited(_checkSessionDeadline(syncOnResume: true));
-      unawaited(_refreshLicenseIfStale());
-      unawaited(ref.read(playBillingProvider.notifier).reload());
-    }
-  }
-
-  Future<void> _checkSessionDeadline({bool syncOnResume = false}) async {
-    try {
-      await ref.read(sessionControllerProvider.notifier).checkSessionDeadline();
-      if (mounted && syncOnResume && ref.read(currentUserIdProvider) != null) {
+      if (ref.read(currentUserIdProvider) != null) {
         ref.read(syncEngineProvider).requestSync();
       }
-    } catch (error) {
-      debugPrint('Session deadline check failed: ${error.runtimeType}');
+      unawaited(_refreshLicenseIfStale());
+      unawaited(ref.read(playBillingProvider.notifier).reload());
     }
   }
 

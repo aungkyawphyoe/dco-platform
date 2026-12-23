@@ -1,8 +1,10 @@
 import 'dart:convert';
 import 'dart:io';
+
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
+
 import '../database/app_database.dart';
 import '../notifications/local_notification_client.dart';
 import 'token_store.dart';
@@ -98,9 +100,24 @@ class AccountLifecycle {
     Object error,
     StackTrace stack,
   ) {
+    _initialization = null;
     cleanupPending = true;
     Error.throwWithStackTrace(error, stack);
   });
+
+  Future<String?> _cachedOwner() async {
+    final cached = await tokens.readUserJson();
+    if (cached == null) return null;
+    try {
+      if (jsonDecode(cached) case {'id': String id} when id.trim().isNotEmpty) {
+        return id;
+      }
+    } on FormatException {
+      return null;
+    }
+    return null;
+  }
+
   Future<void> _initialize() async {
     final saved = await journal.read();
     lockedUserId = saved?['locked_user_id'] as String?;
@@ -117,22 +134,21 @@ class AccountLifecycle {
         // Keychain credentials can outlive an iOS installation.
         await purge();
       } else {
-        final cached = await tokens.readUserJson();
-        lockedUserId = cached == null
-            ? profiles.firstOrNull?.userId
-            : (jsonDecode(cached) as Map)['id'] as String?;
-        lockedUserId ??=
-            queued.firstOrNull?.userId ?? notes.firstOrNull?.userId;
+        lockedUserId =
+            await _cachedOwner() ??
+            profiles.firstOrNull?.userId ??
+            queued.firstOrNull?.userId ??
+            notes.firstOrNull?.userId;
       }
       await _save();
     }
     if (saved != null && lockedUserId == null && !cleanupPending) {
       final profiles = await primary.select(primary.userProfiles).get();
       final queued = await primary.select(primary.outboxEntries).get();
-      final cached = await tokens.readUserJson();
-      lockedUserId = cached == null
-          ? profiles.firstOrNull?.userId ?? queued.firstOrNull?.userId
-          : (jsonDecode(cached) as Map)['id'] as String?;
+      lockedUserId =
+          await _cachedOwner() ??
+          profiles.firstOrNull?.userId ??
+          queued.firstOrNull?.userId;
       if (lockedUserId != null) await _save();
     }
     if (cleanupPending) await purge();

@@ -205,7 +205,8 @@ Failure → status "failed" → retry
 # Error States
 
 - Offline queued (expected)
-- Auth expired and refresh failed → session expired, stop sync, send to login; keep outbox
+- If refresh fails temporarily, retain the session and outbox. Retry on the next sync opportunity.
+- If the refresh endpoint returns HTTP 401 with `invalid_refresh`, pause sync and keep pending work for the original account. Resume after that account signs in again.
 - Conflict applied (silent except support log)
 - Media upload failed, metadata saved (retry media)
 - Server unreachable

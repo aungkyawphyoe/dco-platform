@@ -86,9 +86,11 @@ Social sign-in preserves email/password entry when a provider is unavailable. In
 - The existing confirmation warns that local data, files, all app preferences, and local-only Notes are deleted; synced records can be restored from the server. Notes cannot be restored.
 - Normal sign-out first syncs pending writes and uploads. Failed sync blocks logout with Retry or Cancel; permanently rejected or unrecoverable work may be explicitly discarded only after a second confirmation showing the pending change/upload counts.
 - Cleanup removes user rows from personal and fleet databases, queued uploads, managed files and caches, credentials, licenses, and notifications. A durable cleanup marker blocks another login and retries cleanup on launch if any step fails.
-- Session expiry retains local data locked to the original account. Only that account can reauthenticate until cleanup succeeds. Account switching must complete the same logout process. Requests from an old session cannot restore credentials or update the next account.
+- Restore a complete cached account without waiting for the network. Local token expiry alone must never sign the user out at launch, on resume, or during use. Keep the existing account, organization, and license checks.
+- Preserve credentials on connection failures, timeouts, rate limits, service errors, and unrecognized gateway responses. If the app cannot restore the account safely, show Retry without opening another account.
+- When the refresh endpoint returns HTTP 401 with `invalid_refresh`, pause sync and request sign-in. Keep local data locked to the original account. Only that account can reauthenticate until cleanup succeeds. Account switching must complete the same logout process. Requests from an old session cannot restore credentials or update the next account.
 - A fresh installation clears surviving secure credentials before restoring a session.
-- Only user-requested sign-out is confirmed. Session expiry, account deletion, and required re-authentication transitions remain automatic.
+- Only user-requested sign-out is confirmed. Confirmed server rejection, account deletion, and required reauthentication remain automatic.
 
 ## Post-login tour — 1 November 2026
 

@@ -50,9 +50,6 @@ class TrustedClock {
 /// live in secure storage, out of reach of local DB editors).
 DateTime? jwtIssuedAt(String jwt) => _jwtTime(jwt, 'iat');
 
-/// Local session deadline from the server-issued refresh JWT in secure storage.
-DateTime? jwtExpiresAt(String jwt) => _jwtTime(jwt, 'exp');
-
 DateTime? _jwtTime(String jwt, String claim) {
   final parts = jwt.split('.');
   if (parts.length != 3) return null;

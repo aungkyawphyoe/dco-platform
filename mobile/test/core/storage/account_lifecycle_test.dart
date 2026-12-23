@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'dart:convert';
+
 import 'package:dco_mobile/core/database/app_database.dart';
 import 'package:dco_mobile/core/notifications/local_notification_client.dart';
 import 'package:dco_mobile/core/storage/account_lifecycle.dart';
@@ -9,6 +10,16 @@ import 'package:dco_mobile/core/sync/outbox_writer.dart';
 import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+class _UnavailableJournal extends MemoryLifecycleJournal {
+  bool unavailable = true;
+
+  @override
+  Future<Map<String, dynamic>?> read() async {
+    if (unavailable) throw const FileSystemException();
+    return super.read();
+  }
+}
 
 void main() {
   late AppDatabase db;
@@ -20,6 +31,26 @@ void main() {
     notifications = NoopLocalNotificationClient();
   });
   tearDown(() => db.close());
+
+  test('startup retry reads the account lock after storage recovers', () async {
+    final journal = _UnavailableJournal()
+      ..value = {'installed': true, 'locked_user_id': 'owner'};
+    final lifecycle = AccountLifecycle(
+      primary: db,
+      tokens: tokens,
+      notifications: notifications,
+      journal: journal,
+      clearSecrets: () async {},
+    );
+    await expectLater(
+      lifecycle.initialize(),
+      throwsA(isA<FileSystemException>()),
+    );
+    journal.unavailable = false;
+    await lifecycle.initialize();
+    expect(lifecycle.lockedUserId, 'owner');
+    expect(lifecycle.cleanupPending, isFalse);
+  });
 
   test(
     'fresh installation removes surviving credentials before restore',
