@@ -1,156 +1,280 @@
-# Azure Manual Deployment Guide
+# Deploy the AutoX API to Azure Container Apps
 
-Step-by-step guide for deploying the AutoX backend API to Azure Container Apps. Use this when `azd deploy` is unavailable or when you need fine-grained control over the deployment.
+Use this runbook for every production backend release, including releases with the web apps. Start in the repository root. Run the Bash blocks in order in one terminal. Stop on any failed command.
 
-> **Operational change: migrations are not applied at startup.**
+> **For operators and AI agents**
 >
-> Every backend deploy must apply migrations first, with the administrator credential (`database-url`), before deploying the image. The API runs as `dco_app`, which has DML rights only (`DB_MIGRATE_ON_START=off`). A build that expects new schema without a prior migration fails at query time, not at boot — the revision still reports healthy. See [Step 2.5](#step-25--apply-migrations-out-of-band) and the [database boundary](security-database-boundary.md).
-
-```bash
-cd backend
-ADMIN_DATABASE_URL=$(az containerapp secret show --name dco-api-24739 --resource-group dco-rg \
-  --secret-name database-url --query value -o tsv)
-DATABASE_URL="$ADMIN_DATABASE_URL" npm run db:migrate:compiled
-```
-
----
+> For a routine release, change only the image of the existing Container App. Preserve every environment setting, secret reference, app secret, registry, identity, ingress rule, and scale setting. Never reconstruct the environment from this page. Never run `azd up`, provision infrastructure, or apply [the provisioning template](../infra/app.bicep) as a release step. A previous environment replacement disabled Google sign-in and license signing while health checks still passed.
 
 ## Prerequisites
 
-- Azure CLI logged in (`az login`)
-- Subscription set (`az account set --subscription <id>`)
-- Docker running locally (for local builds) or use ACR Tasks (cloud builds)
-- Access to the `dco-rg` resource group
+Use Azure CLI with Container Apps support, Node.js 22 or later, npm, Bash, curl, and jq. Use a trusted terminal with shell tracing off. Never print connection strings, tokens, secret values, complete app JSON, or raw logs. Do not use `--debug`. Use an approved migration host with database access. Keep the production firewall closed.
 
----
+| Resource | Production target |
+|---|---|
+| Subscription | `ebd8a960-72c8-4898-af1b-c9881be9a4bc` |
+| Resource group and app | `dco-rg` and `dco-api-24739` |
+| Container Apps environment | `autox-prod-env` |
+| Registry and repository | `autoxacrebd8a960.azurecr.io/dco-api` |
+| PostgreSQL server and database | `autox-pg-hk-ebd8a960.postgres.database.azure.com` and `dco_baseline` |
+| API | `https://api.autoxmm.com/v1` |
 
-## Resource Map
+## Capture the serving revision
 
-| Resource | Name | Purpose |
-|----------|------|---------|
-| Resource Group | `dco-rg` | All resources live here |
-| Container App | `dco-api-24739` | The running API |
-| Container Registry | `dcoacr24739` | Docker image storage |
-| PostgreSQL | `dco-pg-24739` | Database |
-| Managed Environment | `dco-env-24739` | Container Apps environment |
-| Log Analytics | `log-24739` | Logs and diagnostics |
-| App Insights | `appi-24739` | Telemetry |
+Sign in with `az login` if necessary. Start a fresh Bash session. Keep the baseline file until verification or rollback finishes.
 
-**Production URL:** `https://api.autoxmm.com/v1` (custom domain; CNAME → `dco-api-24739.wonderfulplant-4ba5225f.southeastasia.azurecontainerapps.io`)
+```bash
+set +x
+set -eo pipefail
+az account set --subscription ebd8a960-72c8-4898-af1b-c9881be9a4bc
+BASELINE=$(mktemp)
+printf 'Keep this baseline path for recovery: %s\n' "$BASELINE"
+node docs/check-api-release.mjs > "$BASELINE"
+SOURCE=$(jq -er .revision "$BASELINE")
+OLD_IMAGE=$(jq -er .image "$BASELINE")
+printf 'Serving revision %s\nRollback image %s\n' "$SOURCE" "$OLD_IMAGE"
+```
 
----
+The [read-only checker](check-api-release.mjs) queries the revision that receives traffic. It requires one healthy, running revision with 100% traffic in single revision mode. The latest and ready revisions must match that revision. The file contains release metadata and secret names. The checker never calls the secret value API. It compares revision settings in memory and omits their values from the snapshot.
+
+If the checker stops, [inspect the serving revision](#inspect-the-serving-revision). Resolve the discrepancy before a routine release. Do not use the latest template to repair a failed latest revision.
+
+If the shell exits, start Bash again with `set -eo pipefail`. Set `BASELINE` to the saved path. Reload `SOURCE` and `OLD_IMAGE` from that file with the two `jq` commands above. Restore `IMAGE` from the target digest. Never overwrite the original baseline with the failed deployment.
+
+Run [the Google start check](#check-google-sign-in-start) before rollout. Complete Google sign-in and [verify paid access](#verify-authentication-and-signed-access) with a production test account. Record the results with the source revision. If either fails, investigate before shipping unrelated changes.
 
 ## Step 1 — Build the Docker Image
 
-### Option A: Local build (Docker Desktop running)
+Review the backend changes. Build and test the exact source you intend to ship. ACR builds the local files you supply, including uncommitted changes. Use the same checkout for migrations.
 
 ```bash
-cd backend/
-docker build -t dcoacr24739.azurecr.io/dco-api:<tag> .
-docker push dcoacr24739.azurecr.io/dco-api:<tag>
+git status --short -- backend
+(cd backend && npm ci && npm run build)
+TAG="api-$(date -u +%Y%m%d%H%M%S)-$(git rev-parse --short HEAD)"
+ACR=autoxacrebd8a960
 ```
 
-### Option B: ACR Task (no Docker needed)
+Choose one build method. Use a fresh tag for every attempt. Never reuse `latest`.
+
+### Option A. Build in Azure
+
+Copy only the inputs used by [the API Dockerfile](../backend/Dockerfile). This excludes local credentials, test files, and build output.
 
 ```bash
-az acr build \
-  --registry dcoacr24739 \
-  --image dco-api:<tag> \
-  --image dco-api:latest \
-  --file backend/Dockerfile \
-  backend/
+CONTEXT=$(mktemp -d)
+cp -R backend/{Dockerfile,package.json,package-lock.json,tsconfig.json,src,drizzle} "$CONTEXT/"
+az acr build --registry "$ACR" --image "dco-api:$TAG" --platform linux/amd64 "$CONTEXT"
 ```
 
-ACR Tasks build in the cloud and push directly. Takes ~90 seconds.
+### Option B. Build with Docker Desktop
 
-**Tag convention:** `v1.3.5`, `v1.4.0`, etc. Always rebuild if the previous image can't be pulled (corrupted layers happen).
-
----
+```bash
+az acr login --name "$ACR"
+docker buildx build --platform linux/amd64 --push \
+  --tag "$ACR.azurecr.io/dco-api:$TAG" backend
+```
 
 ## Step 2 — Verify Image Exists in ACR
 
+Resolve the tag to a digest with [Azure CLI](https://learn.microsoft.com/cli/azure/acr/repository#az-acr-repository-show). Use the digest in every rollout step.
+
 ```bash
-az acr repository show-manifests \
-  --name dcoacr24739 \
-  --repository dco-api \
-  --query "[?contains(tags, '<tag>')].{digest:digest, tags:tags, timestamp:timestamp}" \
-  --output table
+DIGEST=$(az acr repository show --name "$ACR" --image "dco-api:$TAG" --query digest -o tsv)
+[[ "$DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "STOP: invalid digest"; exit 1; }
+IMAGE="$ACR.azurecr.io/dco-api@$DIGEST"
+printf 'Target image %s\n' "$IMAGE"
 ```
 
-Confirm the digest is present and the timestamp is recent.
-
----
+If the digest matches `$OLD_IMAGE`, stop. There is no image change to deploy. For an intentional configuration change, use [the configuration procedure](#change-configuration-deliberately).
 
 ## Step 2.5 — Apply migrations (out of band)
 
-Production runs the API with `DB_MIGRATE_ON_START=off`, so the API process never issues DDL. Apply schema changes before deploying the image that needs them, using the administrator credential (`database-url`), never the runtime credential (`database-url-app`).
+Run the compiled migration runner before every backend release, even when the diff adds no SQL. The runner validates the ledger and applies pending migrations once. Production sets `DB_MIGRATE_ON_START=off`. Read [the database boundary](security-database-boundary.md) and [the baseline procedure](database-baseline.md) before changing schema.
+
+The database server hosts both `dco` and `dco_baseline`. Use the **baseline** migration secret. Never fall back to the legacy `database-url` or use an administrator credential for the API. The block below checks the URL before starting the runner. It keeps credentials out of shell arguments, console output, and shell history.
 
 ```bash
-cd backend
-# ADMIN_DATABASE_URL is the `database-url` secret value.
-ADMIN_DATABASE_URL=$(az containerapp secret show --name dco-api-24739 --resource-group dco-rg \
-  --secret-name database-url --query value -o tsv)
-DATABASE_URL="$ADMIN_DATABASE_URL" npm run db:migrate:compiled
+(
+  cd backend
+  node --input-type=module <<'NODE'
+import { execFileSync } from 'node:child_process';
+const options = { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] };
+try {
+  const url = execFileSync('az', [
+    'containerapp', 'secret', 'show', '-g', 'dco-rg', '-n', 'dco-api-24739',
+    '--subscription', 'ebd8a960-72c8-4898-af1b-c9881be9a4bc',
+    '--secret-name', 'database-url-baseline', '--query', 'value', '-o', 'tsv',
+    '--only-show-errors',
+  ], options).trim();
+  const target = new URL(url);
+  if (!['postgres:', 'postgresql:'].includes(target.protocol) ||
+      target.hostname !== 'autox-pg-hk-ebd8a960.postgres.database.azure.com' ||
+      target.pathname !== '/dco_baseline' || target.username !== 'dcoadmin' ||
+      target.searchParams.has('host') || target.searchParams.has('database') ||
+      target.searchParams.has('user')) {
+    throw new Error();
+  }
+  execFileSync('npm', ['run', 'db:migrate:compiled'], {
+    ...options, env: { ...process.env, DATABASE_URL: url },
+  });
+  console.log('Migration check passed for dco_baseline.');
+} catch {
+  console.error('STOP: verify migration credentials, target, network access and ledger privately.');
+  process.exitCode = 1;
+}
+NODE
+)
 ```
 
-For a new instance follow the [fresh database cutover](database-baseline.md). Build the matching backend first. The runner validates the ledger and applies pending migrations and seeds once. Run it from a machine the PostgreSQL firewall permits, or from a Container Apps job inside Azure.
-
-Migrations run as `dcoadmin`, so new tables stay reachable by the runtime role: `infra/sql/app-role.sql` sets `ALTER DEFAULT PRIVILEGES FOR ROLE dcoadmin`, and re-running it is safe.
-
----
+If the migration host cannot reach PostgreSQL, use an approved job inside Azure with the same release and target checks. Do not proceed until the runner succeeds.
 
 ## Step 3 — Deploy to Container Apps
 
-Routine API releases update the image on the existing production Container App. Start from the serving revision and keep its environment variables and the app-level secrets. You only need to set environment variables when intentionally changing configuration.
+First complete the [serving revision checks](#capture-the-serving-revision) and [migrations](#step-25--apply-migrations-out-of-band). Choose **one** deployment method. Single revision mode can switch traffic as soon as Azure marks the revision ready.
 
-Before using the CLI, confirm the latest revision is the ready, serving revision. If the latest revision failed or differs from the serving revision, use the serving revision as the source in the portal.
+### Inspect the serving revision
 
 ```bash
-az containerapp update \
-  --name dco-api-24739 \
-  --resource-group dco-rg \
-  --image 'dcoacr24739.azurecr.io/dco-api:<tag>'
+az containerapp revision list -g dco-rg -n dco-api-24739 \
+  --query '[].{revision:name,active:properties.active,health:properties.healthState,traffic:properties.trafficWeight,image:properties.template.containers[0].image}' -o table
+az containerapp show -g dco-rg -n dco-api-24739 \
+  --query '{latest:properties.latestRevisionName,ready:properties.latestReadyRevisionName,mode:properties.configuration.activeRevisionsMode}' -o table
 ```
 
-In the Azure portal, open `dco-api-24739` in `dco-rg` and go to **Revisions and replicas**. Use the serving revision as the source for a new revision. In the container editor, change the image to the new tag or digest. Give the revision a unique suffix. Review the inherited environment variables and secret references before creating the revision. [Manage Azure Container Apps revisions](https://learn.microsoft.com/azure/container-apps/revisions-manage)
+If traffic is split, stop and identify the approved source and traffic plan. If the latest revision failed, inspect the healthy revision receiving traffic. Use that revision as the portal source for recovery. Resolve the mismatch and capture a fresh baseline before using the CLI.
 
-If you deploy through ARM, preserve the serving revision's container definitions when updating the image. Container and environment arrays in a merge patch are replaced in full. For an image-only deployment, omit `properties.configuration` so app-level settings such as secrets and ingress stay in place. [Container Apps update API](https://learn.microsoft.com/en-us/rest/api/resource-manager/containerapps/container-apps/update)
+### Deploy in the portal
 
-Use `--set-env-vars` when deliberately adding or updating individual settings. The previous full-array deployment recipe omitted Google OAuth and license signing. Azure revision history shows the license signing variable was present on `v170` and absent on the December 4, 2026 revisions `v1739`, `v1740`, and `v1740a`. An API without signing can save a Standard term in Admin while mobile continues applying Free limits.
+**For the current production API, use [Deploy with the CLI](#deploy-with-the-cli).** The app uses the ACR token `autox-runtime-pull` through the existing `registry-pull` secret. The portal's Azure Container Registry form can list tags yet disable **Save** because registry admin access is disabled and the app has no managed identity. Cancel the edit and leave authentication unchanged. Do not enable admin access, assign an identity, or replace the pull credential to publish an image.
 
-The repository's [Bicep template](../infra/app.bicep) is a provisioning template. It omits the production Google and license settings and uses a placeholder API URL. Before using infrastructure-as-code to manage the live app, account for its full production configuration, including secret references and the restricted database credential.
+Use the portal steps below only if the editor preserves the existing registry authentication.
+
+1. Open **Container Apps** → **dco-api-24739** → **Revisions and replicas** in `dco-rg`.
+2. Select the revision named by `$SOURCE`. Confirm that it serves 100% of traffic. Create a new revision from that source.
+3. Edit the existing API container. Keep the registry and repository. Select the unique tag from Step 1 or enter the digest if supported.
+4. Review the inherited environment and secret references against [the production checks](#check-production-configuration-before-and-after-rollout). Cancel if anything else changed.
+5. Choose a unique revision suffix. Create the revision. If the portal stores a tag, repeat the registry lookup in Step 2. Stop if the digest changed. Set `IMAGE="$ACR.azurecr.io/dco-api:$TAG"` for Step 4 only if the revision stores that exact tag.
+
+### Deploy with the CLI
+
+The command inherits the latest template. Recheck the source immediately before the update. Stop if another release started or the baseline changed. Coordinate releases so only one operator updates the app.
+
+```bash
+node docs/check-api-release.mjs "$BASELINE" "$OLD_IMAGE" |
+  jq -e --arg source "$SOURCE" '.revision == $source'
+az containerapp update -g dco-rg -n dco-api-24739 \
+  --subscription ebd8a960-72c8-4898-af1b-c9881be9a4bc \
+  --image "${IMAGE:?Complete Step 2 first}" --only-show-errors -o none
+```
+
+Never add environment flags to an image-only release. Do not submit full container, environment, or secret arrays through ARM, YAML, or Bicep. Never use `--replace-env-vars` or `--remove-all-env-vars`. See [Microsoft's revision guide](https://learn.microsoft.com/azure/container-apps/revisions-manage).
+
+### Change configuration deliberately
+
+Skip this section for image releases. For a configuration-only change, capture a new baseline. Record the approved setting names, intended behavior, and rollback plan. Keep the serving image unchanged.
+
+1. For a new credential, add a separate app secret or Key Vault reference in **Secrets**. Keep the old name and value available for rollback. Never paste credentials into a command, ticket, or chat.
+2. Recheck the source as in the CLI procedure. Use [`--set-env-vars`](https://learn.microsoft.com/cli/azure/containerapp#az-containerapp-update) for only the approved names. Use `NAME=secretref:secret-name` for a credential. In the portal choose **Reference a secret**.
+3. Verify the new revision as in Step 4. Pass the exact approved names after the expected image. Check the intended behavior separately.
+4. Secret changes apply at app scope. They do not create a revision by themselves. For intentional rotation, follow [Microsoft's secret update procedure](https://learn.microsoft.com/azure/container-apps/manage-secrets). A rollback cannot restore an overwritten secret value. Keep rollback references valid.
+
+Example for **an approved change to one nonsecret setting only**. Set `SETTING` and `NEW_VALUE` in the current Bash session. Do not run this example to deploy a new image.
+
+```bash
+node docs/check-api-release.mjs "$BASELINE" "$OLD_IMAGE" |
+  jq -e --arg source "$SOURCE" '.revision == $source'
+az containerapp update -g dco-rg -n dco-api-24739 \
+  --subscription ebd8a960-72c8-4898-af1b-c9881be9a4bc \
+  --set-env-vars "${SETTING:?Missing approved setting}=${NEW_VALUE:?Missing approved value}" \
+  --only-show-errors -o none
+```
+
+After the new revision takes traffic, run `node docs/check-api-release.mjs "$BASELINE" "$OLD_IMAGE" "$SETTING"`. A changed required reference needs an explicit review of the checker and the table below before rollout. Never bypass a failure by allowing unrelated names.
 
 ### Check production configuration before and after rollout
 
-Run this read-only check before changing the image and again when the new revision is ready. It prints revision and traffic metadata, selected public settings, and secret names and references.
+The table lists critical checks. It is incomplete by design. Preserve all other settings, including future additions.
 
-```bash
-az containerapp show --name dco-api-24739 --resource-group dco-rg \
-  --query '{
-    latest:properties.latestRevisionName,
-    ready:properties.latestReadyRevisionName,
-    traffic:properties.configuration.ingress.traffic,
-    publicSettings:properties.template.containers[].env[] | [?contains(`["APP_ENV","PUBLIC_API_URL","LICENSE_KID","DB_MIGRATE_ON_START","CORS_ORIGINS","PLAY_BILLING_ENABLED","PLAY_PACKAGE_NAME","PLAY_RTDN_AUDIENCE","PLAY_RTDN_SERVICE_ACCOUNT"]`,name)].{name:name,value:value},
-    googleClientIdPresent:contains(properties.template.containers[].env[].name,`"GOOGLE_CLIENT_ID"`),
-    secretRefs:properties.template.containers[].env[] | [?secretRef].{name:name,ref:secretRef},
-    secretNames:properties.configuration.secrets[].name
-  }' --output json
-```
-
-| Check | Expected production configuration |
+| Area | Required checks |
 |---|---|
-| Google sign-in | `GOOGLE_CLIENT_ID` is configured, `GOOGLE_CLIENT_SECRET` references `google-client-secret`, and `PUBLIC_API_URL=https://api.autoxmm.com/v1`. |
-| Subscription access | `LICENSE_KID` matches a public key shipped in [the mobile keyring](../mobile/assets/license_keys.json). The current production key ID is `lic-2026-10-23`. `LICENSE_ED25519_KEY` references `license-ed25519-key`. |
-| Android billing | Preserve the [Play settings](google-play-subscriptions.md), including the sales switch. `PLAY_SERVICE_ACCOUNT_JSON` references `play-service-account-json`. Verify the package and authenticated push audience against production. |
-| Runtime | `APP_ENV=prod`, `DB_MIGRATE_ON_START=off`, and `DATABASE_URL` references `database-url-app-baseline` for `dco_baseline`. Keep existing JWT and media signing secret references and CORS origins. |
+| Google | Nonempty `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` → `google-client-secret`, and `PUBLIC_API_URL=https://api.autoxmm.com/v1`. |
+| Signed access | `LICENSE_KID` matches [the mobile keyring](../mobile/assets/license_keys.json), currently `lic-2026-10-23`. `LICENSE_ED25519_KEY` → `license-ed25519-key`. |
+| Database | `APP_ENV=prod`, `DB_MIGRATE_ON_START=off`, and `DATABASE_URL` → `database-url-app-baseline` for `dco_app` on `dco_baseline`. |
+| Billing and Apple sign-in | Preserve [Play billing](google-play-subscriptions.md), Apple billing, Apple sign-in, package IDs, audiences, service accounts, certificates, and sales switches. |
+| Other services | Preserve JWT, media signing, blob storage, CORS origins, mail, verification, and recovery settings. Every referenced secret must exist. |
 
-Confirm the referenced secrets exist. If any check fails, resolve the configuration before proceeding. For license restoration, use the existing private key that matches the mobile public key and store it in the app-level secret or a Key Vault-backed secret reference. Keep historical secrets needed by rollback revisions. [Restore missing Google settings](auth-provider-setup.md#restore-google-sign-in-in-production)
-
-The backend startup check for `dco-api-24739` covers Google settings and the callback base URL. License signing is checked separately. After rollout, verify Google sign-in and refresh **Plans & subscriptions** on a known paid test account. Confirm the current plan and Garage limits both reflect the paid plan. If using an authenticated API smoke check, verify `GET /v1/me/license` returns a license that the mobile keyring accepts. Keep the response token out of logs. A healthy process or a visible subscription term alone does not prove license issuance works. [Azure revision traffic behavior](https://learn.microsoft.com/azure/container-apps/revisions)
-
----
+If Google settings are missing, use [the Google recovery procedure](auth-provider-setup.md#restore-google-sign-in-in-production). Restore the signing key that matches the deployed mobile keyring. Never generate a replacement key as a release repair.
 
 ## Step 4 — Wait and Verify
+
+### Check revision status
+
+Wait for the intended revision to be healthy, running, and serving 100% of traffic. For an image release, run the following comparison.
+
+```bash
+node docs/check-api-release.mjs "$BASELINE" "$IMAGE" |
+  jq -e --arg source "$SOURCE" 'select(.revision != $source)'
+```
+
+The checker rereads the original revision and compares every environment entry, including secret references. It checks the target image and detects missing app secret names. It cannot verify secret contents or the signed license. If Azure is still provisioning, inspect revision status and wait. Do not issue another update to retry a check.
+
+### Check health endpoints
+
+```bash
+curl -fsS --max-time 15 https://api.autoxmm.com/v1/health | jq -e '.status == "ok"'
+curl -fsS --max-time 15 https://api.autoxmm.com/v1/ready | jq -e '.status == "ready"'
+```
+
+
+### Check Google sign-in start
+
+Run one request after the new revision receives production traffic. The check prints a boolean and exits nonzero for an HTTP error or an unexpected callback. It keeps the flow ID, exchange secret, and full authorization URL out of the output.
+
+```bash
+set -o pipefail
+curl --fail --silent --show-error --max-time 15 \
+  --header 'Content-Type: application/json' --data '{}' \
+  https://api.autoxmm.com/v1/auth/social/google/start |
+  jq -e '(.authorization_url // "") as $url
+    | ($url | startswith("https://accounts.google.com/"))
+      and ($url | test("[?&]redirect_uri=https%3A%2F%2Fapi\\.autoxmm\\.com%2Fv1%2Fauth%2Fsocial%2Fgoogle%2Fcallback(&|$)"))
+      and ($url | test("[?&]code_challenge_method=S256(&|$)"))'
+```
+
+### Verify authentication and signed access
+
+1. On a device with real production authentication, complete **Continue with Google**. Verify that the expected account opens.
+2. Refresh **Plans & subscriptions** on a known paid test account. Check the current plan and Garage limits after a fresh license fetch. Cached access alone cannot prove issuance.
+3. Verify that the mobile keyring accepts the fresh signed license from `GET /v1/me/license`. Never log authorization headers, license tokens, or the response body.
+4. Test the changed feature with disposable test data. For document renewal, replace a test attachment, sync, and refresh storage. Verify that linked records remain. Confirm the previous file no longer counts toward usage unless another record still uses it.
+
+Record the source and target revision names, image digest, traffic, migration result, changed setting names, and test outcomes. Report an unverified check as pending. Do not declare success on health alone.
+
+## Troubleshooting
+
+### Rollback to a previous revision
+
+If the new revision fails before it receives traffic, confirm the old revision still serves requests. Stop further releases. If production checks fail after cutover, use the captured source revision and image.
+
+1. Confirm the previous API supports the current database schema. If incompatible, stop and plan a forward fix. Never reverse migrations automatically.
+2. In **Revisions and replicas**, copy the captured known-good revision. Verify its original environment, secret references, and image digest. If the source used a tag, verify that tag still resolves to the original digest.
+3. Create the recovery revision with a unique suffix. Keep single revision mode. Never copy settings from a failed latest revision.
+4. Run `node docs/check-api-release.mjs "$BASELINE" "$OLD_IMAGE"`. Repeat health, Google sign-in, and signed access checks before closing the incident.
+
+### Diagnose startup or image pull failures
+
+Check the intended revision's system events in the portal. Record only the event category and revision name. Verify the image digest, registry, identity, and pull permissions. Avoid automatic role assignments, firewall changes, and infrastructure redeployment.
+
+### Verify the runtime database role
+
+Use an approved database session connected to `dco_baseline`. Check the active connections after an API request. Expect the API to use `dco_app`. Investigate unexpected administrator connections. Do not test privileges by changing production tables.
+
+```sql
+SELECT datname, usename, count(*)
+FROM pg_stat_activity
+WHERE datname = current_database()
+GROUP BY datname, usename;
+```
 
 ### Check database migration headroom
 
@@ -172,145 +296,6 @@ ORDER BY highest_attribute_slot DESC;
 ```
 
 Keep applied migrations immutable. Retire columns in a new version. Existing dropped slots remain allocated.
-
-### Check revision status
-
-```bash
-az containerapp revision list \
-  --name dco-api-24739 \
-  --resource-group dco-rg \
-  --query "[].{name:name, runningState:properties.runningState, image:properties.template.containers[0].image}" \
-  --output table
-```
-
-Wait for the **intended revision and image** to reach `Running` and confirm that revision is serving traffic. A healthy public endpoint can still be served by a previous revision while the latest one fails startup.
-
-### Check health endpoints
-
-```bash
-curl -s https://api.autoxmm.com/v1/health | jq .
-curl -s https://api.autoxmm.com/v1/ready | jq .
-```
-
-Expected: `{"status": "ok"}` and `{"status": "ready"}`.
-
-### Check Google sign-in start
-
-Run one request after the new revision receives production traffic. The check prints a boolean and exits nonzero for an HTTP error or an unexpected callback. It keeps the flow ID, exchange secret, and full authorization URL out of the output.
-
-```bash
-set -o pipefail
-curl --fail --silent --show-error --max-time 15 \
-  --header 'Content-Type: application/json' --data '{}' \
-  https://api.autoxmm.com/v1/auth/social/google/start |
-  jq -e '(.authorization_url // "") as $url
-    | ($url | startswith("https://accounts.google.com/"))
-      and ($url | test("[?&]redirect_uri=https%3A%2F%2Fapi\\.autoxmm\\.com%2Fv1%2Fauth%2Fsocial%2Fgoogle%2Fcallback(&|$)"))
-      and ($url | test("[?&]code_challenge_method=S256(&|$)"))'
-```
-
-After restoring Google credentials, complete **Continue with Google** on a device to verify the token exchange and app session.
-
-### Check startup logs
-
-```bash
-WORKSPACE_ID=$(az containerapp env show \
-  --ids "/subscriptions/58ba6f9b-1144-44cb-92c7-18e4bda5a6e2/resourceGroups/dco-rg/providers/Microsoft.App/managedEnvironments/dco-env-24739" \
-  --query "properties.appLogsConfiguration.logAnalyticsConfiguration.customerId" -o tsv)
-
-az monitor log-analytics query -w "$WORKSPACE_ID" \
-  --analytics-query "ContainerAppConsoleLogs_CL | where ContainerAppName_s == 'dco-api-24739' | order by TimeGenerated desc | take 20" \
-  --output table
-```
-
-You should see `[STARTUP]` messages and `Server listening at` in the logs.
-
-### Verify the runtime database role
-
-The API must connect as `dco_app` (DML only), never as `dcoadmin`. Confirm from the server side after a request has been served:
-
-```bash
-# ADMIN_DATABASE_URL is the `database-url` secret value.
-psql "$ADMIN_DATABASE_URL" -c "SELECT usename, count(*) FROM pg_stat_activity GROUP BY 1 ORDER BY 1;"
-```
-
-`dco_app` should own the API's connections. Then confirm the boundary holds:
-
-```bash
-psql "$RUNTIME_DATABASE_URL" -c "SELECT count(*) AS tables_missing_dml FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND c.relkind='r' AND NOT (has_table_privilege('dco_app', c.oid, 'SELECT') AND has_table_privilege('dco_app', c.oid, 'INSERT') AND has_table_privilege('dco_app', c.oid, 'UPDATE') AND has_table_privilege('dco_app', c.oid, 'DELETE'));"
-psql "$RUNTIME_DATABASE_URL" -c "ALTER TABLE users ADD COLUMN should_fail integer;"   # expect: must be owner of table users
-```
-
----
-
-## Step 5 — Verify the New Endpoint
-
-```bash
-# Should return 401 (not 404) — proves the route is registered
-curl -s https://api.autoxmm.com/v1/me/entitlements | jq .
-```
-
----
-
-## Troubleshooting
-
-### Revision stuck in "Activating"
-
-Check system logs — this usually means the image can't be pulled:
-
-```bash
-az monitor log-analytics query -w "$WORKSPACE_ID" \
-  --analytics-query "ContainerAppSystemLogs_CL | where ContainerAppName_s == 'dco-api-24739' | order by TimeGenerated desc | take 20" \
-  --output table
-```
-
-**Common causes:**
-- `ImagePullFailure` — The image tag exists but layers are corrupted. Rebuild with `az acr build`.
-- `ImagePullFailure` with `unauthorized` — Managed identity lost ACR pull role. Reassign:
-  ```bash
-  PRINCIPAL_ID=$(az containerapp show --name dco-api-24739 --resource-group dco-rg --query "identity.principalId" -o tsv)
-  az role assignment create \
-    --assignee "$PRINCIPAL_ID" \
-    --role AcrPull \
-    --scope "/subscriptions/58ba6f9b-1144-44cb-92c7-18e4bda5a6e2/resourceGroups/dco-rg/providers/Microsoft.ContainerRegistry/registries/dcoacr24739"
-  ```
-
-### Container starts but Node.js crashes immediately (zero logs)
-
-Compare the environment variable names and secret references with the serving or last known-good revision. Inspect the startup logs for missing settings or unresolved secret references.
-
-```bash
-az containerapp show --name dco-api-24739 --resource-group dco-rg \
-  --query 'properties.template.containers[].env[].{name:name,secretRef:secretRef}' -o table
-```
-
-### Health probe failing
-
-If the container runs but never passes readiness, check:
-1. Database connection: with `DB_MIGRATE_ON_START=off` the API does not issue DDL at startup. If the DB is down or unreachable, startup still hangs. Schema drift shows up as a runtime query error, not a boot failure — apply migrations first (Step 2.5).
-2. Memory: the container has 1Gi. If the process exceeds this, it gets OOM-killed.
-3. Probe timing: readiness fires after 10s. If startup takes longer, increase `initialDelaySeconds`.
-
-### Rollback to a previous revision
-
-Follow [Step 3](#step-3--deploy-to-container-apps) with the previous known-good image and a new revision suffix. Use the current environment settings and secret references.
-
----
-
-## Secrets Reference
-
-The production API uses these Container App secrets.
-
-| Secret | Value |
-|--------|-------|
-| `database-url` | `postgres://dcoadmin:<PG_PASSWORD>@dco-pg-24739.postgres.database.azure.com:5432/dco?sslmode=require` — **migrations only** |
-| `database-url-app` | `postgres://dco_app:<APP_PASSWORD>@dco-pg-24739.postgres.database.azure.com:5432/dco?sslmode=require` — API runtime, DML only |
-| `jwt-access-secret` | 64-char hex |
-| `jwt-refresh-secret` | 64-char hex |
-| `media-signing-key` | Min 8 chars (can match access secret) |
-| `google-client-secret` | Secret for the production Google web OAuth client |
-
----
 
 ## Trip Log and Fleet Routes rollout
 

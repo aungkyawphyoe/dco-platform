@@ -11,31 +11,16 @@ Three Next.js 15 apps + one Fastify API deployed to Azure Container Apps:
 | **Fleet Portal** | `dco-fleet-portal` | fleet.autoxmm.com | 3000 | Fleet management (JWT `dco-fleet`) |
 | **Marketing Site** | `dco-site` | www.autoxmm.com | 3000 | Public site (no auth) |
 
-All apps share ACR `dcoacr24739`, run in `dco-env-24739` (Southeast Asia), Consumption workload profile.
+All apps share ACR `autoxacrebd8a960`, run in `autox-prod-env`.
 
 ---
 
 ## Prerequisites
 
-- Azure CLI (`az`) logged in, subscription `58ba6f9b-1144-44cb-92c7-18e4bda5a6e2`
+- Azure CLI (`az`) logged in, subscription `ebd8a960-72c8-4898-af1b-c9881be9a4bc`
 - Resource group: `dco-rg`
-- ACR: `dcoacr24739`
-- Container Apps env: `dco-env-24739`
-
----
-
-## Build & Deploy Pattern (All Apps)
-
-```bash
-# 1. Build & push to ACR
-az acr build --registry dcoacr24739 --image <repo>:<tag> --image <repo>:latest .
-
-# 2. Deploy new revision
-az containerapp update --name <container-app> --resource-group dco-rg --image dcoacr24739.azurecr.io/<repo>:<tag>
-
-# 3. Verify
-curl -s https://<app>.wonderfulplant-4ba5225f.southeastasia.azurecontainerapps.io/health
-```
+- ACR: `autoxacrebd8a960`
+- Container Apps env: `autox-prod-env`
 
 ---
 
@@ -43,65 +28,9 @@ curl -s https://<app>.wonderfulplant-4ba5225f.southeastasia.azurecontainerapps.i
 
 ### 1. API (Fastify) — `dco-api-24739`
 
-**Source:** `/backend`
+Use the [production API runbook](azure-deploy.md) for every API release, including combined releases. Capture the serving revision before building. Apply [baseline migrations](azure-deploy.md#step-25--apply-migrations-out-of-band), then follow [the image-only rollout](azure-deploy.md#step-3--deploy-to-container-apps). Verify Google sign-in and signed subscription access before and after rollout.
 
-**Build:**
-```bash
-cd backend
-az acr build --registry dcoacr24739 --image dco-api:v1.8.0 --image dco-api:latest .
-```
-
-Follow the [Azure API rollout and Google sign-in checks](azure-deploy.md#step-3--deploy-to-container-apps).
-
-**Required env and secrets**
-
-- Secrets (Key Vault / Container App secrets):
-  - `database-url` — Postgres `postgres://...?sslmode=require`
-  - `jwt-access-secret` — 64-char hex
-  - `jwt-refresh-secret` — 64-char hex
-  - `media-signing-key` — 32+ char
-  - `google-client-secret` for the production Google web OAuth client
-- Env vars:
-  - `APP_ENV=prod`
-  - `PORT=8080`
-  - `JWT_OWNER_AUD=dco-owner`
-  - `JWT_ADMIN_AUD=dco-admin`
-  - `JWT_ACCESS_TTL=15m`
-  - `JWT_REFRESH_TTL=2160h`
-  - `MAIL_PROVIDER=stdout`
-  - `MAIL_FROM=noreply@localhost`
-  - `MEDIA_DRIVER=local`
-  - `LICENSE_KID=lic-2026-10-09`
-  - `LICENSE_ED25519_KEY=<base64 private key>`
-  - `LICENSE_TTL_DAYS=365`
-  - `BOOTSTRAP_ADMIN_EMAIL=admin@example.com`
-  - `BOOTSTRAP_ADMIN_PASSWORD=<rotate after first deploy>`
-  - `PUBLIC_API_URL=https://api.autoxmm.com/v1`
-  - `GOOGLE_CLIENT_ID` for the production Google web OAuth client
-  - `GOOGLE_CLIENT_SECRET` referencing `google-client-secret`
-  - `CORS_ORIGINS=https://admin.autoxmm.com,https://fleet.autoxmm.com,https://www.autoxmm.com`
-
-**Database migrations** run before deployment with the migration role. Use the [fresh database cutover guide](database-baseline.md) and [Azure migration step](azure-deploy.md#step-25--apply-migrations-out-of-band).
-
-**Email (ACS):** The API mailer supports `stdout` (dev/demo — prints to container logs, never delivers) and `acs` (Azure Communication Services — delivers for real). Current demo env uses `MAIL_PROVIDER=stdout`. Account provisioning never depends on email: organization creation (`admin_password`), Fleet member add (`temporary_password`), workshop account link, and Web Admin user create all provision accounts with a **temporary password** shown once in the creating UI — no invite or account-setup emails exist for these flows. Email is still used for signup verification, password reset, organization activation, workshop invitation, and invite resend; under `stdout` those only print to container logs, so recover accounts via Web Admin → user → **Set password**. To enable real delivery:
-
-1. Create an ACS resource and a verified sending domain (or use the ACS default domain for testing).
-2. Set on the container app:
-   - `MAIL_PROVIDER=acs`
-   - `MAIL_API_KEY=<ACS access key>` (or `ACS_ENDPOINT=<ACS endpoint>`)
-   - `MAIL_FROM=<verified sender address>`
-   ```bash
-   az containerapp update --name dco-api-24739 --resource-group dco-rg \
-     --set-secrets mail-api-key=<ACS-key> \
-     --set-env-vars MAIL_PROVIDER=acs MAIL_FROM=<verified-sender> \
-     --secret-ref MAIL_API_KEY=mail-api-key
-   ```
-
-**License key generation (one-time, store in Key Vault):**
-```bash
-npm run license:key
-# Outputs LICENSE_KID, LICENSE_ED25519_KEY, and mobile keyring JSON
-```
+For approved environment or secret changes, follow [the configuration procedure](azure-deploy.md#change-configuration-deliberately). Never copy a portal or website configuration onto the API.
 
 ---
 
@@ -116,7 +45,7 @@ cd web
 npm run gen:api   # regenerates src/lib/api/schema.d.ts from architecture/openapi.yaml
 npm run build     # optional local verification
 cd ..
-az acr build --registry dcoacr24739 \
+az acr build --registry autoxacrebd8a960 \
   --file web/Dockerfile \
   --build-arg NEXT_PUBLIC_API_BASE_URL=https://api.autoxmm.com/v1 \
   --image dco-admin-web:v1.0.3 --image dco-admin-web:latest .
@@ -124,7 +53,7 @@ az acr build --registry dcoacr24739 \
 
 **Deploy:**
 ```bash
-az containerapp update --name dco-admin-web --resource-group dco-rg --image dcoacr24739.azurecr.io/dco-admin-web:v1.0.3
+az containerapp update --name dco-admin-web --resource-group dco-rg --image autoxacrebd8a960.azurecr.io/dco-admin-web:v1.0.3
 ```
 
 > **Important:** `NEXT_PUBLIC_*` vars are inlined into the client bundle at **build** time. The `--build-arg` above is mandatory — runtime Container App env vars alone do not reach the browser, and every client API call would silently fall back to the portal's own origin.
@@ -152,7 +81,7 @@ cd fleet-portal
 npm run gen:api
 npm run build     # optional local verification
 cd ..
-az acr build --registry dcoacr24739 \
+az acr build --registry autoxacrebd8a960 \
   --file fleet-portal/Dockerfile \
   --build-arg NEXT_PUBLIC_API_BASE_URL=https://api.autoxmm.com/v1 \
   --image dco-fleet-portal:v1.1.0 --image dco-fleet-portal:latest .
@@ -160,7 +89,7 @@ az acr build --registry dcoacr24739 \
 
 **Deploy:**
 ```bash
-az containerapp update --name dco-fleet-portal --resource-group dco-rg --image dcoacr24739.azurecr.io/dco-fleet-portal:v1.0.2
+az containerapp update --name dco-fleet-portal --resource-group dco-rg --image autoxacrebd8a960.azurecr.io/dco-fleet-portal:v1.0.2
 ```
 
 > **Important:** same as Admin Web — `NEXT_PUBLIC_API_BASE_URL` must be passed via `--build-arg`; it is inlined into the browser bundle at build time, not read from Container App runtime env.
@@ -182,12 +111,12 @@ az containerapp update --name dco-fleet-portal --resource-group dco-rg --image d
 cd site
 npm run gen:theme   # copies design tokens to Tailwind config
 npm run build
-az acr build --registry dcoacr24739 --image dco-site:v1.0.0 --image dco-site:latest .
+az acr build --registry autoxacrebd8a960 --image dco-site:v1.0.0 --image dco-site:latest .
 ```
 
 **Deploy:**
 ```bash
-az containerapp update --name dco-site --resource-group dco-rg --image dcoacr24739.azurecr.io/dco-site:v1.0.0
+az containerapp update --name dco-site --resource-group dco-rg --image autoxacrebd8a960.azurecr.io/dco-site:v1.0.0
 ```
 
 **Tag discipline:** always bump the version tag (e.g. `v1.0.0` → `v1.0.1`) on every
@@ -224,13 +153,13 @@ ACR build environment cannot reach `fonts.googleapis.com` and `next build` fails
 | Site | www.autoxmm.com | SniEnabled, managed cert |
 | Site | autoxmm.com | Disabled (redirect via Cloudflare/Pages) |
 
-Managed certs provisioned in `dco-env-24739` (`mc-dco-env-24739-...`).
+Check managed certificate bindings in `autox-prod-env`.
 
 ---
 
 ## Verification Checklist
 
-After each deploy:
+For the API, complete [all rollout checks](azure-deploy.md#step-4--wait-and-verify). These basic checks alone cannot establish success.
 
 ```bash
 # API
@@ -251,9 +180,11 @@ curl -s https://www.autoxmm.com/                # 200
 
 ## Rollback
 
+For the API, use [single revision recovery](azure-deploy.md#rollback-to-a-previous-revision). The commands below apply only to web apps already configured for multiple revisions.
+
 ```bash
 # List revisions
-az containerapp revision list --name <app> --resource-group dco-rg
+az containerapp revision list --name <app> --resource-group dco-rg --query "[].name" -o tsv
 
 # Set traffic to previous revision
 az containerapp ingress traffic set --name <app> --resource-group dco-rg --revision-weight <old-revision>=100
@@ -265,31 +196,24 @@ az containerapp ingress traffic set --name <app> --resource-group dco-rg --revis
 
 | Issue | Fix |
 |-------|-----|
-| `ECONNREFUSED` on migrate | Use `DATABASE_URL="<prod>" npm run db:migrate` from local; prod PG blocks public access |
+| `ECONNREFUSED` on migrate | Use [the approved migration host and baseline credential](azure-deploy.md#step-25--apply-migrations-out-of-band) |
 | 401 on new endpoint | Check `publicPaths` in `auth.ts` or `config: { public: true }` on route |
-| License 500 | Missing `LICENSE_ED25519_KEY` env var; run `npm run license:key` |
-| CORS error | Update `CORS_ORIGINS` secret + redeploy API |
+| License 500 | Restore the [existing signing key reference](azure-deploy.md#check-production-configuration-before-and-after-rollout). Never generate a new key as a repair. |
+| CORS error | Review the approved origins and follow [targeted configuration updates](azure-deploy.md#change-configuration-deliberately). |
 | Build fails (types) | Run `npm run gen:api` in web/fleet-portal after API OpenAPI changes |
 | Deploy "did nothing" | Old content still serving: (1) the deployed tag was never built → `ImagePullBackOff`, check `az containerapp replica list`; (2) tag not bumped → update was a no-op; always use a new tag per deploy |
 | Site build fails on fonts | `next/font/google` cannot reach Google Fonts from ACR — fonts are self-hosted in `site/public/fonts`; keep `@font-face` setup |
 
 ---
 
-## Secrets Rotation
+## Secret rotation
 
-1. Generate new values (JWT secrets, DB password, license key)
-2. Update in Azure Portal → Container Apps → Secrets
-3. `az containerapp update --name <app> --resource-group dco-rg` (no image change needed)
-4. New revision picks up secrets automatically
-
----
+Treat credential rotation as a separate change. Follow [the production configuration procedure](azure-deploy.md#change-configuration-deliberately) for the API. Keep previous secret references available until rollback is no longer needed.
 
 ## CI/CD (Future)
 
-GitHub Actions workflow should:
-1. Build & push each app to ACR on merge to `main`
-2. Run `az containerapp update` for each app
-3. Run smoke tests against new revision before 100% traffic shift
+Automate the same build, migration, revision comparison, and authenticated checks as the [manual API runbook](azure-deploy.md). Require an explicit target for each service.
+
 ### Marketing store links
 
 Set `NEXT_PUBLIC_PLAY_STORE_URL` and, when available, `NEXT_PUBLIC_APP_STORE_URL` before building the site. Next.js embeds these public URLs at build time; changing the runtime environment alone does not update them. Container builds accept both names as `--build-arg` values. Unset stores are hidden. `.env.example` is documentation, not loaded configuration; use `.env.local` for local development.

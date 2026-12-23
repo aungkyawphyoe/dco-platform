@@ -20,7 +20,7 @@ Documents is accessible through the existing navigation and vehicle entry points
 
 Rows show name, category, thumbnail or PDF icon, stored size, date added, optional expiry date, and upload state. Linked service/fuel records are navigable from the document. Vehicle uploads disclose that documents are visible to people with shared access to that vehicle.
 
-Required fields: file, name (default filename, maximum 120 characters), category. Optional fields: notes and expiry date. Ordinary categories are insurance, registration, invoice, warranty, receipt, and other. Driving License is a dedicated personal category, not a category available for vehicle uploads. Saved expiry dates on insurance, current registration, and personal driving licenses drive in-app [Notifications](notifications.md#mobile-document-expiry-and-the-notifications-screen).
+Required fields: file, name (default filename, maximum 120 characters), category. Optional fields: notes and expiry date. Ordinary categories are insurance, registration, invoice, warranty, receipt, and other. Driving License is a dedicated personal category, not a category available for vehicle uploads. Saved expiry dates drive in-app [Notifications](notifications.md#mobile-document-expiry-and-the-notifications-screen) for all vehicle document categories and personal driving licenses. Only the current registration generates registration alerts.
 
 Images open in a full-screen viewer; PDFs open in the platform document viewer. Preserve accessible upload, error, and empty states.
 
@@ -63,7 +63,14 @@ Removing an attachment from a log unlinks it only. Deleting a log preserves its 
 
 Explicit document deletion is permanent, with no user-facing Trash. Its confirmation identifies affected logs and explains that those records remain. Delete the file from all linked views, subject to authorization and locks. Release storage only after successful deletion; a queued offline deletion does not immediately increase server allowance. Platform deletion also requires a reason and owner notification.
 
-Ordinary file replacement also preserves the old file until its replacement is stored successfully. All linked views then use the replacement. Failed replacement must not lose the previous file.
+### Mobile deletion and renewal
+
+- Offer Delete in the document viewer and edit form to authorized users. Before deletion, show the document name and every affected maintenance, fuel, or expense record. Identify records by type, recognizable label and date where available. Include existing receipt references. Explain that the file disappears everywhere and the records and amounts remain. Cancel makes no changes.
+- Offer Renew in Documents for a dated vehicle document. Show the existing expiry and require a new date later than both today and the saved expiry. Update the same document, preserving its vehicle, links, category and name. Allow changes to notes and an optional replacement file. Keep the file by default. Warn before replacing a file used by linked records. There is no version history.
+- Support offline saves and deletes. Refresh active deadlines and cancel obsolete alarms when the source changes. Preserve access restrictions and keep the personal license in its dedicated workflow.
+- After saving, offer an optional expense for the same vehicle. Prefill the expense form from the renewal only when the user requests it. The user enters the amount and confirms the expense separately. Cancelling leaves the renewal intact. Never switch the active vehicle automatically.
+
+Ordinary file replacement preserves the old file until its replacement is stored successfully. Reusable document links follow the replacement. Older receipt records that reference a file directly keep their original proof of purchase. After sync, the next storage refresh releases the old file only if no record still references it.
 
 ## Storage and pricing
 
