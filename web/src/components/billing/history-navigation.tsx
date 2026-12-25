@@ -1,32 +1,28 @@
 "use client";
 
-/** Native buttons keep every history reachable with Tab, Enter, and Space. */
-export function HistoryNavigation({
+export function HistoryNavigation<Value extends string>({
   label,
   options,
   value,
-  onChange
+  onChange,
 }: {
   label: string;
-  options: { value: string; label: string }[];
-  value: string;
-  onChange: (value: string) => void;
+  options: readonly { value: Value; label: string }[];
+  value: Value;
+  onChange: (value: Value) => void;
 }) {
   return (
-    <nav
-      aria-label={label}
-      className="flex flex-wrap gap-x-6 gap-y-1 border-b border-line-strong"
-    >
+    <nav aria-label={label} className="flex flex-wrap gap-x-6 gap-y-3 border-b border-line">
       {options.map(option => (
         <button
           key={option.value}
           type="button"
           aria-current={value === option.value ? "page" : undefined}
           onClick={() => onChange(option.value)}
-          className={`min-h-12 border-b-2 px-1 py-3 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus ${
+          className={`border-b-2 px-1 pb-3 font-display text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focus ${
             value === option.value
-              ? "border-gold text-gold"
-              : "border-transparent text-ink-muted hover:border-line-strong hover:text-ink"
+              ? "border-ink text-ink"
+              : "border-transparent text-ink-caption hover:text-ink"
           }`}
         >
           {option.label}

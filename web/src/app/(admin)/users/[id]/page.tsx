@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { PageHeader } from "@dco/ui/components/page-header";
 import { Card } from "@dco/ui/components/card";
 import { Button } from "@dco/ui/components/button";
+import { EmptyState } from "@dco/ui/components/empty-state";
 import { Badge } from "@dco/ui/components/badge";
 import { Skeleton } from "@dco/ui/components/skeleton";
 import { Modal } from "@dco/ui/components/modal";
@@ -62,6 +63,7 @@ export default function UserProfilePage({
   const [showSetPasswordModal, setShowSetPasswordModal] = useState(false);
   const [newPassword, setNewPassword] = useState("");
   const [passwordError, setPasswordError] = useState<string | null>(null);
+  const [roleDraft, setRoleDraft] = useState<"owner" | "admin" | null>(null);
   const [showProfileModal, setShowProfileModal] = useState(false);
   const [profileDraft, setProfileDraft] = useState({ display_name: "", contact_phone: "", address: "" });
   const [section, setSection] = useState("overview");
@@ -101,7 +103,7 @@ export default function UserProfilePage({
   const isDeactivated = user.status === "deactivated";
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-6 [overflow-wrap:anywhere]">
       <PageHeader
         backHref="/users"
         backLabel="Back to users"
@@ -133,6 +135,7 @@ export default function UserProfilePage({
                   { label: "Display name", value: user.display_name ?? "—" },
                   { label: "Contact phone", value: user.contact_phone ?? "—" },
                   { label: "Address", value: user.address ?? "—" },
+                  { label: "Account role", value: user.role === "admin" ? "Admin" : "Owner" },
                   { label: "Plan", value: <PlanBadge plan={user.plan} /> },
                   {
                     label: "Member since",
@@ -149,11 +152,14 @@ export default function UserProfilePage({
             </div>
           </Card>
 
-          <Card className="flex flex-col">
+          <Card className="flex min-w-0 flex-col">
             <SectionHeading title="Vehicles" count={user.vehicles?.length ?? 0} />
             <div className="p-5">
               {!user.vehicles?.length ? (
-                <p className="text-sm text-ink-caption">No vehicles.</p>
+                <EmptyState
+                  title="No vehicles"
+                  description="Vehicles will appear here when the owner adds them in AutoX."
+                />
               ) : (
                 <Table>
                   <TableHead>
@@ -249,27 +255,17 @@ export default function UserProfilePage({
 
         <Card className="flex flex-col">
           <SectionHeading title="Actions" />
-          <div className="flex flex-wrap gap-3 p-5">
-            <Select
-              label="Account role"
-              options={[
-                { value: "owner", label: "Owner" },
-                { value: "admin", label: "Admin" },
-              ]}
-              value={user.role ?? "owner"}
-              disabled={updateRole.isPending}
-              onChange={(v) =>
-                updateRole.mutate(
-                  { id, role: v as "owner" | "admin" },
-                  {
-                    onSuccess: () => setFeedback(`Account role changed to ${v}.`),
-                    onError: (err) =>
-                      setFeedback(err instanceof Error ? err.message : "Role change failed."),
-                  },
-                )
-              }
-            />
-
+          <div className="flex flex-wrap items-end gap-3 p-5">
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => {
+                updateRole.reset();
+                setRoleDraft(user.role === "admin" ? "admin" : "owner");
+              }}
+            >
+              Change role
+            </Button>
             <div className="self-end">
               <Button
                 variant="secondary"
@@ -333,6 +329,40 @@ export default function UserProfilePage({
         </Card>
 
       </div>
+
+      {roleDraft && (
+        <Modal
+          open
+          onClose={() => { if (!updateRole.isPending) setRoleDraft(null); }}
+          title="Change account role"
+          confirmLabel="Save changes"
+          loading={updateRole.isPending}
+          onSubmit={() => updateRole.mutate(
+            { id, role: roleDraft },
+            {
+              onSuccess: () => {
+                setRoleDraft(null);
+                setFeedback(`Account role changed to ${roleDraft}.`);
+              },
+            },
+          )}
+        >
+          <div className="flex flex-col gap-4 p-1">
+            <p>{user.email}</p>
+            <Select
+              label="Account role"
+              options={[
+                { value: "owner", label: "Owner" },
+                { value: "admin", label: "Admin" },
+              ]}
+              value={roleDraft}
+              disabled={updateRole.isPending}
+              onChange={(value) => setRoleDraft(value as "owner" | "admin")}
+            />
+            {updateRole.error && <p role="alert" className="text-danger">{updateRole.error.message}</p>}
+          </div>
+        </Modal>
+      )}
 
       <Modal
         open={showDeactivateModal}

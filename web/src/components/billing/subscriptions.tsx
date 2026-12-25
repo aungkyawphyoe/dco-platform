@@ -1,13 +1,18 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useState, useId } from "react";
 import { HistoryNavigation } from "./history-navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiGet, apiPost, apiPatch } from "@/lib/api/client";
+import { AdminGuideHeader } from "@/components/layout/admin-guide-header";
+import { Modal } from "@dco/ui/components/modal";
+import { EmptyState } from "@dco/ui/components/empty-state";
 import { Card } from "@dco/ui/components/card";
 import { Input } from "@dco/ui/components/input";
 import { Select } from "@dco/ui/components/select";
 import { Button } from "@dco/ui/components/button";
 import type { Price } from "@/app/(admin)/pricing/page";
+type View = "history" | "play" | "apple" | "gifts";
+
 type Term = {
   id: string;
   userId: string | null;
@@ -70,9 +75,11 @@ export function Subscriptions({
   id?: string;
 }) {
   const qc = useQueryClient();
-  const [view, setView] = useState("history");
-  const [recording, setRecording] = useState(false);
-  const detailsHeading = useRef<HTMLHeadingElement>(null);
+  const [view, setView] = useState<View>("history");
+  const [dialog, setDialog] = useState<"record" | "correction" | Term | null>(null);
+  const selected = typeof dialog === "object" ? dialog : null;
+  const [previewing, setPreviewing] = useState(false);
+  const formId = useId();
   const [correctionReason, setCorrectionReason] = useState("");
   const viewSource =
     view === "play"
@@ -82,7 +89,7 @@ export function Subscriptions({
       : view === "gifts"
       ? "gift"
       : "";
-  const descriptions: Record<string, string> = {
+  const descriptions: Record<View, string> = {
     history:
       "Direct payments and complimentary access. Open a record to review payments, adjust dates, or inspect its audit history.",
     play:
@@ -90,14 +97,14 @@ export function Subscriptions({
     apple: "Verified App Store records. Store dates and charges are read-only.",
     gifts: "Access granted through promotions, with each gift’s expiry date."
   };
-  const views = [
+  const views: { value: View; label: string }[] = [
     { value: "history", label: "Subscription history" },
     ...(initialKind !== "organization"
       ? [
           { value: "play", label: "Google Play" },
           { value: "apple", label: "App Store" },
           { value: "gifts", label: "Promotional gifts" }
-        ]
+        ] as const
       : [])
   ];
   const [kind, setKind] = useState<string>(initialKind),
@@ -122,16 +129,12 @@ export function Subscriptions({
     [paid, setPaid] = useState(isoToday),
     [renew, setRenew] = useState(false),
     [requestId, setRequestId] = useState(""),
-    [selected, setSelected] = useState<Term | null>(null),
     [action, setAction] = useState("correct"),
     [correctStart, setCorrectStart] = useState(""),
     [correctEnd, setCorrectEnd] = useState(""),
     [actionReason, setActionReason] = useState(""),
     [additional, setAdditional] = useState("");
   const [planFilter, setPlanFilter] = useState("");
-  useEffect(() => {
-    if (selected) detailsHeading.current?.focus();
-  }, [selected]);
   const query = useQuery({
     queryKey: [
       "subscriptions",
@@ -229,7 +232,7 @@ export function Subscriptions({
       setRequestId("");
       setAmount("");
       setReason("");
-      setRecording(false);
+      setDialog(null);
       refresh();
     }
   });
@@ -257,7 +260,7 @@ export function Subscriptions({
           : {})
       }),
     onSuccess: () => {
-      setSelected(null);
+      setDialog(null);
       setActionReason("");
       refresh();
     }
@@ -283,38 +286,42 @@ export function Subscriptions({
         vehicle_id: freeVehicle,
         reason: correctionReason
       }),
-    onSuccess: refresh
+    onSuccess: () => {
+      setDialog(null);
+      setFreeVehicle("");
+      setCorrectionReason("");
+      refresh();
+    }
   });
+  const record = (
+    <Button onClick={() => {
+      create.reset();
+      setDialog("record");
+    }}>Record subscription</Button>
+  );
+  const saving = previewing || create.isPending;
   return (
-    <div className="min-w-0 space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h2 className="font-display text-2xl font-semibold">
-            {recording
-              ? "Record subscription"
-              : initialId
-              ? "Subscription history"
-              : "Billing records"}
-          </h2>
-          <p className="mt-1 max-w-3xl text-sm text-ink-muted">
-            {recording
-              ? "Record a confirmed payment or grant complimentary access."
-              : initialId
-              ? "Review this account’s access by source."
-              : "Choose a history to review payments, store access, or promotional grants."}
-          </p>
+    <div className="min-w-0 space-y-6">
+      {initialId ? (
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <h2 className="font-display text-xl font-semibold">Subscription history</h2>
+          <div className="flex flex-wrap gap-2">
+            {initialKind === "user" && (
+              <Button variant="secondary" onClick={() => {
+                correction.reset();
+                setDialog("correction");
+              }}>Free vehicle correction</Button>
+            )}
+            {record}
+          </div>
         </div>
-        <Button
-          variant={recording ? "secondary" : "primary"}
-          onClick={() => {
-            setRecording(!recording);
-            create.reset();
-          }}
-        >
-          {recording ? "Back to history" : "Record subscription"}
-        </Button>
-      </div>
-      {create.isSuccess && !recording && (
+      ) : (
+        <AdminGuideHeader guide="subscriptions" title="Subscriptions"
+          description="Review subscription history by source and manage account access."
+          actions={record} />
+      )}
+      {correction.isSuccess && <p role="status" className="text-success">Free vehicle corrected.</p>}
+      {create.isSuccess && (
         <p
           role="status"
           className="rounded-md bg-success-dim p-3 text-sm text-success"
@@ -322,12 +329,19 @@ export function Subscriptions({
           Subscription saved.
         </p>
       )}
-      <div hidden={!recording}>
-        <Card className="p-4 sm:p-6 space-y-4">
-          <form
+      <Modal open={dialog === "record"} wide title="Record subscription"
+        onClose={() => { if (!saving) setDialog(null); }}
+        footer={<div className="flex flex-wrap justify-end gap-3">
+          <Button variant="secondary" size="sm" disabled={saving} onClick={() => setDialog(null)}>Cancel</Button>
+          <Button type="submit" size="sm" form={formId} disabled={saving || !price}>
+            {saving ? "Working…" : "Review and save"}
+          </Button>
+        </div>}>
+          <form id={formId}
             className="space-y-4"
             onSubmit={async e => {
               e.preventDefault();
+              setPreviewing(true);
               try {
                 const preview = await apiPost<{
                   starts_at: string;
@@ -366,6 +380,8 @@ export function Subscriptions({
                     ? error.message
                     : "Could not preview subscription"
                 );
+              } finally {
+                setPreviewing(false);
               }
             }}
           >
@@ -515,7 +531,6 @@ export function Subscriptions({
                 {create.error.message}
               </p>
             )}
-            {create.isSuccess && <p role="status">Subscription saved.</p>}
             <>
               {prices.error && (
                 <p role="alert" className="text-danger">
@@ -530,14 +545,10 @@ export function Subscriptions({
                 </p>
               )}
             </>
-            <Button type="submit" disabled={create.isPending || !price}>
-              {create.isPending ? "Saving…" : "Review and save"}
-            </Button>
           </form>
-        </Card>
-      </div>
-      <div hidden={recording} className="space-y-5">
-        <HistoryNavigation
+      </Modal>
+      <div className="space-y-5">
+        {views.length > 1 && <HistoryNavigation
           label="Subscription histories"
           options={views}
           value={view}
@@ -547,15 +558,12 @@ export function Subscriptions({
             setStatus("");
             setSourceFilter("");
             setPlanFilter("");
-            setSelected(null);
+            setDialog(null);
           }}
-        />
+        />}
         <Card className="overflow-hidden">
           <div className="space-y-4 border-b border-line p-4 sm:p-6">
             <div>
-              <h3 className="font-display text-xl font-semibold">
-                {views.find(item => item.value === view)?.label}
-              </h3>
               <p className="mt-1 max-w-3xl text-sm text-ink-muted">
                 {descriptions[view]}
               </p>
@@ -636,8 +644,10 @@ export function Subscriptions({
           )}
           {query.isSuccess && (
             <>
-              {view === "history" && (
-                <>
+              {view === "history" && (query.data.items.length === 0 ? (
+                <EmptyState title="No matching subscription records"
+                  description="Adjust the filters or record a subscription." />
+              ) : (
                   <div className="overflow-x-auto">
                     <table className="w-full text-left text-sm">
                       <thead className="bg-panel text-ink-muted">
@@ -704,7 +714,7 @@ export function Subscriptions({
                                   change.reset();
                                   setActionReason("");
                                   setAdditional("");
-                                  setSelected(t);
+                                  setDialog(t);
                                   setCorrectStart(t.startsAt.slice(0, 16));
                                   setCorrectEnd(t.endsAt.slice(0, 16));
                                   setAction("correct");
@@ -718,14 +728,7 @@ export function Subscriptions({
                       </tbody>
                     </table>
                   </div>
-                  {query.data?.items.length === 0 && (
-                    <p className="p-6 text-sm text-ink-muted">
-                      No matching subscription records. Adjust the filters or
-                      record a subscription.
-                    </p>
-                  )}
-                </>
-              )}
+              ))}
               {(view === "play" || view === "apple") && (
                 <HistoryTable
                   headings={[
@@ -736,7 +739,7 @@ export function Subscriptions({
                     "Renewal"
                   ]}
                   empty={!query.data.stores.length}
-                  emptyText="No matching store records. Try another search or filter."
+                  emptyText="No matching store records"
                 >
                   {query.data.stores.map((s, index) => (
                     <tr key={`${s.userId}-${s.expiresAt}-${index}`}>
@@ -772,7 +775,7 @@ export function Subscriptions({
                 <HistoryTable
                   headings={["Account", "Plan", "Expiry (UTC)"]}
                   empty={!query.data.gifts.length}
-                  emptyText="No matching promotional gifts. Try another search or filter."
+                  emptyText="No matching promotional gifts"
                 >
                   {query.data.gifts.map(g => (
                     <tr key={g.id}>
@@ -783,7 +786,7 @@ export function Subscriptions({
                   ))}
                 </HistoryTable>
               )}
-              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line p-4">
+              {(offset > 0 || query.data.next_offset != null) && <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line p-4">
                 <span className="text-sm text-ink-muted">
                   Page {Math.floor(offset / 50) + 1}
                 </span>
@@ -807,32 +810,28 @@ export function Subscriptions({
                     Next
                   </Button>
                 </div>
-              </div>
+              </div>}
             </>
           )}
         </Card>
         {selected && (
-          <Card className="p-6 space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <h2
-                ref={detailsHeading}
-                tabIndex={-1}
-                className="font-display text-xl focus-visible:outline-2 focus-visible:outline-focus"
-              >
-                Manage {selected.label}
-              </h2>
-              <Button variant="secondary" onClick={() => setSelected(null)}>
-                Close details
+          <Modal wide open title={`Manage ${selected.label}`} onClose={() => { if (!change.isPending) setDialog(null); }}
+            footer={<div className="flex flex-wrap justify-end gap-3">
+              <Button size="sm" variant="secondary" disabled={change.isPending} onClick={() => setDialog(null)}>Close details</Button>
+              <Button size="sm" form={formId} disabled={change.isPending || selected.status === "revoked"}
+                variant={action === "revoke" ? "destructive" : "primary"} type="submit">
+                Confirm change
               </Button>
-            </div>
-            <pre className="whitespace-pre-wrap text-sm">
+            </div>}>
+            <div className="space-y-4">
+            <pre className="whitespace-pre-wrap break-all text-sm">
               {JSON.stringify(
                 selected.payment ?? { reason: selected.reason },
                 null,
                 2
               )}
             </pre>
-            <form
+            <form id={formId}
               className="space-y-4"
               onSubmit={e => {
                 e.preventDefault();
@@ -911,34 +910,34 @@ export function Subscriptions({
                 onChange={e => setActionReason(e.target.value)}
               />
               {change.error && <p role="alert">{change.error.message}</p>}
-              <Button
-                disabled={change.isPending || selected.status === "revoked"}
-                type="submit"
-              >
-                Confirm change
-              </Button>
             </form>
-            <h3>Audit history</h3>
+            <h3 className="font-display text-lg font-semibold">Audit history</h3>
+            {history.isLoading && <p role="status">Loading history…</p>}
+            {history.data?.items.length === 0 && <EmptyState title="No changes yet" description="Changes to this subscription will appear here." />}
             {history.error && <p role="alert">{history.error.message}</p>}
             {history.data?.items.map(h => (
               <details key={h.id}>
                 <summary>
                   {h.at} — {h.action} — admin {h.adminUserId}
                 </summary>
-                <pre className="whitespace-pre-wrap text-xs">
+                <pre className="whitespace-pre-wrap break-all text-xs">
                   {JSON.stringify(h.detail, null, 2)}
                 </pre>
               </details>
             ))}
-          </Card>
+            </div>
+          </Modal>
         )}
       </div>
-      {initialId && initialKind === "user" && !recording && (
-        <details className="rounded-lg border border-line-strong p-4">
-          <summary className="cursor-pointer font-display text-lg focus-visible:outline-2 focus-visible:outline-focus">
-            Free vehicle correction
-          </summary>
-          <div className="mt-4 max-w-xl space-y-4">
+      {initialId && initialKind === "user" && (
+        <Modal open={dialog === "correction"} title="Free vehicle correction"
+          onClose={() => { if (!correction.isPending) setDialog(null); }}
+          footer={<div className="flex flex-wrap justify-end gap-3">
+            <Button variant="secondary" size="sm" disabled={correction.isPending} onClick={() => setDialog(null)}>Cancel</Button>
+            <Button size="sm" disabled={!freeVehicle || !correctionReason || correction.isPending}
+              onClick={() => correction.mutate()}>Save audited correction</Button>
+          </div>}>
+          <div className="space-y-4">
             <p className="text-sm text-ink-muted">
               Correct the vehicle locked to this account’s Free plan. A reason
               is required for the audit log.
@@ -954,27 +953,13 @@ export function Subscriptions({
               value={correctionReason}
               onChange={e => setCorrectionReason(e.target.value)}
             />
-            <Button
-              variant="secondary"
-              disabled={
-                !freeVehicle || !correctionReason || correction.isPending
-              }
-              onClick={() => correction.mutate()}
-            >
-              Save audited correction
-            </Button>
             {correction.error && (
               <p role="alert" className="text-danger">
                 {correction.error.message}
               </p>
             )}
-            {correction.isSuccess && (
-              <p role="status" className="text-success">
-                Free vehicle corrected.
-              </p>
-            )}
           </div>
-        </details>
+        </Modal>
       )}
     </div>
   );
@@ -1002,6 +987,7 @@ function HistoryTable({
   emptyText: string;
   children: React.ReactNode;
 }) {
+  if (empty) return <EmptyState title={emptyText} description="Try another search or filter." />;
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-left text-sm">
@@ -1018,7 +1004,6 @@ function HistoryTable({
           {children}
         </tbody>
       </table>
-      {empty && <p className="p-6 text-sm text-ink-muted">{emptyText}</p>}
     </div>
   );
 }

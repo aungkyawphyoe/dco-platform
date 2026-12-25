@@ -1,6 +1,7 @@
 "use client";
 
-import { PageHeader } from "@dco/ui/components/page-header";
+import { AdminGuideHeader } from "@/components/layout/admin-guide-header";
+import { EmptyState } from "@dco/ui/components/empty-state";
 import { Card } from "@dco/ui/components/card";
 import { Skeleton } from "@dco/ui/components/skeleton";
 import { InstrumentBand } from "@dco/ui/components/instrument-band";
@@ -33,7 +34,7 @@ function Kpi({ label, value }: { label: string; value?: number }) {
       label={label}
       value={
         value === undefined ? (
-          <Skeleton className="h-5 w-14" />
+          <span className="inline-block h-5 w-14 animate-pulse rounded bg-skeleton" />
         ) : (
           <span className="text-xl font-semibold">{value.toLocaleString()}</span>
         )
@@ -47,9 +48,9 @@ export default function DashboardPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader
+      <AdminGuideHeader guide="dashboard"
         title="Dashboard"
-        description="Platform overview: users, vehicles, and recent activity"
+        description="Users, vehicles and recent platform activity"
       />
 
       {error ? (
@@ -82,7 +83,7 @@ export default function DashboardPage() {
                 ))}
               </div>
             ) : !data?.recent_activity?.length ? (
-              <p className="p-5 text-sm text-ink-caption">No recent activity.</p>
+              <EmptyState title="No recent activity" description="Check back here for signups, vehicle additions, sync errors and partner updates." />
             ) : (
               <ul className="divide-y divide-line-subtle">
                 {data.recent_activity.map((item, i) => {
@@ -93,7 +94,7 @@ export default function DashboardPage() {
                       <span
                         className={`h-2.5 w-2.5 shrink-0 rounded-full ${cfg.color}`}
                       />
-                      <span className="flex-1 text-sm text-ink">
+                      <span className="min-w-0 flex-1 break-words text-sm text-ink">
                         {item.summary ?? cfg.label}
                       </span>
                       <span className="shrink-0 text-xs text-ink-caption">

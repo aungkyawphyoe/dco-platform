@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { PageHeader } from "@dco/ui/components/page-header";
+import { AdminGuideHeader } from "@/components/layout/admin-guide-header";
+import { SectionHeading } from "@dco/ui/components/section-heading";
 import { Card } from "@dco/ui/components/card";
 import { Button } from "@dco/ui/components/button";
 import { Input } from "@dco/ui/components/input";
@@ -21,20 +22,22 @@ export default function CatalogPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title="Maintenance Catalog" description="Manage suggested service names for all vehicles"
-        actions={<Button size="sm" onClick={() => setEditing("new")}>Add item</Button>} />
-      {error ? <Card className="p-6"><p role="alert">Failed to load catalog. Please try again.</p></Card>
-        : isLoading ? <Card className="p-5"><SkeletonTable rows={5} cols={3} /></Card>
-        : items.length === 0 ? <Card><EmptyState title="No catalog items" description="Add your first suggested service name."
-          action={<Button onClick={() => setEditing("new")}>Add item</Button>} /></Card>
-        : <Card><Table>
+      <AdminGuideHeader guide="catalog" title="Maintenance Catalog" description="Manage suggested service names for all vehicles"
+        actions={<Button onClick={() => setEditing("new")}>Add item</Button>} />
+      <Card>
+        <SectionHeading title="Suggested services" count={items.length} />
+        {error ? <p className="p-5 text-sm text-danger" role="alert">Failed to load catalog. Please try again.</p>
+        : isLoading ? <div className="p-5"><SkeletonTable rows={5} cols={3} /></div>
+        : items.length === 0 ? <EmptyState title="No catalog items" description="Choose Add item to suggest a service name for all vehicles." />
+        : <Table>
           <TableHead><TableRow><TableHeadCell>Name</TableHeadCell><TableHeadCell>Status</TableHeadCell><TableHeadCell>Actions</TableHeadCell></TableRow></TableHead>
           <TableBody>{items.map((item) => <TableRow key={item.id}>
             <TableCell>{item.name}</TableCell>
             <TableCell><Badge tone={item.enabled ? "success" : "neutral"}>{item.enabled ? "Active" : "Disabled"}</Badge></TableCell>
             <TableCell><Button variant="secondary" size="sm" onClick={() => setEditing(item)}>Edit</Button></TableCell>
           </TableRow>)}</TableBody>
-        </Table></Card>}
+        </Table>}
+      </Card>
       {editing && <CatalogDialog key={editing === "new" ? "new" : editing.id}
         item={editing === "new" ? null : editing} onClose={() => setEditing(null)} />}
     </div>

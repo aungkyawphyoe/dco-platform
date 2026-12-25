@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
-import { Sidebar } from "@/components/layout/sidebar";
+import { AdminShell } from "@/components/layout/admin-shell";
 import { useSession } from "@/lib/auth/session-context";
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
@@ -21,10 +21,5 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     );
   }
 
-  return (
-    <div className="flex h-screen overflow-hidden">
-      <div className="w-16 shrink-0 md:w-auto"><Sidebar /></div>
-      <main className="min-w-0 flex-1 overflow-y-auto p-4 md:p-8">{children}</main>
-    </div>
-  );
+  return <AdminShell>{children}</AdminShell>;
 }

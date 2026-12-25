@@ -1,11 +1,11 @@
 "use client";
 import { Subscriptions } from "@/components/billing/subscriptions";
 
-import { use, useEffect, useState } from "react";
+import { HistoryNavigation } from "@/components/billing/history-navigation";
+import { EditOrganizationDialog } from "../dialog";
+import { use, useState } from "react";
 import { PageHeader } from "@dco/ui/components/page-header";
 import { Card } from "@dco/ui/components/card";
-import { Input } from "@dco/ui/components/input";
-import { Select } from "@dco/ui/components/select";
 import { Button } from "@dco/ui/components/button";
 import { Modal } from "@dco/ui/components/modal";
 import { Skeleton } from "@dco/ui/components/skeleton";
@@ -15,20 +15,9 @@ import { DataPlate } from "@dco/ui/components/data-plate";
 import {
   useAdminOrganization,
   useResendOrganizationInvite,
-  useUpdateOrganization,
   useUpdateOrganizationStatus,
 } from "@/lib/api/hooks";
 
-const ORGANIZATION_TYPES = [
-  { value: "showroom", label: "Showroom" },
-  { value: "dealership", label: "Dealership" },
-  { value: "taxi_fleet", label: "Taxi fleet" },
-  { value: "rental", label: "Rental" },
-  { value: "commercial", label: "Commercial" },
-  { value: "logistics", label: "Logistics" },
-] as const;
-
-type OrganizationType = (typeof ORGANIZATION_TYPES)[number]["value"];
 type PendingAction = "activate" | "suspend" | "archive" | "invite";
 
 const dateFormat = new Intl.DateTimeFormat("en-US", {
@@ -44,28 +33,15 @@ export default function OrganizationDetailPage({
 }) {
   const { id } = use(params);
   const { data: organization, isLoading, error, refetch } = useAdminOrganization(id);
-  const update = useUpdateOrganization();
   const changeStatus = useUpdateOrganizationStatus();
   const resendInvite = useResendOrganizationInvite();
 
-  const [name, setName] = useState("");
-  const [type, setType] = useState<OrganizationType | "">("");
-  const [contactEmail, setContactEmail] = useState("");
-  const [contactPhone, setContactPhone] = useState("");
-  const [nameError, setNameError] = useState<string | undefined>(undefined);
+  const [section, setSection] = useState("overview");
+  const [editing, setEditing] = useState(false);
   const [saved, setSaved] = useState(false);
   const [banner, setBanner] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [pendingAction, setPendingAction] = useState<PendingAction | null>(null);
-
-  useEffect(() => {
-    if (organization) {
-      setName(organization.name ?? "");
-      setType((organization.type ?? "") as OrganizationType);
-      setContactEmail(organization.contact_email ?? "");
-      setContactPhone(organization.contact_phone ?? "");
-    }
-  }, [organization]);
 
   if (isLoading) {
     return (
@@ -94,27 +70,6 @@ export default function OrganizationDetailPage({
 
   const status = organization.status;
   const isArchived = status === "archived";
-
-  function handleSave(e: React.FormEvent) {
-    e.preventDefault();
-    if (!name.trim()) {
-      setNameError("Name is required.");
-      return;
-    }
-    setNameError(undefined);
-    setSaved(false);
-
-    update.mutate(
-      {
-        id,
-        name: name.trim(),
-        type: (type || undefined) as OrganizationType | undefined,
-        contact_email: contactEmail.trim() || null,
-        contact_phone: contactPhone.trim() || null,
-      },
-      { onSuccess: () => setSaved(true) },
-    );
-  }
 
   function confirmAction() {
     if (!pendingAction) return;
@@ -187,13 +142,13 @@ export default function OrganizationDetailPage({
   };
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-6 [overflow-wrap:anywhere]">
       <PageHeader
         backHref="/organizations"
         backLabel="Back to organizations"
         title={organization.name}
         status={<OrganizationStatusBadge status={status} />}
-        meta="Provisioning and lifecycle"
+        meta="Organization details and fleet access"
       />
 
       {saved && (
@@ -212,58 +167,38 @@ export default function OrganizationDetailPage({
         </div>
       )}
 
-      <div className="grid max-w-4xl gap-6 lg:grid-cols-2">
-        <Card className="flex flex-col">
-          <SectionHeading title="Details" />
-          <form onSubmit={handleSave} className="flex flex-col gap-5 p-6">
-            <Input
-              label="Name"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              error={nameError}
-              maxLength={200}
-              disabled={isArchived}
-              required
-            />
-            <Select
-              label="Type"
-              placeholder="Select type..."
-              options={ORGANIZATION_TYPES.map((option) => ({ ...option }))}
-              value={type}
-              onChange={(v) => setType(v as OrganizationType)}
-              disabled={isArchived}
-            />
-            <Input
-              label="Contact email"
-              type="email"
-              value={contactEmail}
-              onChange={(e) => setContactEmail(e.target.value)}
-              disabled={isArchived}
-            />
-            <Input
-              label="Contact phone"
-              type="tel"
-              value={contactPhone}
-              onChange={(e) => setContactPhone(e.target.value)}
-              maxLength={20}
-              disabled={isArchived}
-            />
-            {update.isError && (
-              <p className="text-sm text-danger">
-                {(update.error as Error)?.message ?? "Failed to update organization."}
-              </p>
-            )}
-            {!isArchived && (
-              <div className="pt-1">
-                <Button type="submit" size="sm" disabled={update.isPending}>
-                  {update.isPending ? "Saving..." : "Save changes"}
+      <HistoryNavigation
+        label="Organization sections"
+        value={section}
+        onChange={setSection}
+        options={[
+          { value: "overview", label: "Overview" },
+          { value: "subscriptions", label: "Subscriptions" },
+        ]}
+      />
+      <div hidden={section !== "subscriptions"}>
+        <Subscriptions key={id} kind="organization" id={id} />
+      </div>
+      <div hidden={section !== "overview"}>
+        <div className="grid items-start gap-6 lg:grid-cols-2">
+          <Card>
+            <SectionHeading title="Details">
+              {!isArchived && (
+                <Button size="sm" variant="secondary" onClick={() => { setSaved(false); setEditing(true); }}>
+                  Edit organization
                 </Button>
-              </div>
-            )}
-          </form>
-        </Card>
-
-        <div className="flex flex-col gap-6">
+              )}
+            </SectionHeading>
+            <DataPlate
+              className="p-5"
+              fields={[
+                { label: "Name", value: organization.name },
+                { label: "Type", value: <OrganizationTypeBadge type={organization.type} /> },
+                { label: "Contact email", value: organization.contact_email || "—" },
+                { label: "Contact phone", value: organization.contact_phone || "—" },
+              ]}
+            />
+          </Card>
           <Card className="flex flex-col">
             <SectionHeading title="Status and access" />
             <div className="p-5">
@@ -273,11 +208,6 @@ export default function OrganizationDetailPage({
                   {
                     label: "Status",
                     value: <OrganizationStatusBadge status={status} />,
-                    mono: false,
-                  },
-                  {
-                    label: "Type",
-                    value: <OrganizationTypeBadge type={organization.type} />,
                     mono: false,
                   },
                   { label: "Plan", value: organization.plan },
@@ -306,7 +236,7 @@ export default function OrganizationDetailPage({
             </div>
           </Card>
 
-          <Card className="flex flex-col">
+          <Card className="lg:col-span-2">
             <SectionHeading title="Actions" />
             {isArchived ? (
               <p className="p-5 text-sm text-ink-caption">
@@ -369,7 +299,13 @@ export default function OrganizationDetailPage({
           </div>
         </Modal>
       )}
-      <Subscriptions kind="organization" id={id} />
+      {editing && !isArchived && (
+        <EditOrganizationDialog
+          organization={organization}
+          onClose={() => setEditing(false)}
+          onSaved={() => { setEditing(false); setSaved(true); }}
+        />
+      )}
     </div>
   );
 }
