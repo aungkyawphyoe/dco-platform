@@ -34,71 +34,25 @@ For approved environment or secret changes, follow [the configuration procedure]
 
 ---
 
-### 2. Admin Web (Next.js 15) — `dco-admin-web`
+### 2. Admin Web — `dco-admin-web`
 
-**Source:** `/web`
+Build [web/Dockerfile](../web/Dockerfile) with `web/` and `packages/ui/` in the context. Staff sessions use the `dco-admin` audience. After rollout, sign in at [Admin Web](https://admin.autoxmm.com/login), check a directory and subscription history, then sign out.
 
-**Build:**
-```bash
-# From the repository root: the Dockerfile needs packages/ui.
-cd web
-npm run gen:api   # regenerates src/lib/api/schema.d.ts from architecture/openapi.yaml
-npm run build     # optional local verification
-cd ..
-az acr build --registry autoxacrebd8a960 \
-  --file web/Dockerfile \
-  --build-arg NEXT_PUBLIC_API_BASE_URL=https://api.autoxmm.com/v1 \
-  --image dco-admin-web:v1.0.3 --image dco-admin-web:latest .
-```
+### 3. Fleet Portal — `dco-fleet-portal`
 
-**Deploy:**
-```bash
-az containerapp update --name dco-admin-web --resource-group dco-rg --image autoxacrebd8a960.azurecr.io/dco-admin-web:v1.0.3
-```
+Build [fleet-portal/Dockerfile](../fleet-portal/Dockerfile) with `fleet-portal/` and `packages/ui/` in the context. Keep the Dockerfile’s font loader repair and bundled Myanmar font. Fleet sessions use the `dco-fleet` audience. Sign in at [Fleet Portal](https://fleet.autoxmm.com/login) with an active organization membership. Check organization context, vehicles, role permissions and both languages, then sign out.
 
-> **Important:** `NEXT_PUBLIC_*` vars are inlined into the client bundle at **build** time. The `--build-arg` above is mandatory — runtime Container App env vars alone do not reach the browser, and every client API call would silently fall back to the portal's own origin.
+#### Release either portal
 
-**Auth:** BFF via Route Handlers (`/api/auth/*`) → httpOnly cookies (`dco_admin_access`, `dco_admin_refresh`). Proxies to API with `Audience: dco-admin`.
+Deploy one portal at a time. A change to `packages/ui` can require both builds. For a portal-only change, leave the API, database and infrastructure alone.
 
-**Env vars:**
-- `NEXT_PUBLIC_API_BASE_URL=https://api.autoxmm.com/v1`
-- `API_BASE_URL=https://api.autoxmm.com/v1` (server-side)
+1. Run `npm ci`, `npm run lint` and `npm run build` in the selected package. Run `npm run gen:api` before building if the OpenAPI contract changed. Run `npm run test:portal-auth` in `backend/` for authentication or proxy changes.
+2. Confirm the subscription and capture the serving revision, image and traffic weights. Resolve any difference between the latest and serving revisions before inheriting the latest template.
+3. From the repository root, prepare a clean context with the two directories listed above. Exclude local environment files, dependency folders and build outputs. Build for `linux/amd64` with `NEXT_PUBLIC_API_BASE_URL=https://api.autoxmm.com/v1`. The server reads `API_BASE_URL` first. Preserve its production value.
+4. Use a new image tag for each build. After ACR succeeds, update only the selected app’s image using that same tag. Preserve configuration, secrets, registry access and revision mode.
+5. Check the serving image, revision health, traffic and the signed-in workflows above. In single revision mode, roll back by updating to the captured image. In multiple revision mode, restore the captured traffic weights on healthy revisions.
 
-**Notes:**
-- `next.config.ts` rewrites `/api/auth/*` to API
-- Uses design tokens from `docs/theme/ascii-garage-{dark,light}.json` via Tailwind v4
-
----
-
-### 3. Fleet Portal (Next.js 15) — `dco-fleet-portal`
-
-**Source:** `/fleet-portal`
-
-**Build:**
-```bash
-# From the repository root: the Dockerfile needs packages/ui.
-cd fleet-portal
-npm run gen:api
-npm run build     # optional local verification
-cd ..
-az acr build --registry autoxacrebd8a960 \
-  --file fleet-portal/Dockerfile \
-  --build-arg NEXT_PUBLIC_API_BASE_URL=https://api.autoxmm.com/v1 \
-  --image dco-fleet-portal:v1.1.0 --image dco-fleet-portal:latest .
-```
-
-**Deploy:**
-```bash
-az containerapp update --name dco-fleet-portal --resource-group dco-rg --image autoxacrebd8a960.azurecr.io/dco-fleet-portal:v1.0.2
-```
-
-> **Important:** same as Admin Web — `NEXT_PUBLIC_API_BASE_URL` must be passed via `--build-arg`; it is inlined into the browser bundle at build time, not read from Container App runtime env.
-
-**Auth:** BFF login posts `surface: "fleet"` → API returns `dco-fleet` JWT. Cookies: `dco_fleet_access`, `dco_fleet_refresh`.
-
-**Env vars:**
-- `NEXT_PUBLIC_API_BASE_URL=https://api.autoxmm.com/v1`
-- `API_BASE_URL=https://api.autoxmm.com/v1`
+Local step-by-step plans live in `docs/deployments/admin-web.md` and `docs/deployments/fleet-portal.md` when present. Git ignores that directory.
 
 ---
 
@@ -167,10 +121,10 @@ curl -s https://api.autoxmm.com/v1/health      # {"status":"ok"}
 curl -s https://api.autoxmm.com/v1/ready        # {"status":"ready"}
 
 # Admin Web
-curl -s https://admin.autoxmm.com/health        # 200 (static page)
+curl -sS -o /dev/null -w '%{http_code}\n' https://admin.autoxmm.com/login  # 200
 
 # Fleet Portal
-curl -s https://fleet.autoxmm.com/health        # 200
+curl -sS -o /dev/null -w '%{http_code}\n' https://fleet.autoxmm.com/login  # 200
 
 # Marketing Site
 curl -s https://www.autoxmm.com/                # 200

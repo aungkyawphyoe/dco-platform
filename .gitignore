@@ -47,6 +47,13 @@ secrets/
 /user-manual/drive-map.local.json
 /.venv/
 
+# Local deployment plans, release notes and rollback records
+/docs/deployments/
+/docs/*deploy*.md
+/.azure/*deploy*.md
+/web/*deploy*.md
+/fleet-portal/*deploy*.md
+
 # Azure
 .azure/**/.env*
 .azure/config.json
