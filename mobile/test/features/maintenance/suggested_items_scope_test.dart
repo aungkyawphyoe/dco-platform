@@ -1,4 +1,6 @@
 import 'dart:async';
+
+import 'package:dco_mobile/core/widgets/dco_button.dart';
 import 'package:dco_mobile/core/providers.dart';
 import 'package:dco_mobile/core/sync/sync_engine.dart';
 import 'package:dco_mobile/core/theme/dco_theme.dart';
@@ -17,7 +19,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-Vehicle vehicle(String id, String user) => Vehicle(
+Vehicle vehicle(String id, String user, {double mileage = 0}) => Vehicle(
   id: id,
   userId: user,
   name: id,
@@ -26,7 +28,7 @@ Vehicle vehicle(String id, String user) => Vehicle(
   year: 2024,
   licensePlate: id,
   fuelType: FuelType.petrol,
-  mileage: 0,
+  mileage: mileage,
   mileageUnit: MileageUnit.km,
   archived: false,
   updatedAt: DateTime(2026),
@@ -237,15 +239,18 @@ void main() {
       tester.getTopLeft(recurring).dy,
       lessThan(tester.getTopLeft(notes).dy),
     );
-    expect(tester.getTopLeft(notes).dy, lessThan(tester.getTopLeft(active).dy));
+    expect(active, findsNothing);
+    expect(find.text('Do you know when your next service is?'), findsOneWidget);
+    bool canSave() =>
+        tester
+            .widget<DcoButton>(find.byKey(const Key('plan-item-save')))
+            .onPressed !=
+        null;
     expect(find.byKey(const Key('plan-item-repeat-time')), findsNothing);
     expect(find.byKey(const Key('plan-item-repeat-distance')), findsNothing);
-    await tester.tap(find.byKey(const Key('plan-item-save')));
+    expect(canSave(), isFalse);
     await tester.pumpAndSettle();
-    expect(
-      find.text('Enter a due date or odometer reading.'),
-      findsNWidgets(2),
-    );
+    expect(find.text('Enter a due date or odometer reading.'), findsNothing);
     await tester.enterText(
       find.descendant(
         of: find.byKey(const Key('plan-item-mileage')),
@@ -255,12 +260,22 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('plan-item-repeat-time')), findsNothing);
-    await tester.tap(find.byKey(const Key('plan-item-save')));
+    expect(canSave(), isFalse);
     await tester.pumpAndSettle();
     expect(
       find.text('Enter a repeat distance greater than zero.'),
       findsOneWidget,
     );
+    await tester.tap(find.text('3,000 km'));
+    await tester.pumpAndSettle();
+    expect(canSave(), isTrue);
+    expect(find.text('Then every 3,000 km.'), findsOneWidget);
+    await tester.tap(recurring);
+    await tester.pumpAndSettle();
+    expect(find.text('Next service is due at 10,000 km.'), findsOneWidget);
+    expect(find.text('Then every 3,000 km.'), findsNothing);
+    await tester.tap(recurring);
+    await tester.pumpAndSettle();
     await tester.enterText(
       find.descendant(
         of: find.byKey(const Key('plan-item-mileage')),
@@ -283,13 +298,30 @@ void main() {
       fields.any((field) => field.controller?.text == 'Oil change'),
       isTrue,
     );
-    await tester.tap(find.byKey(const Key('plan-item-save')));
+    expect(canSave(), isFalse);
     await tester.pumpAndSettle();
     expect(find.byType(PlanItemFormScreen), findsOneWidget);
     expect(
       find.text('Enter a repeat time of at least 1 month.'),
       findsOneWidget,
     );
+    await tester.tap(find.text('6 months'));
+    await tester.pumpAndSettle();
+    expect(canSave(), isTrue);
+    expect(find.text('Due today'), findsOneWidget);
+    expect(find.text('Then every 6 months.'), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('plan-item-mileage')), '3000');
+    await tester.pumpAndSettle();
+    expect(find.textContaining('whichever comes first'), findsOneWidget);
+    expect(find.text('Then every 3,000 km or 6 months.'), findsOneWidget);
+    expect(canSave(), isTrue);
+    await tester.enterText(
+      find.byKey(const Key('plan-item-repeat-distance')),
+      '0',
+    );
+    await tester.pumpAndSettle();
+    expect(canSave(), isFalse);
+    expect(find.byKey(const Key('plan-item-preview')), findsNothing);
     final s = AppLocalizations.of(context)!;
     expect(find.text(s.cancel), findsNothing);
     expect(find.text(s.planWarningDays), findsNothing);

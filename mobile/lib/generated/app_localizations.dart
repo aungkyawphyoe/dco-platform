@@ -1370,6 +1370,114 @@ abstract class AppLocalizations {
   /// **'Add a new part'**
   String get registerServiceAddNewPart;
 
+  /// No description provided for @servicePlanIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Do you know when your next service is?'**
+  String get servicePlanIntro;
+
+  /// No description provided for @servicePlanHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Check your last service receipt or the sticker on your windshield or door.'**
+  String get servicePlanHint;
+
+  /// No description provided for @servicePlanNameError.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a service name.'**
+  String get servicePlanNameError;
+
+  /// No description provided for @servicePlanReadingError.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid odometer reading.'**
+  String get servicePlanReadingError;
+
+  /// No description provided for @servicePlanDateDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Next service is due on {date}.'**
+  String servicePlanDateDue(Object date);
+
+  /// No description provided for @servicePlanDistanceDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Next service is due at {distance}.'**
+  String servicePlanDistanceDue(Object distance);
+
+  /// No description provided for @servicePlanBothDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Due at {distance} or on {date}, whichever comes first.'**
+  String servicePlanBothDue(Object date, Object distance);
+
+  /// No description provided for @servicePlanRepeat.
+  ///
+  /// In en, this message translates to:
+  /// **'Then every {interval}.'**
+  String servicePlanRepeat(Object interval);
+
+  /// No description provided for @servicePlanRepeatBoth.
+  ///
+  /// In en, this message translates to:
+  /// **'Then every {distance} or {time}.'**
+  String servicePlanRepeatBoth(Object distance, Object time);
+
+  /// No description provided for @servicePlanDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 day} other{{count} days}}'**
+  String servicePlanDays(int count);
+
+  /// No description provided for @servicePlanMonths.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 month} other{{count} months}}'**
+  String servicePlanMonths(int count);
+
+  /// No description provided for @servicePlanYears.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 year} other{{count} years}}'**
+  String servicePlanYears(int count);
+
+  /// No description provided for @servicePlanUnitDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Days'**
+  String get servicePlanUnitDays;
+
+  /// No description provided for @servicePlanUnitMonths.
+  ///
+  /// In en, this message translates to:
+  /// **'Months'**
+  String get servicePlanUnitMonths;
+
+  /// No description provided for @servicePlanUnitYears.
+  ///
+  /// In en, this message translates to:
+  /// **'Years'**
+  String get servicePlanUnitYears;
+
+  /// No description provided for @servicePlanToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Due today'**
+  String get servicePlanToday;
+
+  /// No description provided for @servicePlanNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Due now'**
+  String get servicePlanNow;
+
+  /// No description provided for @servicePlanInactive.
+  ///
+  /// In en, this message translates to:
+  /// **'This reminder is inactive.'**
+  String get servicePlanInactive;
+
   /// No description provided for @planItemFormEditTitle.
   ///
   /// In en, this message translates to:

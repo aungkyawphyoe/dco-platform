@@ -211,6 +211,45 @@
   "registerServiceAssignPartEmpty": "No parts in the catalog yet. Add one, then assign it here.",
   "registerServiceAssignPartAllAssigned": "Every part is already assigned to this service.",
   "registerServiceAddNewPart": "Add a new part",
+  "servicePlanIntro": "Do you know when your next service is?",
+  "servicePlanHint": "Check your last service receipt or the sticker on your windshield or door.",
+  "servicePlanNameError": "Enter a service name.",
+  "servicePlanReadingError": "Enter a valid odometer reading.",
+  "servicePlanDateDue": "Next service is due on {date}.",
+  "servicePlanDistanceDue": "Next service is due at {distance}.",
+  "servicePlanBothDue": "Due at {distance} or on {date}, whichever comes first.",
+  "servicePlanRepeat": "Then every {interval}.",
+  "servicePlanRepeatBoth": "Then every {distance} or {time}.",
+  "servicePlanDays": "{count, plural, =1{1 day} other{{count} days}}",
+  "@servicePlanDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "servicePlanMonths": "{count, plural, =1{1 month} other{{count} months}}",
+  "@servicePlanMonths": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "servicePlanYears": "{count, plural, =1{1 year} other{{count} years}}",
+  "@servicePlanYears": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "servicePlanUnitDays": "Days",
+  "servicePlanUnitMonths": "Months",
+  "servicePlanUnitYears": "Years",
+  "servicePlanToday": "Due today",
+  "servicePlanNow": "Due now",
+  "servicePlanInactive": "This reminder is inactive.",
   "planItemFormEditTitle": "Edit Service Item",
   "planItemFormCreateTitle": "Create Service Item",
   "planItemFormName": "Name *",

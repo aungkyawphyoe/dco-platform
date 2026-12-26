@@ -682,6 +682,95 @@ class AppLocalizationsEn extends AppLocalizations {
   String get registerServiceAddNewPart => 'Add a new part';
 
   @override
+  String get servicePlanIntro => 'Do you know when your next service is?';
+
+  @override
+  String get servicePlanHint =>
+      'Check your last service receipt or the sticker on your windshield or door.';
+
+  @override
+  String get servicePlanNameError => 'Enter a service name.';
+
+  @override
+  String get servicePlanReadingError => 'Enter a valid odometer reading.';
+
+  @override
+  String servicePlanDateDue(Object date) {
+    return 'Next service is due on $date.';
+  }
+
+  @override
+  String servicePlanDistanceDue(Object distance) {
+    return 'Next service is due at $distance.';
+  }
+
+  @override
+  String servicePlanBothDue(Object date, Object distance) {
+    return 'Due at $distance or on $date, whichever comes first.';
+  }
+
+  @override
+  String servicePlanRepeat(Object interval) {
+    return 'Then every $interval.';
+  }
+
+  @override
+  String servicePlanRepeatBoth(Object distance, Object time) {
+    return 'Then every $distance or $time.';
+  }
+
+  @override
+  String servicePlanDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count days',
+      one: '1 day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String servicePlanMonths(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count months',
+      one: '1 month',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String servicePlanYears(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count years',
+      one: '1 year',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get servicePlanUnitDays => 'Days';
+
+  @override
+  String get servicePlanUnitMonths => 'Months';
+
+  @override
+  String get servicePlanUnitYears => 'Years';
+
+  @override
+  String get servicePlanToday => 'Due today';
+
+  @override
+  String get servicePlanNow => 'Due now';
+
+  @override
+  String get servicePlanInactive => 'This reminder is inactive.';
+
+  @override
   String get planItemFormEditTitle => 'Edit Service Item';
 
   @override

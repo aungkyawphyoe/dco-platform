@@ -12,6 +12,8 @@ The approved [offline vehicle alerts](offline-vehicle-alerts.md) ship in order: 
 
 ## Mobile document expiry and the Notifications screen
 
+The mobile service form previews due targets and repeat intervals. Actual alerts depend on warning thresholds, recorded odometer updates and notification permissions. The preview does not schedule alerts.
+
 The dashboard bell opens **Notifications**. **Needs attention** lists maintenance and document deadlines currently in their warning window or overdue, one row per unresolved item. **Recent alerts** is the reverse-chronological record of alerts. The deadline stays active after its alert is opened or dismissed. Tapping a row shows read-only notification details, including the vehicle name and available dates or mileage. The selected vehicle stays the same. Log services and update documents in their own screens. Never navigate from an alert or its details to Documents, a renewal form, or an expense. Users select the vehicle and open Documents themselves.
 
 - Use saved expiry dates for all vehicle document categories, including warranties, invoices, receipts and Other. Track only the current registration per vehicle. Include the signed-in user’s driving license. Alerts require a saved expiry date. Personal vehicle owners receive vehicle document alerts, and the license holder receives the license alert even without a selected vehicle.

@@ -698,6 +698,78 @@ class AppLocalizationsMy extends AppLocalizations {
   String get registerServiceAddNewPart => 'အပိုပစ္စည်းသစ် ထည့်မည်';
 
   @override
+  String get servicePlanIntro =>
+      'နောက်တစ်ကြိမ် ဘယ်တော့ ဆားဗစ်လုပ်ရမလဲ သိပါသလား။';
+
+  @override
+  String get servicePlanHint =>
+      'နောက်ဆုံး ဆားဗစ်ပြေစာ သို့မဟုတ် ကားရှေ့မှန်နဲ့ တံခါးပေါ်က စတစ်ကာကို ကြည့်ပါ။';
+
+  @override
+  String get servicePlanNameError => 'ဆားဗစ်အမည် ထည့်ပါ။';
+
+  @override
+  String get servicePlanReadingError => 'မှန်ကန်သော မိုင်တိုင်ဖတ်ချက် ထည့်ပါ။';
+
+  @override
+  String servicePlanDateDue(Object date) {
+    return 'နောက်ဆားဗစ်ကို $date တွင် လုပ်ရန်။';
+  }
+
+  @override
+  String servicePlanDistanceDue(Object distance) {
+    return 'နောက်ဆားဗစ်ကို $distance တွင် လုပ်ရန်။';
+  }
+
+  @override
+  String servicePlanBothDue(Object date, Object distance) {
+    return '$distance သို့မဟုတ် $date အနက် အရင်ရောက်သည့်အချိန်တွင် ဆားဗစ်လုပ်ရန်။';
+  }
+
+  @override
+  String servicePlanRepeat(Object interval) {
+    return 'ထို့နောက် $interval တစ်ကြိမ်။';
+  }
+
+  @override
+  String servicePlanRepeatBoth(Object distance, Object time) {
+    return 'ထို့နောက် $distance သို့မဟုတ် $time တစ်ကြိမ်။';
+  }
+
+  @override
+  String servicePlanDays(int count) {
+    return '$count ရက်';
+  }
+
+  @override
+  String servicePlanMonths(int count) {
+    return '$count လ';
+  }
+
+  @override
+  String servicePlanYears(int count) {
+    return '$count နှစ်';
+  }
+
+  @override
+  String get servicePlanUnitDays => 'ရက်';
+
+  @override
+  String get servicePlanUnitMonths => 'လ';
+
+  @override
+  String get servicePlanUnitYears => 'နှစ်';
+
+  @override
+  String get servicePlanToday => 'ယနေ့ လုပ်ရန်';
+
+  @override
+  String get servicePlanNow => 'ယခု လုပ်ရန်';
+
+  @override
+  String get servicePlanInactive => 'ဤသတိပေးချက်ကို ပိတ်ထားသည်။';
+
+  @override
   String get planItemFormEditTitle => 'ပြုပြင်ထိန်းသိမ်းမှု အစီအစဉ် ပြင်မည်';
 
   @override

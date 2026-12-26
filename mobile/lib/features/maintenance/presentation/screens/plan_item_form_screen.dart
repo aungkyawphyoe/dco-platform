@@ -3,10 +3,12 @@ import 'package:dco_mobile/core/providers.dart';
 import 'package:dco_mobile/core/theme/dco_tokens.dart';
 import 'package:dco_mobile/core/units/mileage_format.dart';
 import 'package:dco_mobile/core/widgets/dco_button.dart';
+import 'package:dco_mobile/core/widgets/dco_filter_chip.dart';
 import 'package:dco_mobile/core/widgets/dco_text_field.dart';
 import 'package:dco_mobile/features/garage/access_provider.dart';
 import 'package:dco_mobile/features/garage/domain/entities/vehicle.dart';
 import 'package:dco_mobile/features/garage/providers.dart';
+import 'package:dco_mobile/features/maintenance/domain/due_calculator.dart';
 import 'package:dco_mobile/features/maintenance/domain/entities/plan_item.dart';
 import 'package:dco_mobile/features/maintenance/domain/maintenance_failure.dart';
 import 'package:dco_mobile/features/maintenance/domain/plan_item_validators.dart';
@@ -101,7 +103,13 @@ class _PlanItemFormScreenState extends ConsumerState<PlanItemFormScreen> {
   final _notes = TextEditingController();
   final _intervalCount = TextEditingController();
   final _intervalDistance = TextEditingController();
-  final _errors = <String, String?>{};
+  bool _nameTouched = false;
+  bool _scheduleTouched = false;
+
+  void _scheduleChanged([String? _]) => setState(() {
+    _scheduleTouched = true;
+    _formError = null;
+  });
 
   bool _enabled = true;
   bool _recurring = true;
@@ -140,7 +148,8 @@ class _PlanItemFormScreenState extends ConsumerState<PlanItemFormScreen> {
       _notes.text = item.notes ?? '';
       if (item.nextDueOn != null) {
         _dateValue = item.nextDueOn;
-        _date.text = DateFormat.yMMMd().format(item.nextDueOn!);
+        _date.text = DateFormat.yMMMd(AppLocalizations.of(context)!.localeName)
+            .format(item.nextDueOn!);
       }
       if (item.nextDueMileage != null) {
         _mileage.text = MileageFormat.input(item.nextDueMileage!, length);
@@ -174,7 +183,7 @@ class _PlanItemFormScreenState extends ConsumerState<PlanItemFormScreen> {
     super.dispose();
   }
 
-  PlanItemDraft? _draftOrNull() {
+  ({PlanItemDraft draft, Map<String, String?> errors}) _evaluate() {
     final s = AppLocalizations.of(context)!;
     final length = ref.read(lengthUnitProvider);
     final hasDate = _dateValue != null;
@@ -190,73 +199,171 @@ class _PlanItemFormScreenState extends ConsumerState<PlanItemFormScreen> {
         : null;
     final intervalDistance = parsedDistance == null
         ? null
-        : length.toStorage(parsedDistance);
+        : MileageFormat.fromInput(
+            parsedDistance,
+            length,
+            original: _item?.intervalDistance,
+          );
     final parsedMileage = PlanItemValidators.parseMileage(_mileage.text);
     final mileage = parsedMileage == null
         ? null
-        : length.toStorage(parsedMileage);
+        : MileageFormat.fromInput(
+            parsedMileage,
+            length,
+            original: _item?.nextDueMileage,
+          );
 
-    setState(() {
-      _errors
-        ..['name'] = PlanItemValidators.name(_name.text)
-        ..['date'] = !hasDate && !hasOdometer ? s.planDueTargetRequired : null
-        ..['interval'] = _recurring && hasDate
-            ? (_intervalCount.text.trim().isEmpty
-                  ? s.planRepeatTimeRequired
-                  : PlanItemValidators.intervalCount(_intervalCount.text))
-            : null
-        ..['distance'] = _recurring && hasOdometer
-            ? (_intervalDistance.text.trim().isEmpty
-                  ? s.planRepeatDistanceRequired
-                  : (PlanItemValidators.parseMileage(_intervalDistance.text) ??
-                            0) <=
-                        0
-                  ? s.planRepeatDistanceRequired
-                  : PlanItemValidators.mileage(
-                      _intervalDistance.text,
-                      required: true,
-                    ))
-            : null
-        ..['mileage'] = !hasDate && !hasOdometer
-            ? s.planDueTargetRequired
-            : PlanItemValidators.mileage(_mileage.text, required: false)
-        ..['schedule'] = PlanItemValidators.schedule(
-          recurring: _recurring,
-          intervalDays: intervalDays,
-          intervalDistance: intervalDistance,
-          date: _dateValue,
-          mileage: mileage,
-        );
-      _formError =
-          _errors['date'] != null ||
-              _errors['interval'] != null ||
-              _errors['distance'] != null
+    final missing = !hasDate && !hasOdometer;
+    final errors = <String, String?>{
+      'name': PlanItemValidators.name(_name.text) == null
           ? null
-          : _errors['schedule'];
-    });
-    if (_errors.values.any((error) => error != null)) return null;
+          : s.servicePlanNameError,
+      'date': missing ? s.planDueTargetRequired : null,
+      'mileage': missing
+          ? s.planDueTargetRequired
+          : hasOdometer && !_wholeReading(_mileage.text)
+          ? s.servicePlanReadingError
+          : null,
+      'distance':
+          _recurring &&
+              hasOdometer &&
+              (!_wholeReading(_intervalDistance.text) ||
+                  (parsedDistance ?? 0) <= 0)
+          ? s.planRepeatDistanceRequired
+          : null,
+      'interval':
+          _recurring &&
+              hasDate &&
+              (intervalCount == null ||
+                  !RegExp(r'^[0-9]+$').hasMatch(_intervalCount.text.trim()) ||
+                  intervalCount <= 0 ||
+                  intervalDays! <= 0)
+          ? s.planRepeatTimeRequired
+          : null,
+    };
+    return (
+      errors: errors,
+      draft: PlanItemDraft(
+        name: _name.text,
+        recurring: _recurring,
+        timeCount: _recurring ? intervalCount : null,
+        timeUnit: _recurring && intervalCount != null ? _unit.name : null,
+        intervalDays: intervalDays,
+        intervalDistance: intervalDistance,
+        date: _dateValue,
+        mileage: mileage,
+        notes: _notes.text,
+        enabled: _enabled,
+        catalogKey: widget.catalogKey,
+      ),
+    );
+  }
 
-    return PlanItemDraft(
-      name: _name.text,
-      recurring: _recurring,
-      timeCount: _recurring ? intervalCount : null,
-      timeUnit: _recurring && intervalCount != null ? _unit.name : null,
-      intervalDays: intervalDays,
-      intervalDistance: intervalDistance,
-      date: _dateValue,
-      mileage: mileage,
-      notes: _notes.text,
-      enabled: _enabled,
-      catalogKey: widget.catalogKey,
+  bool _wholeReading(String text) =>
+      RegExp(r'^(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)$').hasMatch(text.trim()) &&
+      PlanItemValidators.mileage(text, required: true) == null;
+
+  Widget _presets(
+    List<int> values,
+    TextEditingController controller,
+    String Function(int) label, {
+    bool months = false,
+  }) {
+    return Wrap(
+      spacing: context.tokens.space.s2,
+      children: [
+        for (final n in values)
+          DcoFilterChip(
+            label: label(n),
+            selected:
+                (!months || _unit == TimeIntervalUnit.months) &&
+                PlanItemValidators.parseMileage(controller.text) == n,
+            onTap: () {
+              if (months) _unit = TimeIntervalUnit.months;
+              controller.text = n.toString();
+              _scheduleChanged();
+            },
+          ),
+      ],
+    );
+  }
+
+  Widget _preview(AppLocalizations s, PlanItemDraft draft, Vehicle? vehicle) {
+    final tokens = context.tokens;
+    final length = ref.watch(lengthUnitProvider);
+    final day = draft.date == null ? null : DueCalculator.dateOnly(draft.date!);
+    final today = DueCalculator.dateOnly(DateTime.now());
+    final date = day == null
+        ? null
+        : DateFormat.yMMMd(s.localeName).format(day);
+    final distance = draft.mileage == null
+        ? null
+        : MileageFormat.labeled(draft.mileage!, length);
+    final remaining = vehicle == null || draft.mileage == null
+        ? null
+        : length.toDisplay(draft.mileage!).round() -
+              length.toDisplay(vehicle.mileage).round();
+    final late = (day?.isBefore(today) ?? false) || (remaining ?? 0) < 0;
+    final status = late
+        ? s.overdue
+        : remaining == 0
+        ? s.servicePlanNow
+        : day == today
+        ? s.servicePlanToday
+        : null;
+    final due = date == null
+        ? s.servicePlanDistanceDue(distance!)
+        : distance == null
+        ? s.servicePlanDateDue(date)
+        : s.servicePlanBothDue(date, distance);
+    final count = draft.timeCount;
+    final time = count == null
+        ? null
+        : switch (_unit) {
+            TimeIntervalUnit.days => s.servicePlanDays(count),
+            TimeIntervalUnit.months => s.servicePlanMonths(count),
+            TimeIntervalUnit.years => s.servicePlanYears(count),
+          };
+    final repeat = draft.intervalDistance == null
+        ? null
+        : MileageFormat.labeled(draft.intervalDistance!, length);
+    final warning = draft.enabled && status != null;
+    return Container(
+      key: const Key('plan-item-preview'),
+      padding: EdgeInsets.all(tokens.space.s3),
+      decoration: BoxDecoration(
+        color: warning ? tokens.status.warningBg : tokens.status.infoBg,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (!draft.enabled)
+            Text(s.servicePlanInactive)
+          else ...[
+            if (status != null)
+              Text(status, style: Theme.of(context).textTheme.titleSmall),
+            Text(due),
+            if (draft.recurring)
+              Text(
+                time != null && repeat != null
+                    ? s.servicePlanRepeatBoth(repeat, time)
+                    : s.servicePlanRepeat((repeat ?? time)!),
+              ),
+          ],
+        ],
+      ),
     );
   }
 
   Future<void> _save() async {
     if (_busy) return;
-    final draft = _draftOrNull();
-    if (draft == null) return;
+    final (:draft, :errors) = _evaluate();
+    if (errors.values.any((error) => error != null)) return;
     final vehicle = ref.read(activeVehicleProvider).valueOrNull;
-    if (vehicle == null) return;
+    if (vehicle == null || (widget.isEditing && _item?.vehicleId != vehicle.id)) {
+      return;
+    }
     setState(() => _saving = true);
     try {
       final repo = ref.read(maintenanceRepositoryProvider);
@@ -346,11 +453,11 @@ class _PlanItemFormScreenState extends ConsumerState<PlanItemFormScreen> {
     );
     if (picked == null || !mounted) return;
     setState(() {
+      _scheduleTouched = true;
       _dateValue = picked;
-      _errors['date'] = null;
-      _errors['mileage'] = null;
       _formError = null;
-      _date.text = DateFormat.yMMMd().format(picked);
+      _date.text = DateFormat.yMMMd(AppLocalizations.of(context)!.localeName)
+          .format(picked);
     });
   }
 
@@ -368,7 +475,21 @@ class _PlanItemFormScreenState extends ConsumerState<PlanItemFormScreen> {
         ref.watch(driverOrganizationIdProvider) == null &&
         ref.watch(vehicleAccessProvider(vehicle)).canManagePlan;
     final lengthUnit = ref.watch(lengthUnitProvider);
-    final unit = ref.watch(lengthUnitProvider).label;
+    final unit = lengthUnit.label;
+    final (:draft, :errors) = _evaluate();
+    final scheduleValid = errors.entries.every(
+      (e) => e.key == 'name' || e.value == null,
+    );
+    final canSave =
+        scheduleValid &&
+        errors['name'] == null &&
+        vehicle != null &&
+        (!widget.isEditing || item?.vehicleId == vehicle.id);
+    final timeLabels = {
+      TimeIntervalUnit.days: s.servicePlanUnitDays,
+      TimeIntervalUnit.months: s.servicePlanUnitMonths,
+      TimeIntervalUnit.years: s.servicePlanUnitYears,
+    };
     return PopScope(
       canPop: !_busy,
       child: Column(
@@ -404,15 +525,30 @@ class _PlanItemFormScreenState extends ConsumerState<PlanItemFormScreen> {
                 : ListView(
                     padding: EdgeInsets.all(tokens.space.s4),
                     children: [
+                      if (!widget.isEditing) ...[
+                        Text(
+                          s.servicePlanIntro,
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
+                        SizedBox(height: tokens.space.s1),
+                        Text(
+                          s.servicePlanHint,
+                          style: Theme.of(context).textTheme.bodyMedium
+                              ?.copyWith(color: tokens.text.caption),
+                        ),
+                        SizedBox(height: tokens.space.s4),
+                      ],
                       DcoTextField(
                         key: const Key('plan-item-name'),
                         label: s.planItemFormName,
                         controller: _name,
-                        errorText: _errors['name'],
+                        errorText: _nameTouched ? errors['name'] : null,
                         maxLength: PlanItemValidators.maxNameLength,
                         textInputAction: TextInputAction.next,
-                        onChanged: (_) =>
-                            setState(() => _errors['name'] = null),
+                        onChanged: (_) => setState(() {
+                          _nameTouched = true;
+                          _formError = null;
+                        }),
                       ),
                       SizedBox(height: tokens.space.s4),
 
@@ -425,7 +561,9 @@ class _PlanItemFormScreenState extends ConsumerState<PlanItemFormScreen> {
                               label: s.planItemFormNextDate,
                               controller: _date,
                               hint: 'dd/mm/yyyy',
-                              errorText: _errors['date'],
+                              errorText: _scheduleTouched
+                                  ? errors['date']
+                                  : null,
                               readOnly: true,
                               onTap: _pickDate,
                               suffix: _dateValue == null
@@ -440,11 +578,9 @@ class _PlanItemFormScreenState extends ConsumerState<PlanItemFormScreen> {
                                           '${s.remove} ${s.planItemFormNextDate}',
                                       icon: const Icon(Icons.close, size: 18),
                                       onPressed: () => setState(() {
+                                        _scheduleTouched = true;
                                         _dateValue = null;
                                         _date.clear();
-                                        _errors['date'] = null;
-                                        _errors['interval'] = null;
-                                        _errors['schedule'] = null;
                                         _formError = null;
                                       }),
                                     ),
@@ -457,7 +593,9 @@ class _PlanItemFormScreenState extends ConsumerState<PlanItemFormScreen> {
                               label: '${s.planItemFormNextOdometer} ($unit)',
                               controller: _mileage,
                               hint: '*** ${lengthUnit.label}',
-                              errorText: _errors['mileage'],
+                              errorText: _scheduleTouched
+                                  ? errors['mileage']
+                                  : null,
                               helperText: s.registerServiceCurrentMileage(
                                 MileageFormat.labeled(
                                   vehicle?.mileage ?? 0,
@@ -466,12 +604,7 @@ class _PlanItemFormScreenState extends ConsumerState<PlanItemFormScreen> {
                               ),
                               keyboardType: TextInputType.number,
                               textInputAction: TextInputAction.next,
-                              onChanged: (_) => setState(() {
-                                _errors['mileage'] = null;
-                                _errors['date'] = null;
-                                _errors['schedule'] = null;
-                                _formError = null;
-                              }),
+                              onChanged: _scheduleChanged,
                             ),
                           ),
                         ],
@@ -481,10 +614,8 @@ class _PlanItemFormScreenState extends ConsumerState<PlanItemFormScreen> {
                         key: const Key('plan-item-recurring'),
                         value: _recurring,
                         onChanged: (value) => setState(() {
+                          _scheduleTouched = true;
                           _recurring = value;
-                          _errors['interval'] = null;
-                          _errors['distance'] = null;
-                          _errors['schedule'] = null;
                           _formError = null;
                         }),
                         activeThumbColor: tokens.text.accent,
@@ -506,13 +637,11 @@ class _PlanItemFormScreenState extends ConsumerState<PlanItemFormScreen> {
                                   label: s.planItemFormRepeatEvery,
                                   controller: _intervalCount,
                                   hint: '1',
-                                  errorText: _errors['interval'],
+                                  errorText: _scheduleTouched
+                                      ? errors['interval']
+                                      : null,
                                   keyboardType: TextInputType.number,
-                                  onChanged: (_) => setState(() {
-                                    _errors['interval'] = null;
-                                    _errors['schedule'] = null;
-                                    _formError = null;
-                                  }),
+                                  onChanged: _scheduleChanged,
                                 ),
                               ),
                               SizedBox(width: tokens.space.s3),
@@ -520,6 +649,7 @@ class _PlanItemFormScreenState extends ConsumerState<PlanItemFormScreen> {
                                 child:
                                     DropdownButtonFormField<TimeIntervalUnit>(
                                       isExpanded: true,
+                                      key: ValueKey(_unit),
                                       initialValue: _unit,
                                       items: TimeIntervalUnit.values
                                           .where(
@@ -532,7 +662,7 @@ class _PlanItemFormScreenState extends ConsumerState<PlanItemFormScreen> {
                                               value: unit,
                                               enabled:
                                                   unit != TimeIntervalUnit.days,
-                                              child: Text(unit.label),
+                                              child: Text(timeLabels[unit]!),
                                             ),
                                           )
                                           .toList(),
@@ -554,6 +684,13 @@ class _PlanItemFormScreenState extends ConsumerState<PlanItemFormScreen> {
                               ),
                             ],
                           ),
+                        if (_dateValue != null)
+                          _presets(
+                            [3, 6, 12],
+                            _intervalCount,
+                            s.servicePlanMonths,
+                            months: true,
+                          ),
                         SizedBox(height: tokens.space.s4),
                         if (_mileage.text.trim().isNotEmpty)
                           DcoTextField(
@@ -561,7 +698,9 @@ class _PlanItemFormScreenState extends ConsumerState<PlanItemFormScreen> {
                             label: s.planItemFormEveryMileage,
                             controller: _intervalDistance,
                             hint: '15000',
-                            errorText: _errors['distance'],
+                            errorText: _scheduleTouched
+                                ? errors['distance']
+                                : null,
                             keyboardType: TextInputType.number,
                             suffix: Padding(
                               padding: const EdgeInsets.only(
@@ -573,12 +712,18 @@ class _PlanItemFormScreenState extends ConsumerState<PlanItemFormScreen> {
                                 style: TextStyle(color: tokens.text.caption),
                               ),
                             ),
-                            onChanged: (_) => setState(() {
-                              _errors['distance'] = null;
-                              _errors['schedule'] = null;
-                              _formError = null;
-                            }),
+                            onChanged: _scheduleChanged,
                           ),
+                        if (_mileage.text.trim().isNotEmpty)
+                          _presets(
+                            [3000, 5000, 7500, 10000, 15000],
+                            _intervalDistance,
+                            (n) => '${NumberFormat('#,###').format(n)} $unit',
+                          ),
+                      ],
+                      if (scheduleValid && !_loading) ...[
+                        SizedBox(height: tokens.space.s3),
+                        _preview(s, draft, vehicle),
                       ],
                       SizedBox(height: tokens.space.s4),
                       DcoTextField(
@@ -589,15 +734,17 @@ class _PlanItemFormScreenState extends ConsumerState<PlanItemFormScreen> {
                         minLines: 3,
                       ),
                       SizedBox(height: tokens.space.s3),
-                      SwitchListTile(
-                        key: const Key('plan-item-active'),
-                        value: _enabled,
-                        onChanged: (value) => setState(() => _enabled = value),
-                        activeThumbColor: tokens.text.accent,
-                        title: Text(s.planItemFormActive),
-                        subtitle: Text(s.planItemFormActiveHelper),
-                        contentPadding: EdgeInsets.zero,
-                      ),
+                      if (widget.isEditing)
+                        SwitchListTile(
+                          key: const Key('plan-item-active'),
+                          value: _enabled,
+                          onChanged: (value) =>
+                              setState(() => _enabled = value),
+                          activeThumbColor: tokens.text.accent,
+                          title: Text(s.planItemFormActive),
+                          subtitle: Text(s.planItemFormActiveHelper),
+                          contentPadding: EdgeInsets.zero,
+                        ),
                       if (canRemove) ...[
                         SizedBox(height: tokens.space.s3),
                         DcoButton(
@@ -624,7 +771,7 @@ class _PlanItemFormScreenState extends ConsumerState<PlanItemFormScreen> {
             top: false,
             child: DcoStickyActions(
               primaryLabel: s.save,
-              onPrimary: _loading || _busy ? null : _save,
+              onPrimary: _loading || _busy || !canSave ? null : _save,
               primaryLoading: _saving,
               primaryKey: const Key('plan-item-save'),
             ),

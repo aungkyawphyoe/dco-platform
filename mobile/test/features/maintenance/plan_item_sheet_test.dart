@@ -12,6 +12,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
+
 import 'suggested_items_scope_test.dart' as fixtures;
 
 class Repository implements MaintenanceRepository {
@@ -46,6 +47,16 @@ class Repository implements MaintenanceRepository {
   }
 
   @override
+  Future<PlanItem> addPlanItem({
+    required String userId,
+    required Vehicle vehicle,
+    required PlanItemDraft draft,
+  }) async {
+    saved = draft;
+    return item;
+  }
+
+  @override
   Future<PlanItem> updatePlanItem({
     required String userId,
     required Vehicle vehicle,
@@ -62,6 +73,64 @@ class Repository implements MaintenanceRepository {
 
 void main() {
   GoogleFonts.config.allowRuntimeFetching = false;
+  testWidgets(
+    'custom service saves overdue schedules as active with manual repeats',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(375, 812));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final repo = Repository();
+      final vehicle = fixtures.vehicle(
+        'car',
+        'user',
+        mileage: MileageUnit.km.toStorage(5000),
+      );
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            maintenanceRepositoryProvider.overrideWithValue(repo),
+            lengthUnitProvider.overrideWithValue(MileageUnit.km),
+            activeVehicleProvider.overrideWith((ref) => Stream.value(vehicle)),
+          ],
+          child: MaterialApp(
+            theme: buildDcoTheme(Brightness.light),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: Scaffold(
+              body: Builder(
+                builder: (context) => TextButton(
+                  onPressed: () => showPlanItemForm(context),
+                  child: const Text('Create'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Create'));
+      await tester.pumpAndSettle();
+      Future<void> enter(String field, String value) async {
+        final input = find.byKey(Key('plan-item-$field'));
+        await tester.ensureVisible(input);
+        await tester.enterText(input, value);
+        await tester.pumpAndSettle();
+      }
+
+      await enter('name', 'Brake check');
+      await enter('mileage', '-1');
+      expect(find.text('Enter a valid odometer reading.'), findsOneWidget);
+      await enter('mileage', '5000');
+      await enter('repeat-distance', '4500');
+      expect(find.text('Due now'), findsOneWidget);
+      await enter('mileage', '4000');
+      expect(find.text('Overdue'), findsOneWidget);
+      expect(find.text('Then every 4,500 km.'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('plan-item-save')));
+      await tester.pumpAndSettle();
+      expect(repo.saved?.enabled, true);
+      expect(repo.saved?.intervalDistance, MileageUnit.km.toStorage(4500));
+      expect(repo.saved?.mileage, MileageUnit.km.toStorage(4000));
+    },
+  );
   for (final (locale, brightness, enabled, driver) in [
     (const Locale('en'), Brightness.light, true, false),
     (const Locale('my'), Brightness.dark, false, false),
@@ -83,9 +152,8 @@ void main() {
             driverOrganizationIdProvider.overrideWithValue(
               driver ? 'org' : null,
             ),
-            vehicleAccessProvider(
-              vehicle,
-            ).overrideWithValue(VehicleAccess.of(vehicle, vehicle.userId)),
+            vehicleAccessProvider(vehicle)
+                .overrideWithValue(VehicleAccess.of(vehicle, vehicle.userId)),
             activeVehicleProvider.overrideWith((ref) => Stream.value(vehicle)),
           ],
           child: MaterialApp(
@@ -118,6 +186,13 @@ void main() {
         scrollable: find.byType(Scrollable).first,
       );
       await tester.pumpAndSettle();
+      final active = find.byKey(const Key('plan-item-active'));
+      expect(tester.widget<SwitchListTile>(active).value, enabled);
+      final strings = AppLocalizations.of(tester.element(active))!;
+      expect(find.text(strings.servicePlanIntro), findsNothing);
+      if (!enabled) {
+        expect(find.text(strings.servicePlanInactive), findsOneWidget);
+      }
       await tester.tap(remove);
       await tester.pumpAndSettle();
       final dialog = find.byType(AlertDialog);
@@ -192,15 +267,15 @@ void main() {
         addTearDown(tester.view.resetViewInsets);
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
-        await ProviderScope.containerOf(
-          tester.element(form),
-        ).read(activeVehicleProvider.future);
+        await ProviderScope.containerOf(tester.element(form))
+            .read(activeVehicleProvider.future);
         await tester.tap(find.byKey(const Key('plan-item-save')));
         await tester.pumpAndSettle();
         expect(repo.saved, isNotNull);
         expect(repo.saved!.timeUnit, clearDate ? null : 'days');
         expect(repo.saved!.timeCount, clearDate ? null : 7);
-        expect(repo.saved!.intervalDistance, isNotNull);
+        expect(repo.saved!.intervalDistance, repo.item.intervalDistance);
+        expect(repo.saved!.mileage, repo.item.nextDueMileage);
         expect(repo.saved!.warningDays, isNull);
         expect(repo.saved!.warningDistance, isNull);
         expect(find.byType(PlanItemFormScreen), findsNothing);

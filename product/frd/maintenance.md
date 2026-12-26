@@ -17,7 +17,7 @@ Status is approved for implementation. This section supersedes conflicting catal
 
 ### Reminder setup and permissions
 
-- Offer Create Custom Service Item and Add Suggested Item. Selecting a suggestion opens a bottom sheet with its name filled in. Create and edit use the same bottom-sheet flow in mobile; Fleet Portal uses centered web dialogs. Both forms show Name, side-by-side next due date and odometer, Recurring, Note, then Active. Mobile uses flat controls with no grouping card or Next due section heading. New time repeats offer Months and Years; existing day-based schedules remain unchanged until explicitly edited. Only Save appears in the footer; close, Back, and sheet dismissal exit without saving. Suggested rows use compact padding and a Set up button.
+- Offer Create Custom Service Item and Add Suggested Item. Selecting a suggestion opens a bottom sheet with its name filled in. Create and edit use the same bottom-sheet flow in mobile; Fleet Portal uses centered web dialogs. Both forms show Name, side-by-side next due date and odometer, Recurring and Note. Fleet Portal retains Active. Mobile shows Active only when editing. Mobile uses flat controls with no grouping card or Next due section heading. New time repeats offer Months and Years; existing day-based schedules remain unchanged until explicitly edited. Only Save appears in the footer; close, Back, and sheet dismissal exit without saving. Suggested rows use compact padding and a Set up button.
 - Require at least one explicit first due target, expressed as an odometer reading, a date, or both. Users select which suggested items to add.
 - Support one-time reminders and optional repetition. A distance repeat requires a first due odometer reading. A time repeat requires a first due date.
 - Store targets separately from repeat intervals. Both date and distance targets use whichever is reached first.
@@ -433,3 +433,10 @@ User-facing readings and reading inputs use **Odometer**. Repeat intervals use *
 Distance and odometer UI values use whole numbers with no decimal places in mobile and Fleet Portal. Keep canonical storage/conversion precision; costs, quantities, and efficiency ratios retain their existing precision.
 
 When recurrence is enabled, each entered due target requires its matching repeat: date requires repeat time (at least 1 month for new schedules), odometer requires a positive repeat distance. A single due target does not require the other target or repeat. Show only the applicable repeat fields and place required-field errors beside missing inputs. One-time reminders need either due target and no repeats.
+
+### Mobile service item setup
+
+- Start custom and suggested creation with “Do you know when your next service is?” and “Check your last service receipt or the sticker on your windshield or door.” Save new items as active. Edit skips this introduction and preserves the existing Active value until changed.
+- Offer 3, 6 and 12 month shortcuts and 3,000, 5,000, 7,500, 10,000 and 15,000 distance shortcuts in the selected unit beside applicable repeat fields. Keep manual entry available. Time shortcuts set the unit to months.
+- Disable Save until the name, targets and applicable repeats are valid. Show inline errors after interaction. Positive repeat intervals can be shorter than, equal to or longer than the remaining time or distance.
+- Preview valid one-time and recurring schedules before Note in both modes. Show the date, odometer or both with “whichever comes first”. Show repeat intervals from actual service completion. Flag today, due now and overdue without blocking Save. Show inactive status when disabled.
