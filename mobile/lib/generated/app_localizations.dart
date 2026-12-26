@@ -1010,6 +1010,30 @@ abstract class AppLocalizations {
   /// **'Hybrid plugin'**
   String get fuelHybridPlugin;
 
+  /// No description provided for @serviceSchedule.
+  ///
+  /// In en, this message translates to:
+  /// **'Service schedule'**
+  String get serviceSchedule;
+
+  /// No description provided for @serviceEither.
+  ///
+  /// In en, this message translates to:
+  /// **'{distance} or {date}'**
+  String serviceEither(Object date, Object distance);
+
+  /// No description provided for @serviceRemaining.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} left'**
+  String serviceRemaining(Object amount);
+
+  /// No description provided for @serviceLateDistance.
+  ///
+  /// In en, this message translates to:
+  /// **'{distance} overdue'**
+  String serviceLateDistance(Object distance);
+
   /// No description provided for @maintenanceTitle.
   ///
   /// In en, this message translates to:

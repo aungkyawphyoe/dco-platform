@@ -502,6 +502,24 @@ class AppLocalizationsMy extends AppLocalizations {
   String get fuelHybridPlugin => 'Plug-in ဟိုက်ဘရစ်';
 
   @override
+  String get serviceSchedule => 'ပြုပြင်ထိန်းသိမ်းမှု အချိန်ဇယား';
+
+  @override
+  String serviceEither(Object date, Object distance) {
+    return '$distance သို့မဟုတ် $date';
+  }
+
+  @override
+  String serviceRemaining(Object amount) {
+    return '$amount လိုသေးသည်';
+  }
+
+  @override
+  String serviceLateDistance(Object distance) {
+    return '$distance ကျော်လွန်နေသည်';
+  }
+
+  @override
   String get maintenanceTitle => 'ပြုပြင်ထိန်းသိမ်းမှု';
 
   @override

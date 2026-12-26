@@ -491,6 +491,24 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fuelHybridPlugin => 'Hybrid plugin';
 
   @override
+  String get serviceSchedule => 'Service schedule';
+
+  @override
+  String serviceEither(Object date, Object distance) {
+    return '$distance or $date';
+  }
+
+  @override
+  String serviceRemaining(Object amount) {
+    return '$amount left';
+  }
+
+  @override
+  String serviceLateDistance(Object distance) {
+    return '$distance overdue';
+  }
+
+  @override
   String get maintenanceTitle => 'Maintenance';
 
   @override
