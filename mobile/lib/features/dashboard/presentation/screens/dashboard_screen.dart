@@ -1,34 +1,36 @@
-import 'package:dco_mobile/features/trips/trip_repository.dart';
-import '../widgets/dashboard_vehicle_empty_state.dart';
 import 'dart:io';
-import 'package:dco_mobile/core/entities/driving_license.dart';
 
 import 'package:dco_mobile/core/analytics/analytics.dart';
+import 'package:dco_mobile/core/entities/driving_license.dart';
 import 'package:dco_mobile/core/onboarding/tour_targets.dart';
 import 'package:dco_mobile/core/providers.dart';
 import 'package:dco_mobile/core/router/routes.dart';
+import 'package:dco_mobile/core/theme/dco_layout.dart';
 import 'package:dco_mobile/core/theme/dco_tokens.dart';
+import 'package:dco_mobile/core/units/mileage_format.dart';
 import 'package:dco_mobile/core/widgets/dco_button.dart';
 import 'package:dco_mobile/core/widgets/dco_empty_state.dart';
 import 'package:dco_mobile/features/auth/presentation/session_controller.dart';
-import 'package:dco_mobile/core/units/mileage_format.dart';
 import 'package:dco_mobile/features/dashboard/domain/greeting.dart';
 import 'package:dco_mobile/features/dashboard/presentation/widgets/quick_actions_grid.dart';
-import '../widgets/recent_activity_card.dart';
-import 'package:dco_mobile/features/garage/domain/entities/vehicle.dart';
 import 'package:dco_mobile/features/garage/access_provider.dart';
+import 'package:dco_mobile/features/garage/domain/entities/vehicle.dart';
 import 'package:dco_mobile/features/garage/providers.dart';
 import 'package:dco_mobile/features/maintenance/domain/due_calculator.dart';
 import 'package:dco_mobile/features/maintenance/domain/entities/plan_item.dart';
 import 'package:dco_mobile/features/maintenance/providers.dart';
 import 'package:dco_mobile/features/notifications/providers.dart';
 import 'package:dco_mobile/features/settings/providers.dart';
+import 'package:dco_mobile/features/trips/trip_repository.dart';
 import 'package:dco_mobile/generated/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
+
+import '../widgets/dashboard_vehicle_empty_state.dart';
+import '../widgets/recent_activity_card.dart';
 
 class DashboardScreen extends ConsumerWidget {
   const DashboardScreen({super.key});
@@ -81,9 +83,8 @@ class DashboardScreen extends ConsumerWidget {
           children: [
             Text(
               greeting,
-              style: Theme.of(
-                context,
-              ).textTheme.bodySmall?.copyWith(color: tokens.text.secondary),
+              style: Theme.of(context).textTheme.bodySmall
+                  ?.copyWith(color: tokens.text.secondary),
             ),
             if (greetName.isNotEmpty)
               Text(
@@ -128,9 +129,8 @@ class DashboardScreen extends ConsumerWidget {
               child: ListTile(
                 title: Text(
                   s.dashboardVerifyEmail,
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: tokens.status.warningFg,
-                  ),
+                  style: Theme.of(context).textTheme.bodyMedium
+                      ?.copyWith(color: tokens.status.warningFg),
                 ),
                 trailing: TextButton(
                   onPressed: () => ref
@@ -149,9 +149,8 @@ class DashboardScreen extends ConsumerWidget {
               child: ListTile(
                 title: Text(
                   s.profileCompleteBanner,
-                  style: Theme.of(
-                    context,
-                  ).textTheme.bodyMedium?.copyWith(color: tokens.status.infoFg),
+                  style: Theme.of(context).textTheme.bodyMedium
+                      ?.copyWith(color: tokens.status.infoFg),
                 ),
                 trailing: TextButton(
                   onPressed: () => context.push(AppRoutes.profileEdit),
@@ -209,7 +208,12 @@ class _PopulatedDashboard extends ConsumerWidget {
     );
 
     return ListView(
-      padding: EdgeInsets.all(tokens.space.s4),
+      padding: const EdgeInsets.fromLTRB(
+        DcoLayout.screenPadding,
+        DcoLayout.screenPadding,
+        DcoLayout.screenPadding,
+        DcoLayout.bottomBarInset,
+      ),
       children: [
         TourAnchor(
           target: TourTarget.vehicle,
@@ -224,99 +228,106 @@ class _PopulatedDashboard extends ConsumerWidget {
             child: Material(
               color: tokens.background.card,
               borderRadius: BorderRadius.circular(tokens.radius.lg),
-              child: InkWell(
-                onTap: () => context.push(AppRoutes.vehicleDetail(vehicle.id)),
-                borderRadius: BorderRadius.circular(tokens.radius.lg),
-                child: Padding(
-                  padding: EdgeInsets.all(tokens.space.s4),
-                  child: Row(
-                    children: [
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(tokens.radius.md),
-                        child: SizedBox(
-                          width: 88,
-                          height: 88,
-                          child: vehicle.photoLocalPath == null
-                              ? ColoredBox(
-                                  color: tokens.background.input,
-                                  child: Icon(
-                                    Icons.directions_car_outlined,
-                                    color: tokens.icon.inactive,
-                                  ),
-                                )
-                              : Image.file(
-                                  File(vehicle.photoLocalPath!),
-                                  fit: BoxFit.cover,
-                                  errorBuilder: (_, __, ___) => ColoredBox(
-                                    color: tokens.background.input,
-                                    child: Icon(
-                                      Icons.directions_car_outlined,
-                                      color: tokens.icon.inactive,
-                                    ),
+              clipBehavior: Clip.antiAlias,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  InkWell(
+                    onTap: () =>
+                        context.push(AppRoutes.vehicleDetail(vehicle.id)),
+                    child: Padding(
+                      padding: EdgeInsets.all(tokens.space.s4),
+                      child: Row(
+                        children: [
+                          _VehiclePhoto(path: vehicle.photoLocalPath),
+                          SizedBox(width: tokens.space.s4),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  vehicle.yearMakeModel,
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .titleMedium,
+                                ),
+                                SizedBox(height: tokens.space.s1),
+                                Text(
+                                  vehicle.licensePlate,
+                                  style: GoogleFonts.ibmPlexMono(
+                                    color: tokens.text.accent,
+                                    fontSize: 13,
                                   ),
                                 ),
-                        ),
+                              ],
+                            ),
+                          ),
+                          Icon(
+                            Icons.chevron_right,
+                            color: tokens.icon.inactive,
+                          ),
+                        ],
                       ),
-                      SizedBox(width: tokens.space.s4),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              vehicle.yearMakeModel,
-                              style: Theme.of(context).textTheme.titleSmall,
-                            ),
-                            SizedBox(height: tokens.space.s1),
-                            Text(
-                              vehicle.licensePlate,
-                              style: GoogleFonts.ibmPlexMono(
-                                color: tokens.text.accent,
-                                fontSize: 13,
+                    ),
+                  ),
+                  Divider(
+                    height: 1,
+                    indent: tokens.space.s4,
+                    endIndent: tokens.space.s4,
+                    color: tokens.border.divider,
+                  ),
+                  Padding(
+                    padding: EdgeInsets.only(
+                      left: tokens.space.s4,
+                      right: tokens.space.s2,
+                    ),
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(
+                        minHeight: DcoLayout.minTapTarget,
+                      ),
+                      child: Wrap(
+                        alignment: WrapAlignment.spaceBetween,
+                        runAlignment: WrapAlignment.center,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.speed_outlined,
+                                size: 20,
+                                color: tokens.icon.inactive,
                               ),
-                            ),
-                            if (vehicle.vin != null) ...[
-                              SizedBox(height: tokens.space.s1),
-                              Text(
-                                vehicle.vin!,
-                                style: GoogleFonts.ibmPlexMono(
-                                  color: tokens.text.caption,
-                                  fontSize: 12,
+                              SizedBox(width: tokens.space.s2),
+                              Flexible(
+                                child: Text(
+                                  mileage,
+                                  style: GoogleFonts.ibmPlexMono(
+                                    fontSize: 15,
+                                    color: tokens.text.primary,
+                                  ),
                                 ),
                               ),
                             ],
-                            SizedBox(height: tokens.space.s2),
-                            Text(
-                              mileage,
-                              style: Theme.of(context).textTheme.bodyMedium,
+                          ),
+                          if (access.canCreate)
+                            TextButton.icon(
+                              onPressed: () => context.push(
+                                AppRoutes.registerReading(vehicle.id),
+                              ),
+                              icon: const Icon(Icons.add_outlined, size: 16),
+                              label: Text(s.odometerReadingAction),
                             ),
-                          ],
-                        ),
+                        ],
                       ),
-                    ],
+                    ),
                   ),
-                ),
+                ],
               ),
             ),
           ),
         ),
         SizedBox(height: tokens.space.s5),
-        // Text(
-        //   s.dashboardOwnershipSummary,
-        //   style: Theme.of(context).textTheme.titleLarge,
-        // ),
-        // SizedBox(height: tokens.space.s3),
-        // Row(
-        //   children: [
-        //     Expanded(
-        //       child: _StatCard(label: s.dashboardTotalSpent, value: moneyTotal),
-        //     ),
-        //     SizedBox(width: tokens.space.s3),
-        //     Expanded(
-        //       child: _StatCard(label: s.dashboardThisMonth, value: moneyMonth),
-        //     ),
-        //   ],
-        // ),
-        // SizedBox(height: tokens.space.s5),
         Text(
           s.dashboardQuickActions,
           style: Theme.of(context).textTheme.titleLarge,
@@ -334,14 +345,12 @@ class _PopulatedDashboard extends ConsumerWidget {
               color: tokens.chart.fuel,
               onTap: () => context.push(AppRoutes.fuelLogs),
             ),
-            if (access.canCreate)
-              QuickActionItem(
-                label: s.odometerReadingAction,
-                icon: Icons.speed_outlined,
-                color: tokens.chart.maintenance,
-                onTap: () =>
-                    context.push(AppRoutes.registerReading(vehicle.id)),
-              ),
+            QuickActionItem(
+              label: s.drawerDocuments,
+              icon: Icons.folder_outlined,
+              color: tokens.chart.maintenance,
+              onTap: () => context.push(AppRoutes.documents),
+            ),
             if (vehicle.source == VehicleSource.owned ||
                 ref.watch(driverOrganizationIdProvider) != null ||
                 (ref.watch(tripLogProvider).valueOrNull?.isNotEmpty ?? false))
@@ -418,6 +427,40 @@ class _PopulatedDashboard extends ConsumerWidget {
   }
 }
 
+class _VehiclePhoto extends StatelessWidget {
+  const _VehiclePhoto({required this.path});
+
+  final String? path;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.tokens;
+    final photo = path;
+    final placeholder = ColoredBox(
+      color: tokens.background.input,
+      child: Icon(
+        Icons.directions_car_outlined,
+        size: 28,
+        color: tokens.icon.inactive,
+      ),
+    );
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(tokens.radius.md),
+      child: SizedBox.square(
+        dimension: 64,
+        child: photo == null || photo.isEmpty
+            ? placeholder
+            : Image.file(
+                File(photo),
+                fit: BoxFit.cover,
+                excludeFromSemantics: true,
+                errorBuilder: (_, _, _) => placeholder,
+              ),
+      ),
+    );
+  }
+}
+
 class _NextMaintenanceCard extends StatelessWidget {
   const _NextMaintenanceCard({
     required this.vehicle,
@@ -438,35 +481,21 @@ class _NextMaintenanceCard extends StatelessWidget {
     final s = AppLocalizations.of(context)!;
     final tokens = context.tokens;
     if (item == null) {
-      return Container(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(tokens.radius.lg),
-          boxShadow: tokens.shadows.card,
-        ),
-        child: Material(
-          color: tokens.background.card,
-          borderRadius: BorderRadius.circular(tokens.radius.lg),
-          child: Padding(
-            padding: EdgeInsets.all(tokens.space.s4),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  s.dashboardNoPlanItemsYet,
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: tokens.text.secondary,
-                  ),
-                ),
-                SizedBox(height: tokens.space.s3),
-                DcoButton(
-                  label: s.dashboardAddPlanItem,
-                  variant: DcoButtonVariant.secondary,
-                  onPressed: onLogService,
-                ),
-              ],
-            ),
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            s.dashboardNoPlanItemsYet,
+            style: Theme.of(context).textTheme.bodyMedium
+                ?.copyWith(color: tokens.text.secondary),
           ),
-        ),
+          SizedBox(height: tokens.space.s3),
+          DcoButton(
+            label: s.dashboardAddPlanItem,
+            variant: DcoButtonVariant.secondary,
+            onPressed: onLogService,
+          ),
+        ],
       );
     }
 
@@ -516,9 +545,8 @@ class _NextMaintenanceCard extends StatelessWidget {
                     SizedBox(height: tokens.space.s2),
                     Text(
                       _dueCopy(item!, vehicle, lengthUnit, s, thresholds),
-                      style: Theme.of(
-                        context,
-                      ).textTheme.bodySmall?.copyWith(color: dueColor),
+                      style: Theme.of(context).textTheme.bodySmall
+                          ?.copyWith(color: dueColor),
                     ),
                   ],
                 ),
@@ -602,45 +630,4 @@ String _dueCopy(
   }
   if (dateLabel != null) return s.due(dateLabel);
   return s.dueSoon;
-}
-
-class _StatCard extends StatelessWidget {
-  const _StatCard({required this.label, required this.value});
-
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = context.tokens;
-    return Container(
-      padding: EdgeInsets.all(tokens.space.s4),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            tokens.background.card,
-            tokens.background.card.withValues(alpha: 0.7),
-          ],
-        ),
-        borderRadius: BorderRadius.circular(tokens.radius.lg),
-        border: Border(
-          top: BorderSide(
-            color: tokens.text.accent.withValues(alpha: 0.3),
-            width: 1.5,
-          ),
-        ),
-        boxShadow: tokens.shadows.card,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(label, style: Theme.of(context).textTheme.bodySmall),
-          SizedBox(height: tokens.space.s2),
-          Text(value, style: Theme.of(context).textTheme.titleLarge),
-        ],
-      ),
-    );
-  }
 }

@@ -184,7 +184,8 @@ class _SharedUsersScreenState extends ConsumerState<SharedUsersScreen> {
                 ),
                 const SizedBox(height: 24),
                 if (people.isEmpty)
-                  DcoCard(
+                  Padding(
+                    padding: EdgeInsets.symmetric(vertical: tokens.space.s2),
                     child: Column(
                       children: [
                         Text(

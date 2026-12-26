@@ -1,4 +1,5 @@
 import 'package:dco_mobile/core/providers.dart';
+import 'package:dco_mobile/core/widgets/dco_card.dart';
 import 'package:dco_mobile/core/router/routes.dart';
 import 'package:dco_mobile/core/theme/dco_theme.dart';
 import 'package:dco_mobile/features/auth/domain/entities/session.dart';
@@ -52,6 +53,11 @@ void main() {
             routes: [
               GoRoute(path: '/', builder: (_, _) => const DashboardScreen()),
               GoRoute(
+                path: AppRoutes.documents,
+                builder: (_, _) =>
+                    const Scaffold(body: Text('Vehicle documents')),
+              ),
+              GoRoute(
                 path: AppRoutes.maintenanceRegister,
                 builder: (_, state) => Scaffold(
                   body: Text(
@@ -101,7 +107,9 @@ void main() {
           final strings = AppLocalizations.of(tester.element(grid))!;
           final tiles = find.descendant(
             of: grid,
-            matching: find.byType(InkWell),
+            matching: find.byWidgetPredicate(
+              (w) => w is InkWell && w.onTap != null,
+            ),
           );
           expect(
             find.descendant(
@@ -123,23 +131,84 @@ void main() {
               tester.getTopLeft(tiles.at(index)).dy,
           };
           expect(rows, hasLength(driver ? 2 : 1));
-          final reading = find.descendant(
-            of: grid,
-            matching: find.text(strings.odometerReadingAction),
+          expect(
+            find.descendant(of: grid, matching: find.byType(DcoCard)),
+            findsNothing,
           );
+          final photo = find.descendant(
+            of: find.byType(ListView),
+            matching: find.byIcon(Icons.directions_car_outlined),
+          );
+          expect(
+            tester.getCenter(photo).dx,
+            lessThan(tester.getTopLeft(find.text(vehicle.licensePlate)).dx),
+          );
+          expect(
+            tester.getBottomLeft(photo).dy,
+            lessThan(tester.getTopLeft(find.text('999,999 km')).dy),
+          );
+          final reading = find.text(strings.odometerReadingAction);
+          expect(find.descendant(of: grid, matching: reading), findsNothing);
           expect(reading, findsOneWidget);
+          final documents = find.descendant(
+            of: grid,
+            matching: find.text(strings.drawerDocuments),
+          );
+          expect(documents, findsOneWidget);
+          expect(
+            find.descendant(of: tiles.at(1), matching: documents),
+            findsOneWidget,
+          );
+          expect(find.text(vehicle.vin!), findsNothing);
+          final noPlan = find.text(strings.dashboardNoPlanItemsYet);
+          await tester.scrollUntilVisible(
+            noPlan,
+            150,
+            scrollable: find.byType(Scrollable).first,
+          );
+          expect(noPlan, findsOneWidget);
+          expect(
+            find.ancestor(of: noPlan, matching: find.byType(DcoCard)),
+            findsNothing,
+          );
+          await tester.drag(find.byType(ListView).first, const Offset(0, 1200));
+          await tester.pumpAndSettle();
+          expect(
+            tester.getCenter(reading).dy,
+            lessThan(tester.getTopLeft(grid).dy),
+          );
           expect(find.text('999,999 km'), findsOneWidget);
-          final access = ProviderScope.containerOf(
-            tester.element(grid),
-          ).read(writable.notifier);
+          final access = ProviderScope.containerOf(tester.element(grid))
+              .read(writable.notifier);
           access.state = false;
           await tester.pumpAndSettle();
           expect(reading, findsNothing);
-          expect(tiles, findsNWidgets(driver ? 7 : 3));
+          expect(tiles, findsNWidgets(driver ? 8 : 4));
+          await tester.tap(documents);
+          await tester.pumpAndSettle();
+          expect(find.text('Vehicle documents'), findsOneWidget);
+          router.pop();
+          await tester.pumpAndSettle();
           access.state = true;
           await tester.pumpAndSettle();
           expect(reading, findsOneWidget);
           expect(tiles, findsNWidgets(driver ? 8 : 4));
+          await tester.binding.setSurfaceSize(const Size(320, 812));
+          tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+          addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+          await tester.pumpAndSettle();
+          await tester.scrollUntilVisible(
+            documents,
+            150,
+            scrollable: find.byType(Scrollable).first,
+          );
+          expect(documents, findsOneWidget);
+          await tester.scrollUntilVisible(
+            reading,
+            -150,
+            scrollable: find.byType(Scrollable).first,
+          );
+          await tester.pumpAndSettle();
           await tester.tap(reading);
           await tester.pumpAndSettle();
           expect(find.text('Reading for car'), findsOneWidget);

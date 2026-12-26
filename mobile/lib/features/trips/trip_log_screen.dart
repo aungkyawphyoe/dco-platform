@@ -145,26 +145,24 @@ class TripLogScreen extends ConsumerWidget {
                     child: Text(strings.tripLoadFailed),
                   ),
                 if (!history.isLoading && !history.hasError && entries.isEmpty)
-                  Card.outlined(
-                    child: Padding(
-                      padding: const EdgeInsets.all(24),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Icon(Icons.signpost_outlined),
-                          const SizedBox(height: 12),
-                          Text(
-                            strings.tripEmpty,
-                            style: Theme.of(context).textTheme.titleLarge,
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            vehicles.isEmpty
-                                ? strings.tripNoVehicle
-                                : strings.tripEmptyHelp,
-                          ),
-                        ],
-                      ),
+                  Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Icon(Icons.signpost_outlined),
+                        const SizedBox(height: 12),
+                        Text(
+                          strings.tripEmpty,
+                          style: Theme.of(context).textTheme.titleLarge,
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          vehicles.isEmpty
+                              ? strings.tripNoVehicle
+                              : strings.tripEmptyHelp,
+                        ),
+                      ],
                     ),
                   ),
                 if (entries.any((trip) => trip.endedAt != null)) ...[

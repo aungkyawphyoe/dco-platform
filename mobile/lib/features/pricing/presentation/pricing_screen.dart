@@ -222,7 +222,8 @@ class _PricingScreenState extends ConsumerState<PricingScreen> {
             if (plans.isLoading)
               const Center(child: CircularProgressIndicator()),
             if (!plans.isLoading && options.isEmpty)
-              DcoCard(
+              Padding(
+                padding: EdgeInsets.symmetric(vertical: t.space.s2),
                 child: Column(
                   children: [
                     const Icon(Icons.cloud_off_outlined),

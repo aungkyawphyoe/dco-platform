@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:dco_mobile/core/theme/dco_tokens.dart';
 import 'package:flutter/material.dart';
 
@@ -23,15 +25,29 @@ class QuickActionsGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = context.tokens;
-    return GridView.count(
-      crossAxisCount: 4,
-      shrinkWrap: true,
-      padding: EdgeInsets.zero,
-      physics: const NeverScrollableScrollPhysics(),
-      mainAxisSpacing: tokens.space.s3,
-      crossAxisSpacing: tokens.space.s3,
-      childAspectRatio: 1,
-      children: [for (final item in items) _QuickActionTile(item: item)],
+    final label = Theme.of(context).textTheme.labelLarge!;
+    final lineHeight =
+        MediaQuery.textScalerOf(context).scale(label.fontSize!) *
+        (label.height ?? 1.4);
+    final minHeight =
+        2 * tokens.space.s1 +
+        _QuickActionTile.iconSize +
+        tokens.space.s2 +
+        lineHeight.ceil();
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = (constraints.maxWidth - 3 * tokens.space.s3) / 4;
+        return GridView.count(
+          crossAxisCount: 4,
+          shrinkWrap: true,
+          padding: EdgeInsets.zero,
+          physics: const NeverScrollableScrollPhysics(),
+          mainAxisSpacing: tokens.space.s3,
+          crossAxisSpacing: tokens.space.s3,
+          mainAxisExtent: math.max(width, minHeight),
+          children: [for (final item in items) _QuickActionTile(item: item)],
+        );
+      },
     );
   }
 }
@@ -39,6 +55,7 @@ class QuickActionsGrid extends StatelessWidget {
 class _QuickActionTile extends StatelessWidget {
   const _QuickActionTile({required this.item});
 
+  static const iconSize = 36.0;
   final QuickActionItem item;
 
   @override
@@ -61,8 +78,8 @@ class _QuickActionTile extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Container(
-                  width: 36,
-                  height: 36,
+                  width: iconSize,
+                  height: iconSize,
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
                     gradient: LinearGradient(

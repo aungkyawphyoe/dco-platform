@@ -844,7 +844,7 @@ class _NextServiceCard extends StatelessWidget {
     final radius = BorderRadius.circular(tokens.radius.lg);
 
     return Material(
-      color: tokens.background.card,
+      color: item == null ? Colors.transparent : tokens.background.card,
       borderRadius: radius,
       child: InkWell(
         onTap: onTap,
@@ -853,11 +853,9 @@ class _NextServiceCard extends StatelessWidget {
           padding: const EdgeInsets.all(DcoLayout.cardPadding),
           decoration: BoxDecoration(
             borderRadius: radius,
-            border: Border.all(
-              color: item == null
-                  ? tokens.border.divider
-                  : statusColor.withValues(alpha: 0.28),
-            ),
+            border: item == null
+                ? null
+                : Border.all(color: statusColor.withValues(alpha: 0.28)),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,

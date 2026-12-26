@@ -620,7 +620,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get registerServiceMileage => 'Odometer *';
 
   @override
-  String get odometerReadingAction => 'Reading';
+  String get odometerReadingAction => 'Add reading';
 
   @override
   String get odometerReadingTitle => 'Odometer reading';

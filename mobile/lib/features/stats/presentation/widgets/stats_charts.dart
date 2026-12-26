@@ -95,12 +95,14 @@ class _ChartCard extends StatelessWidget {
   const _ChartCard({
     required this.title,
     required this.summary,
+    required this.isEmpty,
     this.caption,
     required this.child,
   });
 
   final String title;
   final String summary;
+  final bool isEmpty;
   final String? caption;
   final Widget child;
 
@@ -112,7 +114,7 @@ class _ChartCard extends StatelessWidget {
       label: '$title. $summary',
       child: Container(
         padding: EdgeInsets.all(tokens.space.s4),
-        decoration: _cardDecoration(tokens),
+        decoration: isEmpty ? null : _cardDecoration(tokens),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -162,9 +164,10 @@ class StatsBarChart extends StatelessWidget {
       for (final value in values)
         statsMonthLabel(value.date, selectedYear: selectedYear),
     ];
+    final isEmpty = values.isEmpty;
     final body = SizedBox(
       height: 180,
-      child: values.isEmpty
+      child: isEmpty
           ? Center(
               child: Text(
                 emptyLabel,
@@ -187,6 +190,7 @@ class StatsBarChart extends StatelessWidget {
             ),
     );
     return _ChartCard(
+      isEmpty: isEmpty,
       title: title,
       summary: summary,
       child: body,
@@ -318,9 +322,10 @@ class StatsLineChart extends StatelessWidget {
       for (final month in axisMonths)
         statsMonthLabel(month.date, selectedYear: selectedYear),
     ];
+    final isEmpty = axisMonths.isEmpty || points.isEmpty;
     final body = SizedBox(
       height: 180,
-      child: axisMonths.isEmpty || points.isEmpty
+      child: isEmpty
           ? Center(
               child: Text(
                 emptyLabel,
@@ -343,6 +348,7 @@ class StatsLineChart extends StatelessWidget {
             ),
     );
     return _ChartCard(
+      isEmpty: isEmpty,
       title: title,
       caption: caption,
       summary: summary,
@@ -534,7 +540,8 @@ class StatsDonutChart extends StatelessWidget {
       return palette[index % palette.length];
     }
 
-    final body = donut.isEmpty
+    final isEmpty = donut.isEmpty;
+    final body = isEmpty
         ? SizedBox(
             height: 140,
             child: Center(
@@ -615,6 +622,7 @@ class StatsDonutChart extends StatelessWidget {
           );
 
     return _ChartCard(
+      isEmpty: isEmpty,
       title: title,
       summary: summary,
       child: body,

@@ -114,7 +114,8 @@ class RecentActivityCard extends ConsumerWidget {
         });
     final recent = activities.take(10).toList();
     if (recent.isEmpty) {
-      return DcoCard(
+      return Padding(
+        padding: EdgeInsets.symmetric(vertical: tokens.space.s2),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -125,9 +126,8 @@ class RecentActivityCard extends ConsumerWidget {
             SizedBox(height: tokens.space.s2),
             Text(
               s.dashboardActivityEmptyBody,
-              style: Theme.of(
-                context,
-              ).textTheme.bodyMedium?.copyWith(color: tokens.text.caption),
+              style: Theme.of(context).textTheme.bodyMedium
+                  ?.copyWith(color: tokens.text.caption),
             ),
           ],
         ),

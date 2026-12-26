@@ -425,6 +425,7 @@ class _PendingCard extends StatelessWidget {
 
     return _InfoCard(
       tokens: tokens,
+      isEmpty: !hasPending,
       child: Row(
         children: [
           Container(
@@ -575,13 +576,21 @@ class _HowItWorksCard extends StatelessWidget {
 // ---------------------------------------------------------------------------
 
 class _InfoCard extends StatelessWidget {
-  const _InfoCard({required this.tokens, required this.child});
+  const _InfoCard({
+    required this.tokens,
+    required this.child,
+    this.isEmpty = false,
+  });
 
   final DcoTokens tokens;
   final Widget child;
+  final bool isEmpty;
 
   @override
   Widget build(BuildContext context) {
+    if (isEmpty) {
+      return Padding(padding: EdgeInsets.all(tokens.space.s4), child: child);
+    }
     return Container(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(tokens.radius.lg),

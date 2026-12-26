@@ -240,6 +240,7 @@ void main() {
   testWidgets('empty guidance', (tester) async {
     await pump(tester, empty: true);
     expect(find.text('No activity yet'), findsOneWidget);
+    expect(find.byType(DcoCard), findsNothing);
   });
   testWidgets('failure offers retry', (tester) async {
     await pump(tester, error: true);
