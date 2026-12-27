@@ -30,7 +30,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 
 import '../widgets/dashboard_vehicle_empty_state.dart';
-import '../widgets/recent_activity_card.dart';
+import '../widgets/activity_timeline.dart';
 
 class DashboardScreen extends ConsumerWidget {
   const DashboardScreen({super.key});
@@ -415,12 +415,7 @@ class _PopulatedDashboard extends ConsumerWidget {
                 },
         ),
         SizedBox(height: tokens.space.s5),
-        Text(
-          s.dashboardRecentActivity,
-          style: Theme.of(context).textTheme.titleLarge,
-        ),
-        SizedBox(height: tokens.space.s3),
-        const RecentActivityCard(),
+        const ActivityTimeline(),
         SizedBox(height: tokens.space.s7),
       ],
     );

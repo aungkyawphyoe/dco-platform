@@ -620,6 +620,30 @@ abstract class AppLocalizations {
   /// **'Notes'**
   String get dashboardNotes;
 
+  /// No description provided for @dashboardSeeMore.
+  ///
+  /// In en, this message translates to:
+  /// **'See more'**
+  String get dashboardSeeMore;
+
+  /// No description provided for @activityHistoryLoadError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load history'**
+  String get activityHistoryLoadError;
+
+  /// No description provided for @activityMileage.
+  ///
+  /// In en, this message translates to:
+  /// **'Mileage'**
+  String get activityMileage;
+
+  /// No description provided for @activityExpense.
+  ///
+  /// In en, this message translates to:
+  /// **'Expense'**
+  String get activityExpense;
+
   /// No description provided for @dashboardRecentActivity.
   ///
   /// In en, this message translates to:

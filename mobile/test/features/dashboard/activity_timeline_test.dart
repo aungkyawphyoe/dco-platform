@@ -1,15 +1,21 @@
+import 'dart:async';
+
+import 'package:dco_mobile/core/router/routes.dart';
 import 'package:dco_mobile/core/theme/dco_theme.dart';
 import 'package:dco_mobile/core/units/money_format.dart';
 import 'package:dco_mobile/core/widgets/dco_card.dart';
-import 'package:dco_mobile/features/dashboard/presentation/widgets/recent_activity_card.dart';
+import 'package:dco_mobile/features/dashboard/presentation/screens/activity_history_screen.dart';
+import 'package:dco_mobile/features/dashboard/presentation/widgets/activity_timeline.dart';
 import 'package:dco_mobile/features/expenses/domain/entities/expense.dart';
 import 'package:dco_mobile/features/expenses/providers.dart';
 import 'package:dco_mobile/features/fuel/domain/entities/fuel_log.dart';
 import 'package:dco_mobile/features/fuel/providers.dart';
+import 'package:dco_mobile/features/garage/domain/entities/vehicle.dart';
+import 'package:dco_mobile/features/garage/providers.dart';
 import 'package:dco_mobile/features/maintenance/domain/entities/service_record.dart';
 import 'package:dco_mobile/features/maintenance/providers.dart';
-import 'package:dco_mobile/features/settings/providers.dart';
 import 'package:dco_mobile/features/settings/domain/entities/user_preferences.dart';
+import 'package:dco_mobile/features/settings/providers.dart';
 import 'package:dco_mobile/generated/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -20,6 +26,21 @@ import 'package:google_fonts/google_fonts.dart';
 void main() {
   GoogleFonts.config.allowRuntimeFetching = false;
   final date = DateTime(2026, 11, 7);
+  Vehicle vehicle(String id) => Vehicle(
+    id: id,
+    userId: 'user',
+    name: 'Car',
+    make: 'Toyota',
+    model: 'Corolla',
+    year: 2024,
+    licensePlate: id,
+    fuelType: FuelType.petrol,
+    mileage: 100,
+    mileageUnit: MileageUnit.km,
+    archived: false,
+    createdAt: date,
+    updatedAt: date,
+  );
   final service = ServiceRecord(
     id: 'service',
     vehicleId: 'car',
@@ -62,13 +83,15 @@ void main() {
   Future<void> pump(
     WidgetTester tester, {
     ServiceRecord? serviceOverride,
+    Stream<Vehicle?>? vehicles,
+    double height = 1800,
     bool empty = false,
     bool error = false,
     bool standalone = false,
     Brightness brightness = Brightness.light,
     String language = 'en',
   }) async {
-    tester.view.physicalSize = const Size(375, 1800);
+    tester.view.physicalSize = Size(375, height);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -77,17 +100,23 @@ void main() {
         GoRoute(
           path: '/',
           builder: (_, _) => const Scaffold(
-            body: SingleChildScrollView(child: RecentActivityCard()),
+            body: SingleChildScrollView(child: ActivityTimeline()),
           ),
         ),
+        GoRoute(
+          path: AppRoutes.activityHistory,
+          builder: (_, _) => const ActivityHistoryScreen(),
+        ),
         for (final path in [
+          '/expenses/expense11',
           '/dashboard/fuel/fuel',
           '/maintenance/history/service',
           '/expenses/expense0',
         ])
           GoRoute(
             path: path,
-            builder: (_, _) => Scaffold(body: Text('Opened $path')),
+            builder: (_, _) =>
+                Scaffold(appBar: AppBar(), body: Text('Opened $path')),
           ),
       ],
     );
@@ -95,6 +124,9 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          activeVehicleProvider.overrideWith(
+            (ref) => vehicles ?? Stream.value(vehicle('car')),
+          ),
           maintenanceHistoryProvider.overrideWith(
             (ref) => error
                 ? Stream.error(Exception('failed'))
@@ -103,8 +135,12 @@ void main() {
           vehicleFuelLogsProvider.overrideWith(
             (ref) => Stream.value(empty ? [] : [fuel]),
           ),
-          vehicleExpensesProvider.overrideWith(
-            (ref) => Stream.value(
+          vehicleExpensesProvider.overrideWith((ref) {
+            if (vehicles != null &&
+                ref.watch(activeVehicleProvider).valueOrNull?.id == 'other') {
+              return Stream.value([]);
+            }
+            return Stream.value(
               empty
                   ? []
                   : [
@@ -142,8 +178,8 @@ void main() {
                         ),
                       ...expenses,
                     ],
-            ),
-          ),
+            );
+          }),
           currencyProvider.overrideWith((ref) => const AppCurrency('MYR')),
         ],
         child: MaterialApp.router(
@@ -192,11 +228,13 @@ void main() {
     },
   );
 
-  testWidgets('combines, sorts and caps ten rows in one card', (tester) async {
+  testWidgets('combines, sorts and caps ten rows without a card', (
+    tester,
+  ) async {
     await pump(tester);
     expect(find.byKey(const ValueKey('/expenses/service')), findsNothing);
     expect(find.byKey(const ValueKey('/expenses/fuel')), findsNothing);
-    expect(find.byType(DcoCard), findsOneWidget);
+    expect(find.byType(DcoCard), findsNothing);
     expect(find.byType(Divider), findsNWidgets(9));
     expect(find.byKey(const ValueKey('/expenses/expense7')), findsOneWidget);
     expect(find.byKey(const ValueKey('/expenses/expense8')), findsNothing);
@@ -237,9 +275,77 @@ void main() {
       expect(find.byType(Divider), findsNWidgets(9));
     },
   );
+  testWidgets(
+    'See more opens monthly history and keeps position across details',
+    (tester) async {
+      await pump(tester, height: 600);
+      await tester.tap(find.text('See more'));
+      await tester.pumpAndSettle();
+      expect(find.text('History'), findsOneWidget);
+      expect(find.text('2024 Toyota Corolla · car'), findsOneWidget);
+      expect(find.byType(DcoCard), findsNothing);
+      expect(find.text('November 2026'), findsOneWidget);
+      expect(find.byKey(const ValueKey('/expenses/service')), findsNothing);
+      expect(find.byKey(const ValueKey('/expenses/fuel')), findsNothing);
+      final oldest = find.byKey(const ValueKey('/expenses/expense11'));
+      await tester.scrollUntilVisible(oldest, 240);
+      await tester.pumpAndSettle();
+      expect(find.text('October 2026'), findsOneWidget);
+      final position = tester.getTopLeft(oldest);
+      await tester.tap(oldest);
+      await tester.pumpAndSettle();
+      expect(find.text('Opened /expenses/expense11'), findsOneWidget);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(tester.getTopLeft(oldest), position);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.text('Recent Activity'), findsOneWidget);
+      expect(oldest, findsNothing);
+    },
+  );
+
+  testWidgets(
+    'updates vehicle label and records when the active vehicle changes',
+    (tester) async {
+      final vehicles = StreamController<Vehicle?>();
+      addTearDown(vehicles.close);
+      vehicles.add(vehicle('car'));
+      await pump(tester, vehicles: vehicles.stream);
+      await tester.tap(find.text('See more'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('/expenses/expense11')), findsOneWidget);
+      vehicles.add(vehicle('other'));
+      await tester.pumpAndSettle();
+      expect(find.text('2024 Toyota Corolla · other'), findsOneWidget);
+      expect(find.byKey(const ValueKey('/expenses/expense11')), findsNothing);
+    },
+  );
+
+  testWidgets('odometer entries show distance instead of cost', (tester) async {
+    await pump(
+      tester,
+      serviceOverride: ServiceRecord(
+        id: 'service',
+        vehicleId: 'car',
+        title: 'Reading',
+        servicedOn: date,
+        isReading: true,
+        odometer: MileageUnit.km.toStorage(84520),
+        totalCost: 0,
+        items: const [],
+        updatedAt: date,
+        createdAt: date,
+      ),
+    );
+    expect(find.text('Odometer reading'), findsOneWidget);
+    expect(find.text('84,520 km'), findsOneWidget);
+  });
+
   testWidgets('empty guidance', (tester) async {
     await pump(tester, empty: true);
     expect(find.text('No activity yet'), findsOneWidget);
+    expect(find.text('See more'), findsNothing);
     expect(find.byType(DcoCard), findsNothing);
   });
   testWidgets('failure offers retry', (tester) async {
@@ -252,6 +358,10 @@ void main() {
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     await pump(tester, brightness: Brightness.dark, language: 'my');
     expect(find.byType(Divider), findsNWidgets(9));
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.text('နောက်ထပ်ကြည့်ရန်'));
+    await tester.pumpAndSettle();
+    expect(find.text('မှတ်တမ်း'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

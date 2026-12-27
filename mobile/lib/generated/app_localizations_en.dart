@@ -276,6 +276,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dashboardNotes => 'Notes';
 
   @override
+  String get dashboardSeeMore => 'See more';
+
+  @override
+  String get activityHistoryLoadError => 'Could not load history';
+
+  @override
+  String get activityMileage => 'Mileage';
+
+  @override
+  String get activityExpense => 'Expense';
+
+  @override
   String get dashboardRecentActivity => 'Recent Activity';
 
   @override

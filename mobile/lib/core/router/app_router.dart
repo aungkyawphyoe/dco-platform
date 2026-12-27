@@ -21,6 +21,7 @@ import '../../features/auth/presentation/screens/login_screen.dart';
 import '../../features/auth/presentation/screens/signup_screen.dart';
 import '../../features/auth/presentation/screens/auth_loading_screen.dart';
 import '../../features/auth/presentation/session_controller.dart';
+import '../../features/dashboard/presentation/screens/activity_history_screen.dart';
 import '../../features/documents/domain/entities/document.dart';
 import '../../features/documents/presentation/screens/documents_screen.dart';
 import '../../features/documents/presentation/screens/document_form_screen.dart';
@@ -267,6 +268,11 @@ final goRouterProvider = Provider<GoRouter>((ref) {
                         ),
                       ),
                     ],
+                  ),
+                  GoRoute(
+                    path: 'history',
+                    parentNavigatorKey: rootNavigatorKey,
+                    builder: (context, state) => const ActivityHistoryScreen(),
                   ),
                   GoRoute(
                     path: 'services',

@@ -15,6 +15,7 @@ abstract final class AppRoutes {
   static const notifications = '/dashboard/notifications';
   static String vehicleRecap(DateTime month) =>
       '$notifications/recap?month=${month.toIso8601String().substring(0, 7)}';
+  static const activityHistory = '/dashboard/history';
   static const serviceHistory = '/dashboard/services';
   static const fuelLogs = '/dashboard/fuel';
   static const fuelLogNew = '/dashboard/fuel/new';

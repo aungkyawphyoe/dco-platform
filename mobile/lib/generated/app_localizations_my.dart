@@ -283,6 +283,18 @@ class AppLocalizationsMy extends AppLocalizations {
   String get dashboardNotes => 'မှတ်စုများ';
 
   @override
+  String get dashboardSeeMore => 'နောက်ထပ်ကြည့်ရန်';
+
+  @override
+  String get activityHistoryLoadError => 'မှတ်တမ်းကို မဖော်ပြနိုင်ပါ';
+
+  @override
+  String get activityMileage => 'ခရီးမိုင်';
+
+  @override
+  String get activityExpense => 'အသုံးစရိတ်';
+
+  @override
   String get dashboardRecentActivity => 'လတ်တလော လုပ်ဆောင်ချက်များ';
 
   @override
