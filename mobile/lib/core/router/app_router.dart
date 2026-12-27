@@ -76,6 +76,7 @@ import '../../features/vehicle_sharing/presentation/screens/scan_share_qr_screen
 import '../../features/vehicle_sharing/presentation/screens/share_management_screen.dart';
 import '../../features/vehicle_sharing/presentation/screens/share_vehicle_screen.dart';
 import '../../features/vehicle_sharing/presentation/screens/shared_vehicles_screen.dart';
+import '../../features/sync/presentation/screens/pending_changes_screen.dart';
 import '../../features/sync/presentation/screens/sync_status_screen.dart';
 import 'app_shell.dart';
 import 'deep_links.dart';
@@ -636,6 +637,12 @@ final goRouterProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.sync,
         parentNavigatorKey: rootNavigatorKey,
         builder: (context, state) => const SyncStatusScreen(),
+        routes: [
+          GoRoute(
+            path: 'pending',
+            builder: (context, state) => const PendingChangesScreen(),
+          ),
+        ],
       ),
 
       // Vehicle sharing

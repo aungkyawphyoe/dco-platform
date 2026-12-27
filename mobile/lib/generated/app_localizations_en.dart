@@ -2659,11 +2659,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get syncManualSync => 'Sync Now';
 
   @override
-  String get syncPendingItems => 'Pending Items';
+  String get syncPendingItems => 'Pending Changes';
 
   @override
-  String get syncPendingItemsDescription =>
-      'Changes waiting to be synced to the server';
+  String syncPendingCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count changes waiting to sync',
+      one: '1 change waiting to sync',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get syncParkedTitle => 'Rejected changes';
@@ -2674,7 +2681,19 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get syncNoPendingItems => 'All changes synced';
+  String get syncNoPendingItems => 'No pending changes';
+
+  @override
+  String get syncPendingLoadError => 'Could not load pending changes';
+
+  @override
+  String get syncServiceRecords => 'Service records';
+
+  @override
+  String get syncMedia => 'Media';
+
+  @override
+  String get syncRecord => 'Record';
 
   @override
   String get syncStatusConnected => 'Connected';

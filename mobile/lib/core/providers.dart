@@ -638,15 +638,21 @@ final autoSyncProvider = StateNotifierProvider<AutoSyncNotifier, bool>((ref) {
 // Live outbox counts include exhausted rows until the server acknowledges them.
 // ---------------------------------------------------------------------------
 
-final pendingOutboxCountProvider = StreamProvider<int>((ref) {
+final pendingOutboxCountProvider = StreamProvider<int>(
+  (ref) => _watchPendingChanges(ref).map((rows) => rows.length),
+);
+
+final pendingChangesProvider =
+    StreamProvider.autoDispose<List<OutboxEntry>>(_watchPendingChanges);
+
+Stream<List<OutboxEntry>> _watchPendingChanges(Ref ref) {
   final userId = ref.watch(currentUserIdProvider);
-  if (userId == null || userId.isEmpty) return Stream.value(0);
+  if (userId == null || userId.isEmpty) return Stream.value(const []);
   final db = ref.watch(recordDatabaseProvider);
   return (db.select(db.outboxEntries)
         ..where((row) => row.userId.equals(userId) & row.parked.equals(false)))
-      .watch()
-      .map((rows) => rows.length);
-});
+      .watch();
+}
 
 final parkedOutboxCountProvider = StreamProvider<int>((ref) {
   final userId = ref.watch(currentUserIdProvider);

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 
@@ -50,6 +52,33 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.scoped(String name, {QueryExecutor? executor})
     : super(executor ?? driftDatabase(name: name)) {
     driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+  }
+
+  // Each database and transaction gets its own callbacks. A nested commit
+  // forwards them to its parent, while a rollback discards them.
+  final _commitKey = Object();
+
+  void afterCommit(void Function() callback) {
+    final pending = Zone.current[_commitKey] as Set<void Function()>?;
+    if (pending == null) {
+      callback();
+    } else {
+      pending.add(callback);
+    }
+  }
+
+  @override
+  Future<T> transaction<T>(
+    Future<T> Function() action, {
+    bool requireNew = false,
+  }) async {
+    final callbacks = <void Function()>{};
+    final result = await super.transaction(
+      () => runZoned(action, zoneValues: {_commitKey: callbacks}),
+      requireNew: requireNew,
+    );
+    callbacks.forEach(afterCommit);
+    return result;
   }
 
   // Bootstrap removes pre-baseline files before Drift opens. Keep the version

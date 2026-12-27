@@ -2673,11 +2673,12 @@ class AppLocalizationsMy extends AppLocalizations {
   String get syncManualSync => 'ယခု ချိတ်ဆက်မည်';
 
   @override
-  String get syncPendingItems => 'စောင့်ဆိုင်းနေသည့် အကြောင်းအရာများ';
+  String get syncPendingItems => 'ချိတ်ဆက်ရန် စောင့်နေသော ပြောင်းလဲမှုများ';
 
   @override
-  String get syncPendingItemsDescription =>
-      'ဆာဗာသို့ ချိတ်ဆက်ရန် စောင့်ဆိုင်းနေသည့် ပြောင်းလဲမှုများ';
+  String syncPendingCount(int count) {
+    return 'ချိတ်ဆက်ရန် စောင့်နေသော ပြောင်းလဲမှု $count ခု';
+  }
 
   @override
   String get syncParkedTitle => 'ငြင်းပယ်ခံရသော ပြောင်းလဲမှုများ';
@@ -2688,7 +2689,20 @@ class AppLocalizationsMy extends AppLocalizations {
   }
 
   @override
-  String get syncNoPendingItems => 'ပြောင်းလဲမှု အားလုံး ချိတ်ဆက်ပြီးပါပြီ';
+  String get syncNoPendingItems => 'ချိတ်ဆက်ရန် ကျန်ရှိသော ပြောင်းလဲမှု မရှိပါ';
+
+  @override
+  String get syncPendingLoadError =>
+      'စောင့်နေသော ပြောင်းလဲမှုများကို မဖော်ပြနိုင်ပါ';
+
+  @override
+  String get syncServiceRecords => 'ပြုပြင်မှု မှတ်တမ်းများ';
+
+  @override
+  String get syncMedia => 'မီဒီယာ';
+
+  @override
+  String get syncRecord => 'မှတ်တမ်း';
 
   @override
   String get syncStatusConnected => 'ချိတ်ဆက်ပြီး';

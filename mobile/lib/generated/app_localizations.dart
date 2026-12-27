@@ -4965,14 +4965,14 @@ abstract class AppLocalizations {
   /// No description provided for @syncPendingItems.
   ///
   /// In en, this message translates to:
-  /// **'Pending Items'**
+  /// **'Pending Changes'**
   String get syncPendingItems;
 
-  /// No description provided for @syncPendingItemsDescription.
+  /// No description provided for @syncPendingCount.
   ///
   /// In en, this message translates to:
-  /// **'Changes waiting to be synced to the server'**
-  String get syncPendingItemsDescription;
+  /// **'{count, plural, =1{1 change waiting to sync} other{{count} changes waiting to sync}}'**
+  String syncPendingCount(int count);
 
   /// No description provided for @syncParkedTitle.
   ///
@@ -4989,8 +4989,32 @@ abstract class AppLocalizations {
   /// No description provided for @syncNoPendingItems.
   ///
   /// In en, this message translates to:
-  /// **'All changes synced'**
+  /// **'No pending changes'**
   String get syncNoPendingItems;
+
+  /// No description provided for @syncPendingLoadError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load pending changes'**
+  String get syncPendingLoadError;
+
+  /// No description provided for @syncServiceRecords.
+  ///
+  /// In en, this message translates to:
+  /// **'Service records'**
+  String get syncServiceRecords;
+
+  /// No description provided for @syncMedia.
+  ///
+  /// In en, this message translates to:
+  /// **'Media'**
+  String get syncMedia;
+
+  /// No description provided for @syncRecord.
+  ///
+  /// In en, this message translates to:
+  /// **'Record'**
+  String get syncRecord;
 
   /// No description provided for @syncStatusConnected.
   ///

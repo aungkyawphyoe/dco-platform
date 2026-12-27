@@ -1,11 +1,13 @@
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:dco_mobile/core/providers.dart';
+import 'package:dco_mobile/core/router/routes.dart';
 import 'package:dco_mobile/core/sync/sync_engine.dart';
 import 'package:dco_mobile/core/theme/dco_tokens.dart';
 import 'package:dco_mobile/core/widgets/dco_alert_box.dart';
 import 'package:dco_mobile/generated/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../sync_error_messages.dart';
 
@@ -37,9 +39,7 @@ class SyncStatusScreen extends ConsumerWidget {
           // -- Hero status card
           _StatusHeroCard(
             syncState: syncState,
-            pendingCount:
-                (pendingCount.valueOrNull ?? 0) +
-                (parkedCount.valueOrNull ?? 0),
+            pendingCount: pendingCount.valueOrNull ?? 0,
             isSyncing: isSyncing,
             isOnline: isOnline,
             tokens: tokens,
@@ -125,9 +125,8 @@ class SyncStatusScreen extends ConsumerWidget {
                       SizedBox(height: tokens.space.s1),
                       Text(
                         s.syncAutoSyncDescription,
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: tokens.text.secondary,
-                        ),
+                        style: Theme.of(context).textTheme.bodySmall
+                            ?.copyWith(color: tokens.text.secondary),
                       ),
                     ],
                   ),
@@ -336,7 +335,7 @@ class _StatusHeroCard extends StatelessWidget {
       return syncErrorMessage(s, syncState.errorCode);
     }
     if (pendingCount > 0) {
-      return '$pendingCount ${s.syncPendingItemsDescription}';
+      return s.syncPendingCount(pendingCount);
     }
     return s.syncNoPendingItems;
   }
@@ -394,9 +393,8 @@ class _ParkedCard extends StatelessWidget {
                 SizedBox(height: tokens.space.s1),
                 Text(
                   s.syncParkedBody(count),
-                  style: Theme.of(
-                    context,
-                  ).textTheme.bodySmall?.copyWith(color: tokens.text.secondary),
+                  style: Theme.of(context).textTheme.bodySmall
+                      ?.copyWith(color: tokens.text.secondary),
                 ),
               ],
             ),
@@ -426,6 +424,7 @@ class _PendingCard extends StatelessWidget {
     return _InfoCard(
       tokens: tokens,
       isEmpty: !hasPending,
+      onTap: () => context.push(AppRoutes.pendingChanges),
       child: Row(
         children: [
           Container(
@@ -459,12 +458,9 @@ class _PendingCard extends StatelessWidget {
                 ),
                 SizedBox(height: tokens.space.s1),
                 Text(
-                  hasPending
-                      ? '$count ${s.syncPendingItemsDescription}'
-                      : s.syncNoPendingItems,
-                  style: Theme.of(
-                    context,
-                  ).textTheme.bodySmall?.copyWith(color: tokens.text.secondary),
+                  hasPending ? s.syncPendingCount(count) : s.syncNoPendingItems,
+                  style: Theme.of(context).textTheme.bodySmall
+                      ?.copyWith(color: tokens.text.secondary),
                 ),
               ],
             ),
@@ -488,6 +484,8 @@ class _PendingCard extends StatelessWidget {
                 ),
               ),
             ),
+          SizedBox(width: tokens.space.s2),
+          Icon(Icons.chevron_right, color: tokens.icon.inactive),
         ],
       ),
     );
@@ -515,19 +513,19 @@ class _HowItWorksCard extends StatelessWidget {
             children: [
               Icon(Icons.info_outline, color: tokens.icon.inactive, size: 20),
               SizedBox(width: tokens.space.s2),
-              Text(
-                s.syncHowItWorks,
-                style: Theme.of(context).textTheme.titleMedium,
+              Expanded(
+                child: Text(
+                  s.syncHowItWorks,
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
               ),
             ],
           ),
           SizedBox(height: tokens.space.s2),
           Text(
             s.syncHowItWorksDescription,
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-              color: tokens.text.secondary,
-              height: 1.5,
-            ),
+            style: Theme.of(context).textTheme.bodySmall
+                ?.copyWith(color: tokens.text.secondary, height: 1.5),
           ),
           SizedBox(height: tokens.space.s3),
           _FeatureRow(
@@ -580,27 +578,34 @@ class _InfoCard extends StatelessWidget {
     required this.tokens,
     required this.child,
     this.isEmpty = false,
+    this.onTap,
   });
 
   final DcoTokens tokens;
   final Widget child;
   final bool isEmpty;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    if (isEmpty) {
-      return Padding(padding: EdgeInsets.all(tokens.space.s4), child: child);
-    }
-    return Container(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(tokens.radius.lg),
-        boxShadow: tokens.shadows.card,
-      ),
-      child: Material(
-        color: tokens.background.card,
-        borderRadius: BorderRadius.circular(tokens.radius.lg),
-        child: Padding(padding: EdgeInsets.all(tokens.space.s4), child: child),
-      ),
+    final radius = BorderRadius.circular(tokens.radius.lg);
+    final content = Padding(
+      padding: EdgeInsets.all(tokens.space.s4),
+      child: child,
+    );
+    return Material(
+      color: isEmpty ? Colors.transparent : tokens.background.card,
+      borderRadius: radius,
+      child: onTap == null
+          ? content
+          : Semantics(
+              button: true,
+              child: InkWell(
+                onTap: onTap,
+                borderRadius: radius,
+                child: content,
+              ),
+            ),
     );
   }
 }

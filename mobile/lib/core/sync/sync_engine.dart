@@ -130,8 +130,6 @@ class SyncEngine {
     controller.onCancel = subscription.cancel;
   });
 
-  /// Debounced trigger used by repositories after local writes.
-  /// Respects auto-sync setting — won't trigger if disabled.
   Future<void> pauseForAccountChange() async {
     _pausedForAccountChange = true;
     _timer?.cancel();
@@ -156,8 +154,17 @@ class SyncEngine {
     if (sync && _currentUser() != null) unawaited(syncNow());
   }
 
+  bool get _canScheduleSync =>
+      !_states.isClosed && !_pausedForAccountChange && _autoSyncEnabled();
+
   void requestSync() {
-    if (_pausedForAccountChange || !_autoSyncEnabled()) return;
+    if (!_canScheduleSync) return;
+    // A timer created in a Drift transaction retains its closed executor.
+    _db.afterCommit(_scheduleSync);
+  }
+
+  void _scheduleSync() {
+    if (!_canScheduleSync) return;
     _timer?.cancel();
     _timer = Timer(_debounce, syncNow);
   }

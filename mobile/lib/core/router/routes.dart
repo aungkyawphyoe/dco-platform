@@ -86,6 +86,7 @@ abstract final class AppRoutes {
   static const expenseStats = '/expense-stats';
 
   static const sync = '/sync';
+  static const pendingChanges = '/sync/pending';
 
   // Vehicle sharing (per-vehicle invites + share code/QR)
   static const sharedWithMe = '/shares/shared-with-me';
