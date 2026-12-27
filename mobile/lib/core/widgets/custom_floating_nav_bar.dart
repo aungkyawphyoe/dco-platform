@@ -40,7 +40,6 @@ class _CustomFloatingNavBarState extends State<CustomFloatingNavBar> {
     final activeFill = tokens.background.navActive;
     final inactiveIcon = tokens.icon.inactive;
     final activeContent = tokens.text.accent;
-    final dropShadow = tokens.background.primary.withValues(alpha: 0x44 / 255);
 
     return Padding(
       padding: EdgeInsets.only(bottom: widget.bottomMargin),
@@ -55,14 +54,6 @@ class _CustomFloatingNavBarState extends State<CustomFloatingNavBar> {
             decoration: BoxDecoration(
               color: barBackground,
               borderRadius: BorderRadius.circular(_radius),
-              boxShadow: [
-                BoxShadow(
-                  color: dropShadow,
-                  blurRadius: 12,
-                  spreadRadius: 0,
-                  offset: const Offset(0, 4),
-                ),
-              ],
             ),
             child: Padding(
               padding: _outerPadding,

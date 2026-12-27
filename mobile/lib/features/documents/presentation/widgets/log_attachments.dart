@@ -219,6 +219,7 @@ class LogAttachmentsState extends ConsumerState<LogAttachments> {
                 decoration: const InputDecoration(labelText: 'Name'),
               ),
               DropdownButtonFormField<DocumentCategory>(
+                elevation: 0,
                 initialValue: category,
                 decoration: InputDecoration(
                   labelText: AppLocalizations.of(

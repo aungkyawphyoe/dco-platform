@@ -3,33 +3,6 @@
 // Rules: docs/design-system.md. If a screen needs a new color, add it there first.
 part of 'dco_tokens.dart';
 
-const DcoShadows _dcoShadows = DcoShadows(
-  card: [
-    BoxShadow(
-      color: Color(0x1A0A1118),
-      blurRadius: 8,
-      offset: Offset(0, 2),
-    ),
-    BoxShadow(
-      color: Color(0x0D0A1118),
-      blurRadius: 16,
-      offset: Offset(0, 4),
-    ),
-  ],
-  elevated: [
-    BoxShadow(
-      color: Color(0x260A1118),
-      blurRadius: 12,
-      offset: Offset(0, 4),
-    ),
-    BoxShadow(
-      color: Color(0x1A0A1118),
-      blurRadius: 24,
-      offset: Offset(0, 8),
-    ),
-  ],
-);
-
 class DcoTokenValues {
   DcoTokenValues._();
 
@@ -141,7 +114,7 @@ static const asciiGarageDark = DcoTokens(
     radius: DcoRadius(sm: 4, md: 8, lg: 12, xl: 16, full: 999),
     space: DcoSpace(s1: 4, s2: 8, s3: 12, s4: 16, s5: 24, s6: 32, s7: 48),
     motion: DcoMotion(fast: 120, base: 180, slow: 280),
-    shadows: _dcoShadows,
+    shadows: DcoShadows(card: [], elevated: []),
   );
 
 static const asciiGarageLight = DcoTokens(
@@ -252,6 +225,6 @@ static const asciiGarageLight = DcoTokens(
     radius: DcoRadius(sm: 4, md: 8, lg: 12, xl: 16, full: 999),
     space: DcoSpace(s1: 4, s2: 8, s3: 12, s4: 16, s5: 24, s6: 32, s7: 48),
     motion: DcoMotion(fast: 120, base: 180, slow: 280),
-    shadows: _dcoShadows,
+    shadows: DcoShadows(card: [], elevated: []),
   );
 }

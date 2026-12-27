@@ -38,6 +38,7 @@ class StatsFilterBar extends StatelessWidget {
         children: [
           Expanded(
             child: DropdownButtonFormField<int?>(
+              elevation: 0,
               key: ValueKey<int?>(period.year),
               initialValue: period.year,
               decoration: InputDecoration(labelText: s.statsYear),
@@ -53,6 +54,7 @@ class StatsFilterBar extends StatelessWidget {
           SizedBox(width: tokens.space.s3),
           Expanded(
             child: DropdownButtonFormField<int?>(
+              elevation: 0,
               key: ValueKey<int?>(period.month),
               initialValue: period.month,
               decoration: InputDecoration(labelText: s.statsMonth),

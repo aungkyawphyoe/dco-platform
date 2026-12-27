@@ -675,6 +675,7 @@ class _TripFormState extends ConsumerState<_TripForm> {
                       )
                     else
                       DropdownButtonFormField<Vehicle>(
+                        elevation: 0,
                         initialValue: vehicle,
                         isExpanded: true,
                         decoration: InputDecoration(
@@ -702,7 +703,7 @@ class _TripFormState extends ConsumerState<_TripForm> {
                       ),
                     const SizedBox(height: 16),
                     if (canRecordGps && TripGpsRecorder.supported)
-                      SwitchListTile.adaptive(
+                      SwitchListTile(
                         contentPadding: EdgeInsets.zero,
                         value: recordGps,
                         title: Text(strings.tripGpsRecord),
@@ -806,6 +807,7 @@ class _TripFormState extends ConsumerState<_TripForm> {
                         const SizedBox(height: 12),
                         if (ending == null) ...[
                           DropdownButtonFormField<String>(
+                            elevation: 0,
                             initialValue: purpose,
                             decoration: InputDecoration(
                               labelText: strings.tripReason,
@@ -824,6 +826,7 @@ class _TripFormState extends ConsumerState<_TripForm> {
                           if (widget.repository.fleet) ...[
                             const SizedBox(height: 12),
                             DropdownButtonFormField<String>(
+                              elevation: 0,
                               initialValue: billable == null
                                   ? 'unset'
                                   : billable!

@@ -574,6 +574,7 @@ class _FuelLogFormState extends ConsumerState<FuelLogForm> {
                   ],
                   if (widget.kind == FuelLogKind.refuel) ...[
                     DropdownButtonFormField<String>(
+                      elevation: 0,
                       key: const Key('fuel-log-fill-status'),
                       isExpanded: true,
                       initialValue: _fillStatus,

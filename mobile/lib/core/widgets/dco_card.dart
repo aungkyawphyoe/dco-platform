@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../theme/dco_tokens.dart';
 
-/// App card surface: depth comes from the theme shadow, never an outline.
+/// Cards use flat surfaces in both themes.
 /// Keep focus indicators on interactive controls, not permanent card borders.
 class DcoCard extends StatelessWidget {
   const DcoCard({

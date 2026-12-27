@@ -239,6 +239,7 @@ class _DriverInspectionScreenState
                 ),
                 SizedBox(height: tokens.space.s3),
                 DropdownButtonFormField<String>(
+                  elevation: 0,
                   initialValue: _inspectionType,
                   decoration: InputDecoration(
                     labelText: s.driverInspectionType,
@@ -261,6 +262,7 @@ class _DriverInspectionScreenState
                 ),
                 SizedBox(height: tokens.space.s3),
                 DropdownButtonFormField<String>(
+                  elevation: 0,
                   key: ValueKey(selectedId),
                   isExpanded: true,
                   initialValue: selectedId,

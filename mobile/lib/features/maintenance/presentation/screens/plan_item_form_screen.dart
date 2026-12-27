@@ -648,6 +648,7 @@ class _PlanItemFormScreenState extends ConsumerState<PlanItemFormScreen> {
                               Expanded(
                                 child:
                                     DropdownButtonFormField<TimeIntervalUnit>(
+                                      elevation: 0,
                                       isExpanded: true,
                                       key: ValueKey(_unit),
                                       initialValue: _unit,

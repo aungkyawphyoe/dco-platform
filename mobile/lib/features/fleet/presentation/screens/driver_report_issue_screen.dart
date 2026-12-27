@@ -333,6 +333,7 @@ class _ReportFormState extends ConsumerState<_ReportForm> {
                   ),
                   gap,
                   DropdownButtonFormField<String>(
+                    elevation: 0,
                     isExpanded: true,
                     initialValue: _severity,
                     decoration: InputDecoration(

@@ -37,6 +37,7 @@ ThemeData buildDcoTheme(Brightness brightness) {
         );
 
   final scheme = baseScheme.copyWith(
+    shadow: Colors.transparent,
     onSurfaceVariant: tokens.text.secondary,
     surfaceContainer: tokens.background.secondary,
     surfaceContainerHigh: tokens.background.card,
@@ -73,6 +74,14 @@ ThemeData buildDcoTheme(Brightness brightness) {
     useMaterial3: true,
     brightness: brightness,
     colorScheme: scheme,
+    shadowColor: Colors.transparent,
+    sliderTheme: const SliderThemeData(
+      thumbShape: RoundSliderThumbShape(elevation: 0, pressedElevation: 0),
+      rangeThumbShape: RoundRangeSliderThumbShape(
+        elevation: 0,
+        pressedElevation: 0,
+      ),
+    ),
     scaffoldBackgroundColor: tokens.background.primary,
     canvasColor: tokens.background.primary,
     cardColor: tokens.background.card,
@@ -143,8 +152,7 @@ ThemeData buildDcoTheme(Brightness brightness) {
     ),
     cardTheme: CardThemeData(
       color: tokens.background.card,
-      elevation: 2,
-      shadowColor: tokens.shadows.card.first.color,
+      elevation: 0,
       surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(tokens.radius.lg),
@@ -261,6 +269,7 @@ ThemeData buildDcoTheme(Brightness brightness) {
       focusedErrorBorder: fieldOutline(tokens.input.errorBorder, width: 2),
     ),
     snackBarTheme: SnackBarThemeData(
+      elevation: 0,
       backgroundColor: tokens.background.secondary,
       contentTextStyle: plexBody.copyWith(color: tokens.text.primary),
       behavior: SnackBarBehavior.floating,

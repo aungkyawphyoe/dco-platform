@@ -73,6 +73,7 @@ class UnitsFormatsScreen extends ConsumerWidget {
           SizedBox(height: tokens.space.s3),
           if (isDriver && policy?['allow_member_currency'] == true)
             DropdownButtonFormField<String>(
+              elevation: 0,
               decoration: const InputDecoration(
                 labelText: 'My fleet display currency',
               ),
@@ -104,6 +105,7 @@ class UnitsFormatsScreen extends ConsumerWidget {
             )
           else
             DropdownButtonFormField<String>(
+              elevation: 0,
               decoration: const InputDecoration(labelText: 'Account currency'),
               initialValue: account?['currency'] as String? ?? AppCurrency.mmk.code,
               items: choices,
@@ -167,6 +169,7 @@ class UnitsFormatsScreen extends ConsumerWidget {
           if (!isDriver && policy?['can_manage'] == true) ...[
             SizedBox(height: tokens.space.s3),
             DropdownButtonFormField<String>(
+              elevation: 0,
               decoration: InputDecoration(
                 labelText: 'Base currency for ${vehicle?.displayName}',
               ),

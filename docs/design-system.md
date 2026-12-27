@@ -13,7 +13,7 @@ Mobile, Admin, Fleet, and the marketing site use ASCII Garage. The shared light 
 
 ### Mobile cards — required for all new and redesigned features
 
-Cards use **elevation and soft shadows, with no permanent border**. Use Flutter `DcoCard` (`mobile/lib/core/widgets/dco_card.dart`) for the shared `background.card` surface, `radius.lg` corners, and `shadows.card`; use `shadows.elevated` for a featured plan or other primary card. Default Flutter `Card` also has elevation and no outline. Selected cards use a filled surface and an explicit selection icon, not a border. Keep shadows outside clipping parents and leave enough spacing to see their depth in both themes.
+Flutter surfaces are flat in both themes. Keep shadows off cards, controls, menus and the floating navigation bar. Use `DcoCard` (`mobile/lib/core/widgets/dco_card.dart`) for the shared `background.card` surface and `radius.lg` corners. Keep cards free of permanent borders and show selection with a filled surface and an explicit selection icon.
 
 This applies to future mobile feature implementations and to cards being redesigned. Borders on input controls, separators between rows, and keyboard-focus indicators are not card outlines and remain available for accessibility.
 
