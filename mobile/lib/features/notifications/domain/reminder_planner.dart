@@ -3,6 +3,7 @@ import '../../maintenance/domain/due_calculator.dart';
 import '../../maintenance/domain/entities/plan_item.dart';
 import 'entities/notification.dart';
 import 'reminder_policy.dart';
+import 'reminder_time.dart';
 
 enum ReminderActionKind {
   /// Drop any OS schedule for this item and phase.
@@ -74,6 +75,7 @@ abstract final class ReminderPlanner {
     required List<ScheduledReminder> scheduled,
     required DateTime now,
     required DueThresholds thresholds,
+    ReminderTime time = ReminderTime.standard,
   }) {
     final vehicles = {for (final vehicle in garage) vehicle.id: vehicle};
     final scheduledByPhase = {
@@ -88,6 +90,7 @@ abstract final class ReminderPlanner {
           delivered: deliveredCycleKeys,
           scheduled: scheduledByPhase,
           now: now,
+          time: time,
           thresholds: thresholds,
         ),
     ];
@@ -100,6 +103,7 @@ abstract final class ReminderPlanner {
     required Map<(String, ReminderPhase), ScheduledReminder> scheduled,
     required DateTime now,
     required DueThresholds thresholds,
+    required ReminderTime time,
   }) {
     if (vehicle == null || !item.enabled || _noDueValue(item)) {
       return [for (final phase in ReminderPhase.values) _cancel(item, phase)];
@@ -118,11 +122,13 @@ abstract final class ReminderPlanner {
     );
     final dueAt = ReminderPolicy.windowStart(
       item.nextDueOn,
+      time: time,
       phase: ReminderPhase.due,
       thresholds: thresholds,
     );
     final upcomingAt = ReminderPolicy.windowStart(
       item.nextDueOn,
+      time: time,
       phase: ReminderPhase.upcoming,
       thresholds: thresholds,
     );
@@ -168,16 +174,18 @@ abstract final class ReminderPlanner {
       return [_cancel(item, phase)];
     }
 
-    if (dueHit) {
+    // Moving today's time later must not re-arm an already fired alarm.
+    final fired = _alreadyFired(scheduled[(item.id, phase)], cycle, now);
+    if (dueHit || fired) {
       return [
-        _alreadyFired(scheduled[(item.id, phase)], cycle, now)
+        fired
             ? _action(
                 item,
                 phase,
                 ReminderActionKind.recordFeedOnly,
                 cycle,
                 fireAt: now,
-                dueReason: _reason(dateHit, mileageHit),
+                dueReason: _reason(true, mileageHit),
               )
             : _action(
                 item,
@@ -216,7 +224,8 @@ abstract final class ReminderPlanner {
       return [_cancel(item, phase)];
     }
 
-    if (upcomingAt.isAfter(now)) {
+    final fired = _alreadyFired(scheduled[(item.id, phase)], cycle, now);
+    if (!fired && upcomingAt.isAfter(now)) {
       return [
         _action(
           item,
@@ -233,7 +242,7 @@ abstract final class ReminderPlanner {
     if (dueHit) return [_cancel(item, phase)];
 
     return [
-      _alreadyFired(scheduled[(item.id, phase)], cycle, now)
+      fired
           ? _action(
               item,
               phase,

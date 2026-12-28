@@ -2,6 +2,8 @@ import 'package:dco_mobile/core/database/app_database.dart';
 import 'package:dco_mobile/core/providers.dart';
 import 'package:dco_mobile/core/notifications/local_notification_client.dart';
 import 'package:dco_mobile/features/notifications/expiry_providers.dart';
+import 'package:dco_mobile/features/notifications/domain/reminder_time.dart';
+import 'package:dco_mobile/features/settings/providers.dart';
 import 'package:dco_mobile/features/notifications/domain/document_expiry.dart';
 import 'package:dco_mobile/features/notifications/presentation/reminder_sync_controller.dart';
 import 'package:dco_mobile/core/router/routes.dart';
@@ -95,6 +97,7 @@ void main() {
         overrides: [
           currentUserIdProvider.overrideWithValue('owner'),
           appDatabaseProvider.overrideWithValue(db),
+          reminderTimeProvider.overrideWith((_) => Stream.value(const ReminderTime(18, 25))),
           documentExpiryLeadDaysProvider.overrideWith((_) => Stream.value(30)),
           localNotificationClientProvider.overrideWithValue(
             NoopLocalNotificationClient(),
@@ -158,7 +161,10 @@ void main() {
     expect(await db.select(db.outboxEntries).get(), isEmpty);
     expect(
       find.text(
-        s.documentReminderSaved(material.formatMediumDate(picker.firstDate)),
+        s.documentReminderSaved(
+          material.formatMediumDate(picker.firstDate),
+          material.formatTimeOfDay(const TimeOfDay(hour: 18, minute: 25)),
+        ),
       ),
       findsOneWidget,
     );

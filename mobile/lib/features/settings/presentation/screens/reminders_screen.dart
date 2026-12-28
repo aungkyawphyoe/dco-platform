@@ -8,6 +8,7 @@ import 'package:dco_mobile/features/auth/presentation/session_controller.dart';
 import 'package:dco_mobile/features/maintenance/domain/due_calculator.dart';
 import 'package:dco_mobile/features/notifications/data/document_expiry_store.dart';
 import 'package:dco_mobile/features/notifications/expiry_providers.dart';
+import 'package:dco_mobile/features/notifications/domain/reminder_time.dart';
 import 'package:dco_mobile/features/notifications/domain/vehicle_alerts.dart';
 import 'package:dco_mobile/features/notifications/vehicle_alert_providers.dart';
 import 'package:dco_mobile/features/settings/domain/entities/email_reminder_settings.dart';
@@ -31,6 +32,26 @@ class _RemindersScreenState extends ConsumerState<RemindersScreen> {
   int? _documentDaysDraft;
   bool _savingDocumentDays = false;
   bool _documentSaveFailed = false;
+
+  bool _savingTime = false;
+
+  Future<void> _saveTime(String userId, ReminderTime time) async {
+    if (_savingTime || ref.read(currentUserIdProvider) != userId) return;
+    setState(() => _savingTime = true);
+    try {
+      await ref.read(reminderScheduleStoreProvider).saveTime(userId, time);
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(AppLocalizations.of(context)!.remindersTimeError),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _savingTime = false);
+    }
+  }
 
   Future<void> _saveDocumentDays(int days) async {
     final store = ref.read(documentExpiryStoreProvider);
@@ -61,7 +82,7 @@ class _RemindersScreenState extends ConsumerState<RemindersScreen> {
     final prefs =
         ref.watch(userPreferencesProvider).valueOrNull ??
         UserPreferences.defaults;
-    final userId = ref.watch(sessionControllerProvider).valueOrNull?.user.id;
+    final userId = ref.watch(currentUserIdProvider);
 
     Future<void> save(UserPreferences next) async {
       if (userId == null) return;
@@ -70,6 +91,11 @@ class _RemindersScreenState extends ConsumerState<RemindersScreen> {
           .save(userId: userId, preferences: next);
     }
 
+    final timePreference = ref.watch(reminderTimeProvider);
+    final time = timePreference.asData?.value;
+    final localTime = time == null
+        ? null
+        : TimeOfDay(hour: time.hour, minute: time.minute);
     final expiryPreference = ref.watch(documentExpiryLeadDaysProvider);
     final documentDays =
         _documentDaysDraft ??
@@ -106,7 +132,41 @@ class _RemindersScreenState extends ConsumerState<RemindersScreen> {
             ),
           ),
           SizedBox(height: tokens.space.s6),
-          const _EmailReminderSection(),
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(
+              s.remindersBestTime,
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            subtitle: Text(
+              timePreference.hasError
+                  ? s.remindersTimeError
+                  : localTime?.format(context) ?? '…',
+              style: Theme.of(context).textTheme.bodyMedium
+                  ?.copyWith(color: tokens.text.accent),
+            ),
+            trailing: Icon(Icons.schedule_outlined, color: tokens.icon.active),
+            onTap: _savingTime || userId == null || localTime == null
+                ? null
+                : () async {
+                    final choice = await showTimePicker(
+                      context: context,
+                      initialTime: localTime,
+                      helpText: s.remindersBestTime,
+                    );
+                    if (!mounted || choice == null || choice == localTime) {
+                      return;
+                    }
+                    await _saveTime(
+                      userId,
+                      ReminderTime(choice.hour, choice.minute),
+                    );
+                  },
+          ),
+          if (emailRemindersEnabled) ...[
+            SizedBox(height: tokens.space.s6),
+            const _EmailReminderSection(),
+          ],
           SizedBox(height: tokens.space.s6),
           _ThresholdSection(
             title: s.remindersSoonDaysLabel,
@@ -184,7 +244,7 @@ class _RemindersScreenState extends ConsumerState<RemindersScreen> {
             child: DcoButton(
               label: s.remindersReset,
               variant: DcoButtonVariant.secondary,
-              onPressed: _savingDocumentDays
+              onPressed: _savingDocumentDays || _savingTime
                   ? null
                   : () async {
                       await Future.wait([
@@ -195,6 +255,8 @@ class _RemindersScreenState extends ConsumerState<RemindersScreen> {
                                 DueThresholds.defaults.soonDistanceKm,
                           ),
                         ),
+                        if (userId != null)
+                          _saveTime(userId, ReminderTime.standard),
                         _saveDocumentDays(DocumentExpiryStore.defaultLeadDays),
                       ]);
                     },
@@ -226,18 +288,23 @@ class _VehiclePhonePreferences extends ConsumerWidget {
           SwitchListTile(
             contentPadding: EdgeInsets.symmetric(horizontal: tokens.space.s2),
             title: Text(entry.value),
+            activeThumbColor: tokens.text.accent,
             value: enabled?.contains(entry.key) ?? false,
-            onChanged: enabled == null ? null : (value) async {
-              try {
-                await ref.read(vehicleAlertStoreProvider)?.setPhonePreference(entry.key, value);
-              } catch (_) {
-                if (context.mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text(s.vehicleAlertSettingsError)),
-                  );
-                }
-              }
-            },
+            onChanged: enabled == null
+                ? null
+                : (value) async {
+                    try {
+                      await ref
+                          .read(vehicleAlertStoreProvider)
+                          ?.setPhonePreference(entry.key, value);
+                    } catch (_) {
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text(s.vehicleAlertSettingsError)),
+                        );
+                      }
+                    }
+                  },
           ),
       ],
     );
@@ -273,18 +340,16 @@ class _ThresholdSection extends StatelessWidget {
             ),
             Text(
               value,
-              style: Theme.of(
-                context,
-              ).textTheme.bodySmall?.copyWith(color: tokens.text.caption),
+              style: Theme.of(context).textTheme.bodySmall
+                  ?.copyWith(color: tokens.text.caption),
             ),
           ],
         ),
         SizedBox(height: tokens.space.s2),
         Text(
           help,
-          style: Theme.of(
-            context,
-          ).textTheme.bodySmall?.copyWith(color: tokens.text.caption),
+          style: Theme.of(context).textTheme.bodySmall
+              ?.copyWith(color: tokens.text.caption),
         ),
         SizedBox(height: tokens.space.s3),
         child,
@@ -412,9 +477,8 @@ class _EmailReminderSectionState extends ConsumerState<_EmailReminderSection> {
                   user != null && user.email.isNotEmpty
                       ? '${s.remindersEmailBody}\n${s.remindersEmailTo(user.email)}'
                       : s.remindersEmailBody,
-                  style: Theme.of(
-                    context,
-                  ).textTheme.bodySmall?.copyWith(color: tokens.text.caption),
+                  style: Theme.of(context).textTheme.bodySmall
+                      ?.copyWith(color: tokens.text.caption),
                 ),
                 activeThumbColor: tokens.text.accent,
                 value: settings.enabled,

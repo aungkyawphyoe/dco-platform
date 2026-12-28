@@ -3962,6 +3962,18 @@ abstract class AppLocalizations {
   /// **'Reminders'**
   String get remindersTitle;
 
+  /// No description provided for @remindersBestTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Best time for notifications'**
+  String get remindersBestTime;
+
+  /// No description provided for @remindersTimeError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load or save the notification time.'**
+  String get remindersTimeError;
+
   /// No description provided for @remindersIntro.
   ///
   /// In en, this message translates to:
@@ -3995,7 +4007,7 @@ abstract class AppLocalizations {
   /// No description provided for @remindersSoonDistanceHelp.
   ///
   /// In en, this message translates to:
-  /// **'A odometer reminder fires when the remaining distance is at or below this.'**
+  /// **'You’ll get a reminder when the remaining distance reaches this limit or falls below it.'**
   String get remindersSoonDistanceHelp;
 
   /// No description provided for @remindersDocumentDaysLabel.
@@ -4019,14 +4031,14 @@ abstract class AppLocalizations {
   /// No description provided for @documentReminderTime.
   ///
   /// In en, this message translates to:
-  /// **'Remind me at 9 AM'**
-  String get documentReminderTime;
+  /// **'Remind me at {time}'**
+  String documentReminderTime(Object time);
 
   /// No description provided for @documentReminderSaved.
   ///
   /// In en, this message translates to:
-  /// **'Reminder saved for {date} at 9 AM'**
-  String documentReminderSaved(Object date);
+  /// **'Reminder saved for {date} at {time}'**
+  String documentReminderSaved(Object date, Object time);
 
   /// No description provided for @documentReminderDenied.
   ///
@@ -4265,19 +4277,19 @@ abstract class AppLocalizations {
   /// No description provided for @vehicleRecapPhone.
   ///
   /// In en, this message translates to:
-  /// **'Monthly recap on phone'**
+  /// **'Monthly recap notification'**
   String get vehicleRecapPhone;
 
   /// No description provided for @estimatedRefuelPhone.
   ///
   /// In en, this message translates to:
-  /// **'Estimated refuel on phone'**
+  /// **'Estimated refueling notification'**
   String get estimatedRefuelPhone;
 
   /// No description provided for @odometerAlertPhone.
   ///
   /// In en, this message translates to:
-  /// **'Odometer updates on phone'**
+  /// **'Odometer updating notification'**
   String get odometerAlertPhone;
 
   /// No description provided for @vehicleAlertSettingsError.

@@ -1,6 +1,7 @@
 import 'dart:ui';
 
 import 'package:dco_mobile/core/database/app_database.dart';
+import 'package:dco_mobile/features/notifications/domain/reminder_time.dart';
 import 'package:dco_mobile/core/notifications/local_notification_client.dart';
 import 'package:dco_mobile/features/notifications/data/document_expiry_store.dart';
 import 'package:dco_mobile/features/notifications/data/document_phone_reminders.dart';
@@ -27,6 +28,7 @@ void main() {
     DateTime now,
     List<ExpirySource> sources, {
     int leadDays = 30,
+    ReminderTime time = ReminderTime.standard,
     bool allowed = true,
     bool vehiclesReady = true,
     bool licenseReady = true,
@@ -38,6 +40,7 @@ void main() {
     vehiclesReady: vehiclesReady,
     licenseReady: licenseReady,
     leadDays: leadDays,
+    time: time,
     allowed: allowed,
     locale: const Locale('en'),
     isCurrent: isCurrent ?? () => true,
@@ -51,6 +54,22 @@ void main() {
     expiresOn: DateTime(2027, 2, 15),
   );
   final license = ExpirySource(id: 'license', expiresOn: DateTime(2027, 3, 15));
+
+  test('documents, license and follow-ups move to the preferred time', () async {
+    final now = DateTime(2027, 1, 2);
+    await store.remindLater(policy, DateTime(2027, 2, 5));
+    await sync(now, [policy, license]);
+    final ids = client.pending.keys.toSet();
+    await sync(now, [policy, license], time: const ReminderTime(18, 25));
+    expect(client.pending.keys, unorderedEquals(ids));
+    expect(client.pending.values, unorderedEquals([
+      DateTime(2027, 1, 16, 18, 25),
+      DateTime(2027, 2, 5, 18, 25),
+      DateTime(2027, 2, 15, 18, 25),
+      DateTime(2027, 2, 13, 18, 25),
+      DateTime(2027, 3, 15, 18, 25),
+    ]));
+  });
 
   test('a follow-up survives restart, moves and cancels on renewal while expiry stays scheduled', () async {
     final now = DateTime(2027, 2, 1, 10);

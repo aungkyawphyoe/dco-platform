@@ -1,6 +1,7 @@
 import '../../maintenance/domain/due_calculator.dart';
 import '../../maintenance/domain/entities/plan_item.dart';
 import 'entities/notification.dart';
+import 'reminder_time.dart';
 
 /// The two local OS reminders a plan item gets per due cycle.
 enum ReminderPhase {
@@ -14,14 +15,11 @@ enum ReminderPhase {
 
 /// When a local OS reminder should fire for a plan item.
 ///
-/// Time: upcoming at local 09:00, [DueThresholds.soonDays] days before
-/// [PlanItem.nextDueOn]; due at local 09:00 on [PlanItem.nextDueOn]. Mileage:
-/// remaining distance <= [DueThresholds.soonDistanceKm], evaluated in the
-/// foreground. Whichever condition hits first.
+/// Date reminders use the preferred local time on the due and upcoming days.
+/// Mileage reminders still fire when the distance threshold is reached.
 abstract final class ReminderPolicy {
   static const titleMax = 80;
   static const bodyMax = 140;
-  static const fireHour = 9;
 
   static String clip(String value, int max) {
     final trimmed = value.trim();
@@ -73,20 +71,19 @@ abstract final class ReminderPolicy {
     return nextDueMileage - vehicleMileage <= thresholds.soonDistanceMiles;
   }
 
-  /// Local 09:00 fire time for [phase]: [DueThresholds.soonDays] days before
+  /// Local fire time for [phase]: [DueThresholds.soonDays] days before
   /// the due date for [ReminderPhase.upcoming], the due date itself for
   /// [ReminderPhase.due]. Null when the item has no due date.
   static DateTime? windowStart(
     DateTime? nextDueOn, {
     required ReminderPhase phase,
     required DueThresholds thresholds,
+    ReminderTime time = ReminderTime.standard,
   }) {
     if (nextDueOn == null) return null;
-    final due = DueCalculator.dateOnly(nextDueOn);
-    final day = phase == ReminderPhase.upcoming
-        ? due.subtract(Duration(days: thresholds.soonDays))
-        : due;
-    return DateTime(day.year, day.month, day.day, fireHour);
+    return time.on(nextDueOn,
+      dayOffset: phase == ReminderPhase.upcoming ? -thresholds.soonDays : 0,
+    );
   }
 
   static NotificationDueReason dueReason({

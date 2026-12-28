@@ -2,6 +2,7 @@ import 'dart:ui';
 
 import 'package:dco_mobile/core/analytics/analytics.dart';
 import 'package:dco_mobile/core/database/app_database.dart';
+import 'package:dco_mobile/features/notifications/domain/reminder_time.dart';
 import 'package:dco_mobile/core/notifications/local_notification_client.dart';
 import 'package:dco_mobile/core/sync/outbox_writer.dart';
 import 'package:dco_mobile/features/expenses/data/repositories/expense_repository_impl.dart';
@@ -76,6 +77,30 @@ void main() {
       ),
     );
   }
+
+  test('time changes move both service alarms without repeating a fired alert', () async {
+    final vehicle = await addVehicle();
+    final item = await addPlanItem(vehicle, DateTime(2030, 2, 15));
+    Future<bool> refresh(DateTime now, ReminderTime time) => service.sync(
+      userId: 'u1',
+      garage: [vehicle],
+      items: [item],
+      lengthUnit: MileageUnit.km,
+      thresholds: DueThresholds.defaults,
+      locale: locale,
+      now: now,
+      time: time,
+    );
+    await refresh(DateTime(2030, 1, 1), ReminderTime.standard);
+    await refresh(DateTime(2030, 1, 2), const ReminderTime(13, 45));
+    expect((await schedules.all()).map((a) => a.fireAt), unorderedEquals([
+      DateTime(2030, 1, 16, 13, 45),
+      DateTime(2030, 2, 15, 13, 45),
+    ]));
+    await refresh(DateTime(2030, 1, 16, 14), const ReminderTime(16, 30));
+    expect((await schedules.all()).single.fireAt, DateTime(2030, 2, 15, 16, 30));
+    expect(client.shown, isEmpty);
+  });
 
   test('document-only reminders share permission and survive maintenance cleanup', () async {
     client.scheduled.addAll([-9, 12]);

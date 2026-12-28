@@ -13,6 +13,7 @@ import 'package:dco_mobile/features/notifications/data/reminder_copy.dart';
 import 'package:dco_mobile/features/notifications/data/reminder_schedule_store.dart';
 import 'package:dco_mobile/features/notifications/domain/reminder_planner.dart';
 import 'package:dco_mobile/features/notifications/domain/reminder_policy.dart';
+import 'package:dco_mobile/features/notifications/domain/reminder_time.dart';
 import 'package:dco_mobile/features/notifications/domain/repositories/notification_repository.dart';
 
 class ReminderSyncService {
@@ -39,6 +40,7 @@ class ReminderSyncService {
     required DueThresholds thresholds,
     required Locale locale,
     DateTime? now,
+    ReminderTime time = ReminderTime.standard,
     bool hasAdditionalReminders = false,
   }) async {
     final at = now ?? DateTime.now();
@@ -64,6 +66,7 @@ class ReminderSyncService {
       deliveredCycleKeys: delivered,
       scheduled: scheduled,
       now: at,
+      time: time,
       thresholds: thresholds,
     );
 

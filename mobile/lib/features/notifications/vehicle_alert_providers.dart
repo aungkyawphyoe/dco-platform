@@ -10,6 +10,7 @@ import '../fuel/domain/entities/fuel_log.dart';
 import '../garage/domain/entities/vehicle.dart';
 import '../garage/providers.dart';
 import '../maintenance/providers.dart';
+import '../settings/providers.dart';
 import 'data/vehicle_alert_store.dart';
 import 'domain/vehicle_alerts.dart';
 import 'expiry_providers.dart';
@@ -106,9 +107,10 @@ final vehicleAlertCandidatesProvider =
     Provider.autoDispose<List<VehicleAlert>?>((ref) {
       final inputs = ref.watch(vehicleAlertInputsProvider);
       ref.watch(notificationDayProvider);
-      if (inputs == null) return null;
+      final time = ref.watch(reminderTimeProvider).asData?.value;
+      if (inputs == null || time == null) return null;
       final now = DateTime.now();
-      final alerts = VehicleAlertPlan(inputs, now).alerts();
+      final alerts = VehicleAlertPlan(inputs, now, time: time).alerts();
       DateTime? next;
       for (final alert in alerts) {
         final at = alert.fireAt;

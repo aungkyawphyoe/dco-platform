@@ -2130,6 +2130,13 @@ class AppLocalizationsMy extends AppLocalizations {
   String get remindersTitle => 'အသိပေးချက်များ';
 
   @override
+  String get remindersBestTime => 'အသိပေးချက် လက်ခံလိုသည့်အချိန်';
+
+  @override
+  String get remindersTimeError =>
+      'အသိပေးချိန်ကို ရယူခြင်း သို့မဟုတ် သိမ်းခြင်း မအောင်မြင်ပါ။';
+
+  @override
   String remindersIntro(Object days, Object distance) {
     return 'ဝန်ဆောင်မှု သတိပေးချက်တစ်ခုစီတွင် အသိပေးချက် ၂ ခု ရှိပါသည် - သတ်မှတ်ရက် $days ရက် အလိုတွင် တစ်ခုနှင့် ရောက်ရှိသည့်အခါ သို့မဟုတ် လက်ကျန်အကွာအဝေး $distance အတွင်းရောက်သည့်အခါ တစ်ခု။';
   }
@@ -2164,11 +2171,13 @@ class AppLocalizationsMy extends AppLocalizations {
   String get documentRemindLater => 'နောက်မှ သတိပေးရန်';
 
   @override
-  String get documentReminderTime => 'နံနက် ၉ နာရီတွင် သတိပေးရန်';
+  String documentReminderTime(Object time) {
+    return '$time တွင် သတိပေးရန်';
+  }
 
   @override
-  String documentReminderSaved(Object date) {
-    return '$date နံနက် ၉ နာရီအတွက် သတိပေးချက် သိမ်းပြီးပါပြီ';
+  String documentReminderSaved(Object date, Object time) {
+    return '$date $time အတွက် သတိပေးချက် သိမ်းပြီးပါပြီ';
   }
 
   @override
@@ -2299,16 +2308,13 @@ class AppLocalizationsMy extends AppLocalizations {
   String get vehicleRecapEmpty => 'ဤလအတွက် ယာဉ်မှတ်တမ်း မရှိပါ';
 
   @override
-  String get vehicleRecapPhone =>
-      'လစဉ် အနှစ်ချုပ်ကို ဖုန်းတွင် အကြောင်းကြားရန်';
+  String get vehicleRecapPhone => 'လစဉ် အနှစ်ချုပ် အသိပေးချက်';
 
   @override
-  String get estimatedRefuelPhone =>
-      'ခန့်မှန်း ဆီဖြည့်ချိန်ကို ဖုန်းတွင် အကြောင်းကြားရန်';
+  String get estimatedRefuelPhone => 'ခန့်မှန်း ဆီဖြည့်ချိန် အသိပေးချက်';
 
   @override
-  String get odometerAlertPhone =>
-      'ခရီးမိုင်ဖတ်ချက် အသစ်အတွက် ဖုန်းတွင် အကြောင်းကြားရန်';
+  String get odometerAlertPhone => 'ခရီးမိုင်ဖတ်ချက် အသစ်ထည့်ရန် အသိပေးချက်';
 
   @override
   String get vehicleAlertSettingsError =>

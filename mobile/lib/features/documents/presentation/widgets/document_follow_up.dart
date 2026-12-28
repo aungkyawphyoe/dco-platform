@@ -5,6 +5,7 @@ import '../../../../core/providers.dart';
 import '../../../../generated/app_localizations.dart';
 import '../../../notifications/expiry_providers.dart';
 import '../../../notifications/presentation/reminder_sync_controller.dart';
+import '../../../settings/providers.dart';
 import '../../domain/entities/document.dart';
 
 class DocumentFollowUp extends ConsumerWidget {
@@ -31,6 +32,12 @@ class DocumentFollowUp extends ConsumerWidget {
     // Tomorrow's regular expiry alarm already covers the last available day.
     if (remaining == 1) return const SizedBox.shrink();
     final s = AppLocalizations.of(context)!;
+    final time = ref.watch(reminderTimeProvider).asData?.value;
+    if (time == null) return const SizedBox.shrink();
+    final label = TimeOfDay(
+      hour: time.hour,
+      minute: time.minute,
+    ).format(context);
     return TextButton.icon(
       icon: const Icon(Icons.notifications_outlined),
       label: Text(s.documentRemindLater),
@@ -40,7 +47,7 @@ class DocumentFollowUp extends ConsumerWidget {
         final tomorrow = DateUtils.addDaysToDate(today, 1);
         final day = await showDatePicker(
           context: context,
-          helpText: s.documentReminderTime,
+          helpText: s.documentReminderTime(label),
           initialDate: tomorrow,
           firstDate: tomorrow,
           lastDate: DateUtils.addDaysToDate(
@@ -81,7 +88,7 @@ class DocumentFollowUp extends ConsumerWidget {
           ref.read(reminderSyncControllerProvider).schedule();
           final date = MaterialLocalizations.of(context).formatMediumDate(day);
           messenger.showSnackBar(
-            SnackBar(content: Text(s.documentReminderSaved(date))),
+            SnackBar(content: Text(s.documentReminderSaved(date, label))),
           );
         } catch (_) {
           if (context.mounted) {

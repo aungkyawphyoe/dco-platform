@@ -8,6 +8,7 @@ import '../../../core/notifications/local_notification_client.dart';
 import '../../../generated/app_localizations.dart';
 import '../domain/document_expiry.dart';
 import '../domain/reminder_policy.dart';
+import '../domain/reminder_time.dart';
 import 'document_expiry_store.dart';
 import 'reminder_copy.dart';
 
@@ -27,6 +28,7 @@ class DocumentPhoneReminders {
     required Locale locale,
     required bool Function() isCurrent,
     DateTime? now,
+    ReminderTime time = ReminderTime.standard,
   }) async {
     final at = now ?? DateTime.now();
     final previous = await store.readPhoneAlarms();
@@ -43,18 +45,14 @@ class DocumentPhoneReminders {
     for (final source in sources) {
       final expiry = source.expiresOn;
       if (expiry == null) continue;
-      final dueAt = DateTime(
-        expiry.year,
-        expiry.month,
-        expiry.day,
-        ReminderPolicy.fireHour,
-      );
-      final followUp = followUps[source.alertKey(ReminderPhase.due)];
-      if (followUp != null) {
+      final dueAt = time.on(expiry);
+      final followUpDay = followUps[source.alertKey(ReminderPhase.due)];
+      if (followUpDay != null) {
+        final followUp = time.on(followUpDay);
         final phase = followUp.isBefore(dueAt)
             ? ReminderPhase.upcoming
             : ReminderPhase.due;
-        final id = _osId(userId, source, phase, followUp: followUp);
+        final id = _osId(userId, source, phase, followUp: followUpDay);
         if (followUp.isAfter(at) || pending.contains(id)) {
           extraIds.add(id);
           candidates[id] = (source: source, phase: phase, fireAt: followUp);
@@ -66,12 +64,7 @@ class DocumentPhoneReminders {
         }
         final fireAt = phase == ReminderPhase.due
             ? dueAt
-            : DateTime(
-                expiry.year,
-                expiry.month,
-                expiry.day - leadDays,
-                ReminderPolicy.fireHour,
-              );
+            : time.on(expiry, dayOffset: -leadDays);
         candidates[_osId(userId, source, phase)] = (
           source: source,
           phase: phase,

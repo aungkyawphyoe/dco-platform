@@ -1,4 +1,5 @@
 import 'package:dco_mobile/core/database/app_database.dart';
+import 'package:dco_mobile/features/notifications/domain/reminder_time.dart';
 import 'package:dco_mobile/features/notifications/data/reminder_schedule_store.dart';
 import 'package:dco_mobile/features/notifications/domain/reminder_policy.dart';
 import 'package:drift/drift.dart';
@@ -15,6 +16,16 @@ void main() {
   });
 
   tearDown(() => db.close());
+
+  test('time is local to an account and survives reopening at midnight', () async {
+    expect(await store.watchTime('a').first, ReminderTime.standard);
+    await store.saveTime('a', const ReminderTime(0, 0));
+    final reopened = ReminderScheduleStore(db);
+    final saved = await reopened.watchTime('a').first;
+    expect(saved.on(DateTime(2027, 1, 1)), DateTime(2027, 1, 1));
+    expect(await reopened.watchTime('b').first, ReminderTime.standard);
+    expect(await reopened.all(), isEmpty);
+  });
 
   test('stores and reads schedules per phase', () async {
     await store.markScheduled(

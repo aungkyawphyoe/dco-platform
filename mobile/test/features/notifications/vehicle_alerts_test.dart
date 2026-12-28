@@ -1,4 +1,5 @@
 import 'package:dco_mobile/core/database/app_database.dart';
+import 'package:dco_mobile/features/notifications/domain/reminder_time.dart';
 import 'package:dco_mobile/core/theme/dco_theme.dart';
 import 'package:dco_mobile/core/units/mileage_unit.dart';
 import 'package:dco_mobile/core/notifications/local_notification_client.dart';
@@ -160,6 +161,44 @@ void main() {
       expect(next.fireAt.isAfter(now), isTrue);
     },
   );
+
+  test('all vehicle alerts use the selected local hour and minute', () {
+    final input = data(
+      fuel: [fill(1, 100), fill(6, 250), fill(12, 325), fill(19, 440)],
+      plans: [plan],
+    );
+    final alerts = VehicleAlertPlan(
+      [input], DateTime(2026, 12, 20), time: const ReminderTime(17, 35),
+    ).alerts();
+    expect({for (final alert in alerts) alert.kind: alert.fireAt}, {
+      VehicleAlertKind.monthlyRecap: DateTime(2027, 1, 1, 17, 35),
+      VehicleAlertKind.estimatedRefuel: DateTime(2026, 12, 24, 17, 35),
+      VehicleAlertKind.updateOdometer: DateTime(2027, 1, 18, 17, 35),
+    });
+  });
+
+  test('moving recap to a past hour cancels the pending later alarm', () async {
+    final db = AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    final store = VehicleAlertStore(db, 'owner');
+    final phone = NoopLocalNotificationClient();
+    final now = DateTime(2027, 1, 1, 12);
+    final input = data(expenses: [cost('a', 'MMK', 1)]);
+    Future<void> refresh(ReminderTime time) => VehiclePhoneAlerts(phone).sync(
+      alerts: VehicleAlertPlan([input], now, time: time).alerts(),
+      enabled: {VehicleAlertKind.monthlyRecap},
+      store: store,
+      userId: 'owner',
+      locale: const Locale('en'),
+      now: now,
+      isCurrent: () => true,
+    );
+    await refresh(const ReminderTime(15, 30));
+    expect(phone.scheduled, hasLength(1));
+    await refresh(const ReminderTime(8, 15));
+    expect(phone.scheduled, isEmpty);
+    expect(phone.shown, isEmpty);
+  });
 
   test('phone recap opts in and can be cancelled without affecting other reminders', () async {
     final db = AppDatabase(NativeDatabase.memory());

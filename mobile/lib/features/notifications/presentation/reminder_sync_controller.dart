@@ -100,6 +100,8 @@ class ReminderSyncController {
         .first;
     if (!isCurrent()) return;
 
+    final time = _ref.read(reminderTimeProvider).asData?.value;
+    if (time == null) return;
     final expiry = _ref.read(documentExpirySourcesProvider);
     final store = _ref.read(documentExpiryStoreProvider);
     final leadDays = _ref.read(documentExpiryLeadDaysProvider).asData?.value;
@@ -134,6 +136,7 @@ class ReminderSyncController {
           items: items,
           lengthUnit: _ref.read(lengthUnitProvider),
           thresholds: _ref.read(reminderThresholdsProvider),
+          time: time,
           locale: locale,
           hasAdditionalReminders:
               tracked.any((source) => source.expiresOn != null) ||
@@ -156,6 +159,7 @@ class ReminderSyncController {
           vehiclesReady: expiry.vehiclesReady && scopeReady,
           licenseReady: expiry.licenseReady,
           leadDays: leadDays,
+          time: time,
           allowed: allowed,
           locale: locale,
           isCurrent: isCurrent,
@@ -299,6 +303,7 @@ final reminderSyncControllerProvider =
       ref.listen(allPlanItemsProvider, (_, _) => controller.schedule());
       ref.listen(lengthUnitProvider, (_, _) => controller.schedule());
       ref.listen(localeProvider, (_, _) => controller.schedule());
+      ref.listen(reminderTimeProvider, (_, _) => controller.schedule());
       ref.listen(reminderThresholdsProvider, (_, _) => controller.schedule());
       ref.listen(accountTransitionProvider, (_, _) => controller.schedule());
       ref.listen(entitlementsProvider, (_, _) => controller.schedule());

@@ -1,5 +1,6 @@
 import '../../core/storage/account_lifecycle.dart';
 import '../garage/providers.dart';
+import '../notifications/domain/reminder_time.dart';
 import '../../core/currency/currency_store.dart';
 import '../../core/storage/entry_preferences.dart';
 import 'dart:ui';
@@ -106,6 +107,16 @@ final reminderThresholdsProvider = Provider<DueThresholds>((ref) {
   );
 });
 
+final reminderTimeProvider = StreamProvider<ReminderTime>((ref) {
+  final userId = ref.watch(currentUserIdProvider);
+  if (userId == null) return Stream.value(ReminderTime.standard);
+  ref.watch(accountEpochProvider);
+  return ref.watch(reminderScheduleStoreProvider).watchTime(userId);
+});
+
+// Keep email delivery controls off until premium access is available.
+const emailRemindersEnabled = false;
+
 final emailReminderSettingsApiProvider = Provider<EmailReminderSettingsApi>((
   ref,
 ) {
@@ -117,5 +128,6 @@ final emailReminderSettingsApiProvider = Provider<EmailReminderSettingsApi>((
 
 final emailReminderSettingsProvider =
     FutureProvider.autoDispose<EmailReminderSettings>((ref) {
+      if (!emailRemindersEnabled) return EmailReminderSettings.defaults;
       return ref.watch(emailReminderSettingsApiProvider).get();
     });

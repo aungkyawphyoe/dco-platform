@@ -2123,6 +2123,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get remindersTitle => 'Reminders';
 
   @override
+  String get remindersBestTime => 'Best time for notifications';
+
+  @override
+  String get remindersTimeError =>
+      'Could not load or save the notification time.';
+
+  @override
   String remindersIntro(Object days, Object distance) {
     return 'Each service reminder sends two notifications: one $days before the due date, and one when it is due or the odometer is within $distance.';
   }
@@ -2144,7 +2151,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get remindersSoonDistanceHelp =>
-      'A odometer reminder fires when the remaining distance is at or below this.';
+      'You’ll get a reminder when the remaining distance reaches this limit or falls below it.';
 
   @override
   String get remindersDocumentDaysLabel => 'Document expiry';
@@ -2157,11 +2164,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get documentRemindLater => 'Remind me later';
 
   @override
-  String get documentReminderTime => 'Remind me at 9 AM';
+  String documentReminderTime(Object time) {
+    return 'Remind me at $time';
+  }
 
   @override
-  String documentReminderSaved(Object date) {
-    return 'Reminder saved for $date at 9 AM';
+  String documentReminderSaved(Object date, Object time) {
+    return 'Reminder saved for $date at $time';
   }
 
   @override
@@ -2292,13 +2301,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get vehicleRecapEmpty => 'No vehicle activity for this month';
 
   @override
-  String get vehicleRecapPhone => 'Monthly recap on phone';
+  String get vehicleRecapPhone => 'Monthly recap notification';
 
   @override
-  String get estimatedRefuelPhone => 'Estimated refuel on phone';
+  String get estimatedRefuelPhone => 'Estimated refueling notification';
 
   @override
-  String get odometerAlertPhone => 'Odometer updates on phone';
+  String get odometerAlertPhone => 'Odometer updating notification';
 
   @override
   String get vehicleAlertSettingsError =>

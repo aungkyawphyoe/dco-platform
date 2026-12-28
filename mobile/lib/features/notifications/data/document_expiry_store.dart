@@ -82,12 +82,7 @@ class DocumentExpiryStore {
 
   Future<void> remindLater(ExpirySource source, DateTime day) => _saveValue(
     '$_followUps${source.alertKey(ReminderPhase.due)}',
-    DateTime(
-      day.year,
-      day.month,
-      day.day,
-      ReminderPolicy.fireHour,
-    ).toIso8601String(),
+    DateTime(day.year, day.month, day.day).toIso8601String(),
   );
 
   Future<Map<String, DateTime>> followUps(

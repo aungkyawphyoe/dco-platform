@@ -4,6 +4,7 @@ import '../../garage/domain/entities/vehicle.dart';
 import '../../maintenance/domain/entities/plan_item.dart';
 import '../../maintenance/domain/entities/service_record.dart';
 import 'entities/notification.dart';
+import 'reminder_time.dart';
 
 enum VehicleAlertKind { monthlyRecap, estimatedRefuel, updateOdometer }
 
@@ -46,7 +47,9 @@ typedef RecapVehicle = ({
 });
 
 class VehicleAlertPlan {
-  VehicleAlertPlan(this.inputs, this.now);
+  VehicleAlertPlan(this.inputs, this.now, {this.time = ReminderTime.standard});
+
+  final ReminderTime time;
 
   final List<VehicleAlertInput> inputs;
   final DateTime now;
@@ -121,7 +124,7 @@ class VehicleAlertPlan {
         VehicleAlert(
           key: 'recap:${_dateKey(month)}',
           kind: VehicleAlertKind.monthlyRecap,
-          fireAt: DateTime(month.year, month.month + 1, 1, 9),
+          fireAt: time.on(DateTime(month.year, month.month + 1)),
         ),
       );
     }
@@ -180,7 +183,7 @@ class VehicleAlertPlan {
       key: 'refuel:${input.vehicle.id}:${latest.id}',
       kind: VehicleAlertKind.estimatedRefuel,
       vehicleId: input.vehicle.id,
-      fireAt: DateTime(expected.year, expected.month, expected.day - 1, 9),
+      fireAt: time.on(expected, dayOffset: -1),
     );
   }
 
@@ -204,7 +207,7 @@ class VehicleAlertPlan {
       key: 'odometer:${input.vehicle.id}:${_dateKey(latest.on)}',
       kind: VehicleAlertKind.updateOdometer,
       vehicleId: input.vehicle.id,
-      fireAt: DateTime(latest.on.year, latest.on.month, latest.on.day + 30, 9),
+      fireAt: time.on(latest.on, dayOffset: 30),
     );
   }
 }

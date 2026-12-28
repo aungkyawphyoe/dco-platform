@@ -3,6 +3,7 @@ import 'package:drift/drift.dart';
 import '../../../core/database/app_database.dart';
 import '../domain/reminder_policy.dart';
 import '../domain/reminder_planner.dart';
+import '../domain/reminder_time.dart';
 
 /// Persists which plan-item phases already have a future OS alarm.
 ///
@@ -16,6 +17,23 @@ class ReminderScheduleStore {
 
   static const _prefix = 'reminder.schedule.';
   static const _permissionAskedKey = 'reminder.permission.asked';
+
+  Stream<ReminderTime> watchTime(String userId) =>
+      (_db.select(_db.appMeta)
+            ..where((row) => row.key.equals('reminder.time:$userId')))
+          .watchSingleOrNull()
+          .map((row) => row?.value)
+          .distinct()
+          .map((value) {
+            final minutes = int.tryParse(value ?? '');
+            if (minutes == null || minutes < 0 || minutes >= 1440) {
+              return ReminderTime.standard;
+            }
+            return ReminderTime(minutes ~/ 60, minutes % 60);
+          });
+
+  Future<void> saveTime(String userId, ReminderTime time) =>
+      _upsert('reminder.time:$userId', (time.hour * 60 + time.minute).toString());
 
   Future<List<ScheduledReminder>> all() async {
     final rows = await (_db.select(_db.appMeta)

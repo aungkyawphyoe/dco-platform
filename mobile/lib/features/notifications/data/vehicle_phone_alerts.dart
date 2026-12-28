@@ -63,7 +63,15 @@ class VehiclePhoneAlerts {
         if (isPending && existing.fireAt.isAtSameMomentAs(alert.fireAt)) {
           continue;
         }
-        if (!future && alert.kind == VehicleAlertKind.monthlyRecap) continue;
+        if (!future && alert.kind == VehicleAlertKind.monthlyRecap) {
+          // Moving today's recap time into the past must retire the old alarm.
+          if (isPending) {
+            await _client.cancel(existing.id);
+            pending.remove(existing.id);
+            next.remove(alert.key);
+          }
+          continue;
+        }
         if (future &&
             !isPending &&
             pending.length >= (_client.pendingLimit ?? 0x7fffffff)) {
