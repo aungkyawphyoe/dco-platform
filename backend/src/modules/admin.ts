@@ -1,7 +1,7 @@
 import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { FastifyPluginAsync } from "fastify";
 import { z } from "zod";
-import { auditEvents, documents, maintenanceCatalog, ownershipMigrationReviews, planItems, serviceRecords, fuelLogs, expenses, parts, vehicleOwnershipPeriods, organizationMembers, organizationVehicles, organizations, partners, refreshTokens, transferredVehicles, trips, routeRuns, users, vehicles, vehicleShares, vehicleShareInvitations, workshopMembers, driverAssignments, workOrders, inspections, mediaObjects } from "../db/schema.js";
+import { auditEvents, documents, maintenanceCatalog, mobileReleases, ownershipMigrationReviews, planItems, serviceRecords, fuelLogs, expenses, parts, vehicleOwnershipPeriods, organizationMembers, organizationVehicles, organizations, partners, refreshTokens, transferredVehicles, trips, routeRuns, users, vehicles, vehicleShares, vehicleShareInvitations, workshopMembers, driverAssignments, workOrders, inspections, mediaObjects } from "../db/schema.js";
 import { hashPassword, newId, randomToken, sha256 } from "../lib/crypto.js";
 import { AppError } from "../lib/errors.js";
 import { emailTokens } from "../db/schema.js";
@@ -13,6 +13,7 @@ import { provisionOwnerAccount } from "../lib/account-provisioning.js";
 import { generateUniqueUsername } from "../lib/username.js";
 import { slugify } from "../lib/slug.js";
 import { RETIRED_MILEAGE_CATALOG_KEY } from "../lib/catalog.js";
+import { publicMobileRelease, releaseParams } from "./mobile-releases.js";
 import { requireAdmin } from "./auth.js";
 
 const uuid = z.string().uuid();
@@ -668,6 +669,44 @@ export const adminPlugin: FastifyPluginAsync = async (app) => {
       .returning();
     await audit(app, request.authUser!.sub, "partner.update", { partnerId, status: updated.status });
     return publicPartner(updated);
+  });
+
+  app.get("/admin/mobile-releases", async () => {
+    const rows = await app.db.select().from(mobileReleases).orderBy(mobileReleases.platform);
+    return { items: rows.map(publicMobileRelease) };
+  });
+
+  const appStoreUrl = z.string().max(2048).refine((value) => {
+    if (!value.startsWith("https://apps.apple.com/") || /[\s\\]/.test(value)) return false;
+    const url = new URL(value);
+    return /^\/(?:[a-z]{2}\/)?app\/(?:[^/]+\/)?id[0-9]+\/?$/.test(url.pathname);
+  }, "Enter an App Store listing URL");
+
+  const releaseWrite = z.object({
+    version: z.string().regex(/^[0-9]{1,9}[.][0-9]{1,9}[.][0-9]{1,9}$/),
+    build_number: z.number().int().positive().max(2147483647),
+    app_store_url: appStoreUrl.nullish(),
+  }).strict();
+
+  app.put("/admin/mobile-releases/:platform", async (request) => {
+    const { platform } = releaseParams.parse(request.params);
+    const body = releaseWrite.parse(request.body);
+    if (platform === "android" && body.app_store_url) {
+      throw new AppError(422, "validation", "Only iOS releases can have an App Store URL");
+    }
+    const values = { version: body.version, buildNumber: body.build_number, appStoreUrl: body.app_store_url ?? null };
+    const [row] = await app.db.insert(mobileReleases).values({ platform, ...values })
+      .onConflictDoUpdate({ target: mobileReleases.platform, set: values }).returning();
+    const release = publicMobileRelease(row);
+    await audit(app, request.authUser!.sub, "mobile_release.publish", release);
+    return release;
+  });
+
+  app.delete("/admin/mobile-releases/:platform", async (request, reply) => {
+    const { platform } = releaseParams.parse(request.params);
+    const [row] = await app.db.delete(mobileReleases).where(eq(mobileReleases.platform, platform)).returning();
+    if (row) await audit(app, request.authUser!.sub, "mobile_release.withdraw", publicMobileRelease(row));
+    return reply.code(204).send();
   });
 
   // ── Maintenance Catalog (platform-global rows only; org copies live under /v1/organizations/:id) ──

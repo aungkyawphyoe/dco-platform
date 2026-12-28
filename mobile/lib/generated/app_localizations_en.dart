@@ -2610,6 +2610,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get userDetailLicenseNone => 'No License';
 
   @override
+  String get drawerUpdate => 'Update';
+
+  @override
   String get drawerQuickAccess => 'Quick Access';
 
   @override

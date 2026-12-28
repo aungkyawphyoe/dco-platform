@@ -25,6 +25,8 @@ class DioClient {
         tokenStore: tokenStore,
         refreshTokens: refreshTokens,
         skipAuthPaths: const {
+          '/mobile-releases/android',
+          '/mobile-releases/ios',
           '/auth/login',
           '/auth/signup',
           '/auth/refresh',

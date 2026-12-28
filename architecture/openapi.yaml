@@ -1731,6 +1731,29 @@ paths:
                 $ref: '#/components/schemas/HealthStatus'
         '503':
           $ref: '#/components/responses/Error'
+  /mobile-releases/{platform}:
+    get:
+      security: []
+      summary: Get the current mobile release for one store
+      parameters:
+        - $ref: '#/components/parameters/MobilePlatform'
+      responses:
+        '200':
+          description: A null release clears any cached notice for this platform.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [release]
+                properties:
+                  release:
+                    nullable: true
+                    allOf:
+                      - $ref: '#/components/schemas/MobileRelease'
+        '422':
+          $ref: '#/components/responses/Error'
+        '429':
+          $ref: '#/components/responses/RateLimited'
   /pricing:
     get:
       tags: [Pricing]
@@ -3133,6 +3156,52 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Partner'
+  /admin/mobile-releases:
+    get:
+      tags: [Admin]
+      summary: List configured mobile releases
+      responses:
+        '200':
+          description: One record per configured platform
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/MobileRelease'
+  /admin/mobile-releases/{platform}:
+    parameters:
+      - $ref: '#/components/parameters/MobilePlatform'
+    put:
+      tags: [Admin]
+      summary: Set the current release for a mobile platform
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MobileReleaseWrite'
+      responses:
+        '200':
+          description: Saved release
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MobileRelease'
+        '422':
+          $ref: '#/components/responses/Error'
+    delete:
+      tags: [Admin]
+      summary: Withdraw the update notice for a mobile platform
+      responses:
+        '204':
+          description: No release configured
+        '422':
+          $ref: '#/components/responses/Error'
   /admin/maintenance-catalog:
     get:
       tags: [Admin]
@@ -6808,6 +6877,11 @@ components:
       scheme: bearer
       bearerFormat: JWT
   parameters:
+    MobilePlatform:
+      name: platform
+      in: path
+      required: true
+      schema: { type: string, enum: [android, ios] }
     ErpLimit:
       name: limit
       in: query
@@ -9160,6 +9234,27 @@ components:
           type: string
         notes:
           type: string
+    MobileReleaseWrite:
+      type: object
+      required: [version, build_number]
+      properties:
+        version: { type: string, pattern: '^[0-9]{1,9}[.][0-9]{1,9}[.][0-9]{1,9}$', example: '1.2.0' }
+        build_number: { type: integer, minimum: 1, maximum: 2147483647 }
+        app_store_url:
+          type: string
+          format: uri
+          nullable: true
+          maxLength: 2048
+          description: HTTPS listing on apps.apple.com for iOS only. Omit or set to null to clear the link and hide the iOS update button.
+          example: https://apps.apple.com/us/app/example/id123456789
+    MobileRelease:
+      allOf:
+        - $ref: '#/components/schemas/MobileReleaseWrite'
+        - type: object
+          required: [platform, app_store_url]
+          properties:
+            platform: { type: string, enum: [android, ios] }
+            app_store_url: { type: string, format: uri, nullable: true }
     MaintenanceCatalogItem:
       type: object
       required: [id, catalog_key, name, enabled, created_at, updated_at]

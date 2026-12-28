@@ -45,6 +45,15 @@ const guides = {
       "Check the status after saving. Deleting a suggestion preserves existing reminders and service history.",
     ],
   },
+  mobileReleases: {
+    task: "Show an update in the mobile sidebar",
+    steps: [
+      "Check that the release is live on Google Play or the App Store. For iOS, you can leave the App Store URL blank until approval.",
+      "Enter the version and build number for that platform.",
+      "Choose Save release. Once the store link is available, older installations show Update after their next check.",
+      "Choose Clear release to hide Update for that platform after the next check.",
+    ],
+  },
   promotions: {
     task: "Issue gift codes",
     steps: [

@@ -2621,6 +2621,9 @@ class AppLocalizationsMy extends AppLocalizations {
   String get userDetailLicenseNone => 'ယာဉ်မောင်းလိုင်စင် မရှိပါ';
 
   @override
+  String get drawerUpdate => 'အပ်ဒိတ်လုပ်ရန်';
+
+  @override
   String get drawerQuickAccess => 'အမြန်ဆုံး ဝင်ရောက်';
 
   @override

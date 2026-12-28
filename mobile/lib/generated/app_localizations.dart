@@ -4860,6 +4860,12 @@ abstract class AppLocalizations {
   /// **'No License'**
   String get userDetailLicenseNone;
 
+  /// No description provided for @drawerUpdate.
+  ///
+  /// In en, this message translates to:
+  /// **'Update'**
+  String get drawerUpdate;
+
   /// No description provided for @drawerQuickAccess.
   ///
   /// In en, this message translates to:

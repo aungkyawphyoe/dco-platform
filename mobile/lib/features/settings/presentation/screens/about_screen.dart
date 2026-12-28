@@ -1,35 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:package_info_plus/package_info_plus.dart';
-import 'package:url_launcher/url_launcher.dart';
+
+import '../../../../core/widgets/external_link.dart';
 import '../../../../core/theme/dco_tokens.dart';
 import '../../../../core/widgets/dco_card.dart';
 import '../../../../generated/app_localizations.dart';
-
-final appPackageInfoProvider = FutureProvider<PackageInfo>(
-  (ref) => PackageInfo.fromPlatform(),
-);
+import '../../mobile_release_providers.dart';
 
 class AboutScreen extends ConsumerWidget {
   const AboutScreen({super.key});
-
-  Future<void> _open(BuildContext context, String url) async {
-    try {
-      if (await launchUrl(
-        Uri.parse(url),
-        mode: LaunchMode.externalApplication,
-      )) {
-        return;
-      }
-    } catch (_) {
-      // Keep the screen usable when there is no browser or a platform failure.
-    }
-    if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(AppLocalizations.of(context)!.aboutLinkError)),
-      );
-    }
-  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -78,13 +57,15 @@ class AboutScreen extends ConsumerWidget {
                           ListTile(
                             title: Text(s.termsOfService),
                             trailing: const Icon(Icons.open_in_new),
-                            onTap: () =>
-                                _open(context, 'https://www.autoxmm.com/terms'),
+                            onTap: () => openExternalLink(
+                              context,
+                              'https://www.autoxmm.com/terms',
+                            ),
                           ),
                           ListTile(
                             title: Text(s.privacyPolicy),
                             trailing: const Icon(Icons.open_in_new),
-                            onTap: () => _open(
+                            onTap: () => openExternalLink(
                               context,
                               'https://www.autoxmm.com/privacy',
                             ),
@@ -105,7 +86,8 @@ class AboutScreen extends ConsumerWidget {
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: TextButton(
-            onPressed: () => _open(context, 'https://www.autoxmm.com'),
+            onPressed: () =>
+                openExternalLink(context, 'https://www.autoxmm.com'),
             child: const Text('www.autoxmm.com'),
           ),
         ),

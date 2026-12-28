@@ -3443,6 +3443,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/mobile-releases/{platform}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get the current mobile release for one store */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    platform: components["parameters"]["MobilePlatform"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description A null release clears any cached notice for this platform. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            release: components["schemas"]["MobileRelease"] | null;
+                        };
+                    };
+                };
+                422: components["responses"]["Error"];
+                429: components["responses"]["RateLimited"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/pricing": {
         parameters: {
             query?: never;
@@ -6258,6 +6300,110 @@ export interface paths {
                 };
             };
         };
+        trace?: never;
+    };
+    "/admin/mobile-releases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List configured mobile releases */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description One record per configured platform */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            items: components["schemas"]["MobileRelease"][];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/mobile-releases/{platform}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                platform: components["parameters"]["MobilePlatform"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** Set the current release for a mobile platform */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    platform: components["parameters"]["MobilePlatform"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["MobileReleaseWrite"];
+                };
+            };
+            responses: {
+                /** @description Saved release */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MobileRelease"];
+                    };
+                };
+                422: components["responses"]["Error"];
+            };
+        };
+        post?: never;
+        /** Withdraw the update notice for a mobile platform */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    platform: components["parameters"]["MobilePlatform"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No release configured */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                422: components["responses"]["Error"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/admin/maintenance-catalog": {
@@ -14725,6 +14871,23 @@ export interface components {
             contact_phone?: string;
             notes?: string;
         };
+        MobileReleaseWrite: {
+            /** @example 1.2.0 */
+            version: string;
+            build_number: number;
+            /**
+             * Format: uri
+             * @description HTTPS listing on apps.apple.com for iOS only. Omit or set to null to clear the link and hide the iOS update button.
+             * @example https://apps.apple.com/us/app/example/id123456789
+             */
+            app_store_url?: string | null;
+        };
+        MobileRelease: components["schemas"]["MobileReleaseWrite"] & {
+            /** @enum {string} */
+            platform: "android" | "ios";
+            /** Format: uri */
+            app_store_url: string | null;
+        };
         MaintenanceCatalogItem: {
             /** Format: uuid */
             id: string;
@@ -14904,6 +15067,7 @@ export interface components {
         };
     };
     parameters: {
+        MobilePlatform: "android" | "ios";
         AuthProvider: "google" | "apple";
         vehicleId: string;
         planItemId: string;

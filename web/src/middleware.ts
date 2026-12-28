@@ -46,6 +46,7 @@ export function middleware(request: NextRequest) {
     pathname === "/" ||
     pathname.startsWith("/users") ||
     pathname.startsWith("/partners") ||
+    pathname.startsWith("/mobile-releases") ||
     pathname.startsWith("/organizations")
   ) {
     if (!hasAdminSession) {

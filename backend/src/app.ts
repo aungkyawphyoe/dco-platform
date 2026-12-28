@@ -27,6 +27,7 @@ import type { Mailer } from "./lib/mail.js";
 import { MEDIA_MAX_BYTES, type MediaStore } from "./lib/media.js";
 import { attachAuth, authPlugin } from "./modules/auth.js";
 import { healthPlugin } from "./modules/health.js";
+import { mobileReleasesPlugin } from "./modules/mobile-releases.js";
 import { pricingPlugin } from "./modules/pricing.js";
 import { mePlugin } from "./modules/me.js";
 import { vehiclesPlugin } from "./modules/vehicles.js";
@@ -123,6 +124,7 @@ export async function buildApp(deps: { env: Env; db: Db; mailer: Mailer; media: 
       await v1.register(healthPlugin);
       await v1.register(currencyPlugin);
       await v1.register(pricingPlugin);
+      await v1.register(mobileReleasesPlugin);
       await v1.register(subscriptionsPlugin);
       await v1.register(promotionsPlugin);
       await v1.register(playBillingPlugin);

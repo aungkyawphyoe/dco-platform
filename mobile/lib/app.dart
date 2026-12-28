@@ -19,6 +19,7 @@ import 'features/notifications/expiry_providers.dart';
 import 'features/notifications/presentation/reminder_sync_controller.dart';
 import 'features/pricing/billing/providers.dart';
 import 'features/settings/domain/entities/user_preferences.dart';
+import 'features/settings/mobile_release_providers.dart';
 import 'features/settings/providers.dart';
 import 'generated/app_localizations.dart';
 
@@ -132,6 +133,7 @@ class _DcoAppState extends ConsumerState<DcoApp> with WidgetsBindingObserver {
     });
 
     ref.watch(maintenanceCatalogRefreshProvider);
+    ref.watch(mobileReleaseRefreshProvider);
 
     ref.listen(connectivityProvider, (previous, next) {
       final regained =

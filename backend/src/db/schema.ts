@@ -849,6 +849,18 @@ export const fleetIncidentWorkOrders = pgTable("fleet_incident_work_orders", {
   index("fleet_incident_work_orders_repair_idx").on(table.workOrderId),
 ]);
 
+export const mobileReleases = pgTable("mobile_releases", {
+  platform: text("platform", { enum: ["android", "ios"] }).primaryKey(),
+  version: text("version").notNull(),
+  buildNumber: integer("build_number").notNull(),
+  appStoreUrl: text("app_store_url"),
+}, (table) => [
+  check("mobile_release_store", sql`${table.platform} = 'ios' OR ${table.appStoreUrl} IS NULL`),
+  check("mobile_release_platform", sql`${table.platform} IN ('android', 'ios')`),
+  check("mobile_release_version", sql`${table.version} ~ '^[0-9]{1,9}[.][0-9]{1,9}[.][0-9]{1,9}$'`),
+  check("mobile_release_build", sql`${table.buildNumber} > 0`),
+]);
+
 export const maintenanceCatalog = pgTable("maintenance_catalog", {
   id: uuid("id").primaryKey(),
   catalogKey: text("catalog_key").notNull().unique(),

@@ -41,6 +41,10 @@ export function apiPost<T>(path: string, body?: Json): Promise<T> {
   });
 }
 
+export function apiPut<T>(path: string, body: Json): Promise<T> {
+  return execute<T>(path, { method: "PUT", body: JSON.stringify(body) });
+}
+
 export function apiPatch<T>(path: string, body: Json): Promise<T> {
   return execute<T>(path, { method: "PATCH", body: JSON.stringify(body) });
 }

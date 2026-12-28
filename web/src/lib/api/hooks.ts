@@ -2,7 +2,7 @@
 
 import type { Plan } from "../plans";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { apiDelete, apiGet, apiPatch, apiPost } from "./client";
+import { apiDelete, apiGet, apiPatch, apiPost, apiPut } from "./client";
 import type { components } from "./schema";
 
 type AdminDashboard = components["schemas"]["AdminDashboard"];
@@ -548,5 +548,28 @@ export function useCancelShareInvite(vehicleId: string) {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: shareKeys(vehicleId) });
     },
+  });
+}
+
+type MobileRelease = components["schemas"]["MobileRelease"];
+type MobileReleaseWrite = components["schemas"]["MobileReleaseWrite"];
+const mobileReleasesKey = ["admin", "mobile-releases"] as const;
+
+export function useMobileReleases() {
+  return useQuery({
+    queryKey: mobileReleasesKey,
+    queryFn: () => apiGet<{ items: MobileRelease[] }>("/admin/mobile-releases"),
+  });
+}
+
+export function useSetMobileRelease(platform: MobileRelease["platform"]) {
+  const qc = useQueryClient();
+  const path = `/admin/mobile-releases/${platform}`;
+  return useMutation({
+    mutationFn: async (release: MobileReleaseWrite | null) => {
+      if (release) await apiPut<MobileRelease>(path, release);
+      else await apiDelete(path);
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: mobileReleasesKey }),
   });
 }

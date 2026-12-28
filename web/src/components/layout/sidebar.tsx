@@ -25,6 +25,7 @@ const nav: NavGroup[] = [
     section: "Configuration",
     items: [
       { href: "/catalog", label: "Maintenance Catalog", icon: "catalog" },
+      { href: "/mobile-releases", label: "Mobile Releases", icon: "mobile" },
       { href: "/promotions", label: "Promotions", icon: "promotions" },
       { href: "/subscriptions", label: "Subscriptions", icon: "subscriptions" },
       { href: "/pricing", label: "Plans & Pricing", icon: "pricing" },

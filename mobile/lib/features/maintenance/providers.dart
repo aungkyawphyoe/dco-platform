@@ -5,7 +5,6 @@ import 'package:dco_mobile/features/maintenance/domain/entities/plan_item.dart';
 import 'package:dco_mobile/features/maintenance/domain/entities/service_record.dart';
 import 'package:dco_mobile/features/maintenance/domain/entities/suggested_plan_item.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../core/sync/sync_engine.dart';
 
 final allPlanItemsProvider = StreamProvider<List<PlanItem>>((ref) {
   final userId = ref.watch(sessionControllerProvider).valueOrNull?.user.id;
@@ -63,10 +62,7 @@ final maintenanceCatalogRefreshProvider = FutureProvider<bool>((ref) async {
   final vehicle = ref.watch(activeVehicleProvider).valueOrNull;
   ref.watch(driverOrganizationIdProvider);
   ref.listen(syncStatusProvider, (previous, next) {
-    final completed = next.asData?.value;
-    if (completed?.phase == SyncPhase.idle &&
-        completed?.lastSyncedAt != null &&
-        completed!.lastSyncedAt != previous?.asData?.value.lastSyncedAt) {
+    if (next.asData?.value.completedSince(previous?.asData?.value) ?? false) {
       ref.invalidateSelf();
     }
   });

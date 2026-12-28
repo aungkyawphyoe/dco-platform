@@ -42,6 +42,11 @@ class SyncState {
 
   bool get hasError => phase == SyncPhase.error;
 
+  bool completedSince(SyncState? previous) =>
+      phase == SyncPhase.idle &&
+      lastSyncedAt != null &&
+      lastSyncedAt != previous?.lastSyncedAt;
+
   SyncState copyWith({
     SyncPhase? phase,
     DateTime? lastSyncedAt,

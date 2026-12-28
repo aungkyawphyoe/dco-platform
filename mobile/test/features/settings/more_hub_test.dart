@@ -1,5 +1,6 @@
 import 'package:dco_mobile/features/settings/presentation/screens/preferences_screen.dart';
 import 'package:dco_mobile/features/profile/presentation/screens/profile_detail_screen.dart';
+import 'package:dco_mobile/features/settings/mobile_release_providers.dart';
 import 'package:dco_mobile/features/settings/providers.dart';
 import 'package:dco_mobile/features/settings/domain/entities/user_preferences.dart';
 import 'package:dco_mobile/core/providers.dart';

@@ -27,6 +27,14 @@ Active tab icon uses design-token gold (`icon.active`). Inactive uses slate (`ic
 
 Accessible from **any screen** via the leading hamburger icon in the app bar. Opens a side drawer with the following sections:
 
+#### Installed version and updates
+
+The drawer footer shows the installed version. **Update** opens the app's store listing when the published version is newer or the versions match and the published build is higher.
+
+In the admin portal, open **Mobile Releases** and save the version and build for each platform. Publish Android values once the release is available on Google Play. For iOS, leave the App Store URL blank during review. Add the listing URL once Apple makes the release available. A blank URL hides **Update** on iOS.
+
+The app checks in the background after a successful automatic or manual sync. The drawer reads the cached result even while the check is pending or the device is offline. **Clear release** removes the prompt for that platform after the next successful check.
+
 #### Quick Access (top section)
 | Menu Item | Icon | Destination | Notes |
 |-----------|------|-------------|-------|

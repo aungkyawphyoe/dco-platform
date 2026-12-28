@@ -1,7 +1,9 @@
 import 'package:dco_mobile/core/providers.dart';
 import 'package:dco_mobile/core/router/routes.dart';
 import 'package:dco_mobile/core/theme/dco_tokens.dart';
+import 'package:dco_mobile/core/widgets/external_link.dart';
 import 'package:dco_mobile/features/auth/presentation/session_controller.dart';
+import 'package:dco_mobile/features/settings/mobile_release_providers.dart';
 import 'package:dco_mobile/generated/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -111,12 +113,7 @@ class AppDrawer extends ConsumerWidget {
                 horizontal: tokens.space.s4,
                 vertical: tokens.space.s3,
               ),
-              child: Text(
-                'AutoX v1.0',
-                style: Theme.of(
-                  context,
-                ).textTheme.bodySmall?.copyWith(color: tokens.text.tertiary),
-              ),
+              child: const _VersionFooter(),
             ),
           ],
         ),
@@ -127,6 +124,36 @@ class AppDrawer extends ConsumerWidget {
   void _navigate(BuildContext context, String route) {
     Navigator.pop(context);
     context.push(route);
+  }
+}
+
+class _VersionFooter extends ConsumerWidget {
+  const _VersionFooter();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final info = ref.watch(appPackageInfoProvider).valueOrNull;
+    final release = ref.watch(mobileReleaseProvider).valueOrNull;
+    final url = release?.storeUrl;
+    return Wrap(
+      spacing: context.tokens.space.s3,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        Text(
+          info == null ? 'AutoX' : 'AutoX v${info.version}',
+          style: Theme.of(context).textTheme.bodySmall
+              ?.copyWith(color: context.tokens.text.tertiary),
+        ),
+        if (info != null &&
+            url != null &&
+            release != null &&
+            release.isNewerThan(info.version, info.buildNumber))
+          TextButton(
+            onPressed: () => openExternalLink(context, url),
+            child: Text(AppLocalizations.of(context)!.drawerUpdate),
+          ),
+      ],
+    );
   }
 }
 
