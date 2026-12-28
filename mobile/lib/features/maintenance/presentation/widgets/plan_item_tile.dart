@@ -1,13 +1,10 @@
 import 'package:dco_mobile/core/theme/dco_tokens.dart';
 import 'package:dco_mobile/core/units/mileage_format.dart';
-import 'package:dco_mobile/core/units/money_format.dart';
 import 'package:dco_mobile/features/garage/domain/entities/vehicle.dart';
 import 'package:dco_mobile/features/maintenance/domain/due_calculator.dart';
 import 'package:dco_mobile/features/maintenance/domain/entities/plan_item.dart';
-import 'package:dco_mobile/features/maintenance/domain/entities/service_record.dart';
 import 'package:dco_mobile/generated/app_localizations.dart';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 
 class PlanItemTile extends StatelessWidget {
@@ -292,97 +289,6 @@ String _remainingLine(
     }
   }
   return parts.join('  ·  ');
-}
-
-class HistoryTile extends StatelessWidget {
-  const HistoryTile({
-    super.key,
-    required this.record,
-    required this.lengthUnit,
-    this.onTap,
-  });
-
-  final ServiceRecord record;
-  final MileageUnit lengthUnit;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = context.tokens;
-    final s = AppLocalizations.of(context)!;
-    final money = MoneyFormat.labeled(record.totalCost, record.currency);
-    final reading = record.isReading;
-    final odometer = record.odometer == null
-        ? '—'
-        : MileageFormat.labeled(record.odometer!, lengthUnit);
-    final workshop = record.workshopName;
-    return InkWell(
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Row(
-          children: [
-            Container(
-              width: 40,
-              height: 40,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: tokens.chart.maintenance.withValues(alpha: 0.12),
-              ),
-              child: Icon(
-                reading ? Icons.speed_outlined : Icons.build_outlined,
-                color: tokens.chart.maintenance,
-                size: 20,
-              ),
-            ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    reading ? s.odometerReadingTitle : record.title,
-                    style: Theme.of(context).textTheme.titleSmall,
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    reading || workshop == null || workshop.isEmpty
-                        ? odometer
-                        : '$odometer  $workshop',
-                    style: Theme.of(
-                      context,
-                    ).textTheme.bodySmall?.copyWith(color: tokens.text.caption),
-                  ),
-                ],
-              ),
-            ),
-            Column(
-              crossAxisAlignment: .end,
-              children: [
-                Text(
-                  DateFormat.yMMMd().format(record.servicedOn),
-                  style: Theme.of(
-                    context,
-                  ).textTheme.bodySmall?.copyWith(color: tokens.text.caption),
-                ),
-                const SizedBox(height: 4),
-                if (!reading)
-                  Text(
-                    money,
-                    textAlign: TextAlign.end,
-                    style: GoogleFonts.ibmPlexMono(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w500,
-                      color: tokens.text.primary,
-                    ),
-                  ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 }
 
 class _StatusBadge extends StatelessWidget {

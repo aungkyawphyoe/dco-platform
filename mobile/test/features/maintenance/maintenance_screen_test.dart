@@ -99,10 +99,34 @@ void main() {
     expect(tester.widget<Text>(find.text('Late')).style, styles.titleMedium);
     expect(
       tester.widget<Text>(find.text('Due in 6 days')).style?.fontSize,
-      styles.bodySmall?.fontSize,
+      styles.titleMedium?.fontSize,
     );
     expect(find.byType(LinearProgressIndicator), findsNothing);
     expect(find.byType(FloatingActionButton), findsOneWidget);
+  });
+  testWidgets('connectors leave a gap around each service icon', (
+    tester,
+  ) async {
+    await show(tester, [
+      plan('Car wash', days: 3),
+      plan('Scheduled maintenance', days: 89),
+      plan('Oil change', days: 94),
+    ]);
+    final icons = find.byType(CircleAvatar);
+    expect(icons, findsNWidgets(3));
+    final segments = find.byWidgetPredicate(
+      (w) => w is SizedBox && w.width == 1 && w.child is ColoredBox,
+    );
+    expect(segments, findsNWidgets(4));
+    for (var i = 0; i < 2; i++) {
+      final upper = tester.getRect(icons.at(i));
+      final lower = tester.getRect(icons.at(i + 1));
+      final outgoing = tester.getRect(segments.at(2 * i));
+      final incoming = tester.getRect(segments.at(2 * i + 1));
+      expect(outgoing.topCenter, upper.bottomCenter + const Offset(0, 4));
+      expect(outgoing.bottomCenter, incoming.topCenter);
+      expect(incoming.bottomCenter, lower.topCenter - const Offset(0, 4));
+    }
   });
   testWidgets('viewer sees today and initial service without write actions', (
     tester,

@@ -117,26 +117,33 @@ class ServiceTimelineRow extends StatelessWidget {
         t.status.infoBg,
       ),
     };
+    final connector = SizedBox(
+      width: 1,
+      child: ColoredBox(color: t.border.divider),
+    );
     return InkWell(
       onTap: onTap,
       child: Stack(
         children: [
-          if (!first || !last)
-            Positioned(
-              left: 21.5,
-              top: first ? 62 : 0,
-              bottom: last ? null : 0,
-              height: last ? 12 : null,
-              width: 1,
-              child: ColoredBox(color: t.border.divider),
-            ),
           Positioned(
-            top: 16,
             left: 0,
-            child: CircleAvatar(
-              radius: 22,
-              backgroundColor: bg,
-              child: Icon(icon, color: color),
+            top: 0,
+            bottom: 0,
+            width: 44,
+            child: Column(
+              children: [
+                SizedBox(height: 12, child: first ? null : connector),
+                const SizedBox(height: 4),
+                CircleAvatar(
+                  radius: 22,
+                  backgroundColor: bg,
+                  child: Icon(icon, color: color),
+                ),
+                if (!last) ...[
+                  const SizedBox(height: 4),
+                  Expanded(child: connector),
+                ],
+              ],
             ),
           ),
           Padding(

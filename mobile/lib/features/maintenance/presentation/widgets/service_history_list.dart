@@ -1,14 +1,15 @@
 import 'package:dco_mobile/core/router/routes.dart';
 import 'package:dco_mobile/core/theme/dco_tokens.dart';
+import 'package:dco_mobile/core/units/mileage_format.dart';
+import 'package:dco_mobile/core/units/money_format.dart';
 import 'package:dco_mobile/core/widgets/dco_empty_state.dart';
-import 'package:dco_mobile/core/widgets/dco_card.dart';
-import 'package:dco_mobile/features/maintenance/presentation/widgets/plan_item_tile.dart';
+import 'package:dco_mobile/core/widgets/history_timeline.dart';
+import 'package:dco_mobile/features/maintenance/domain/entities/service_record.dart';
 import 'package:dco_mobile/features/maintenance/providers.dart';
 import 'package:dco_mobile/features/settings/providers.dart';
 import 'package:dco_mobile/generated/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 /// The maintenance history list for one vehicle, shared by the standalone
 /// Service History screen and the vehicle detail Maintenance tab.
@@ -36,42 +37,34 @@ class ServiceHistoryList extends ConsumerWidget {
             body: s.serviceHistoryEmptyBody,
           );
         }
-        return Padding(
-          padding: EdgeInsets.fromLTRB(
-            tokens.space.s4,
-            tokens.space.s3,
-            tokens.space.s4,
-            tokens.space.s5,
-          ),
-          child: Align(
-            alignment: Alignment.topCenter,
-            child: DcoCard(
-              padding: EdgeInsets.zero,
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(tokens.radius.lg),
-                child: ListView.separated(
-                  shrinkWrap: true,
-                  padding: EdgeInsets.zero,
-                  itemCount: records.length,
-                  separatorBuilder: (context, index) => Divider(
-                    height: 1,
-                    indent: 72,
-                    endIndent: 16,
-                    color: tokens.border.divider,
-                  ),
-                  itemBuilder: (context, index) {
-                    final record = records[index];
-                    return HistoryTile(
-                      record: record,
-                      lengthUnit: lengthUnit,
-                      onTap: () =>
-                          context.push(AppRoutes.serviceDetail(record.id)),
-                    );
-                  },
-                ),
-              ),
-            ),
-          ),
+        return HistoryTimeline<ServiceRecord>(
+          items: records,
+          dateOf: (record) => record.servicedOn,
+          entryOf: (record) {
+            final reading = record.isReading;
+            final mileage = record.odometer == null
+                ? '—'
+                : MileageFormat.labeled(record.odometer!, lengthUnit);
+            final workshop = record.workshopName?.trim();
+            final details = [
+              if (record.odometer != null) mileage,
+              if (workshop != null && workshop.isNotEmpty) workshop,
+            ];
+            return (
+              title: reading ? s.odometerReadingTitle : record.title,
+              caption: reading
+                  ? s.activityMileage
+                  : details.isEmpty
+                  ? s.serviceDetailTitle
+                  : details.join('  ·  '),
+              value: reading
+                  ? mileage
+                  : MoneyFormat.labeled(record.totalCost, record.currency),
+              route: AppRoutes.serviceDetail(record.id),
+              icon: reading ? Icons.speed_outlined : Icons.build_outlined,
+              color: tokens.chart.maintenance,
+            );
+          },
         );
       },
     );

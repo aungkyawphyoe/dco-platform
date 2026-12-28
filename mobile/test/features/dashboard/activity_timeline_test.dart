@@ -282,7 +282,7 @@ void main() {
       await tester.tap(find.text('See more'));
       await tester.pumpAndSettle();
       expect(find.text('History'), findsOneWidget);
-      expect(find.text('2024 Toyota Corolla · car'), findsOneWidget);
+      expect(find.text('Oil change'), findsOneWidget);
       expect(find.byType(DcoCard), findsNothing);
       expect(find.text('November 2026'), findsOneWidget);
       expect(find.byKey(const ValueKey('/expenses/service')), findsNothing);
@@ -306,7 +306,7 @@ void main() {
   );
 
   testWidgets(
-    'updates vehicle label and records when the active vehicle changes',
+    'updates monthly groups and records when the active vehicle changes',
     (tester) async {
       final vehicles = StreamController<Vehicle?>();
       addTearDown(vehicles.close);
@@ -315,9 +315,11 @@ void main() {
       await tester.tap(find.text('See more'));
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('/expenses/expense11')), findsOneWidget);
+      expect(find.text('October 2026'), findsOneWidget);
       vehicles.add(vehicle('other'));
       await tester.pumpAndSettle();
-      expect(find.text('2024 Toyota Corolla · other'), findsOneWidget);
+      expect(find.text('October 2026'), findsNothing);
+      expect(find.text('November 2026'), findsOneWidget);
       expect(find.byKey(const ValueKey('/expenses/expense11')), findsNothing);
     },
   );
