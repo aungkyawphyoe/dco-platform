@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:dco_mobile/core/analytics/analytics.dart';
 import 'package:dco_mobile/core/config/app_config.dart';
 import 'package:dco_mobile/core/database/app_database.dart';
 import 'package:dco_mobile/core/gating/license_store.dart';
@@ -20,6 +21,7 @@ import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../core/analytics/recording_analytics_sink.dart';
 import '../../core/sync/sync_engine_test.dart' show FakeSyncApi, FakeMediaApi;
 
 class _LocalHttp extends HttpOverrides {}
@@ -31,6 +33,7 @@ void main() {
   late ProviderContainer container;
   late MemoryTokenStore tokens;
   late AccountLifecycle lifecycle;
+  late RecordingAnalyticsSink sink;
   late FakeSyncApi api;
   var failCleanup = false;
   setUp(() async {
@@ -51,8 +54,10 @@ void main() {
       },
     );
     api = FakeSyncApi();
+    sink = RecordingAnalyticsSink();
     container = ProviderContainer(
       overrides: [
+        analyticsProvider.overrideWithValue(Analytics(sink)),
         appDatabaseProvider.overrideWithValue(db),
         accountLifecycleProvider.overrideWithValue(lifecycle),
         tokenStoreProvider.overrideWithValue(tokens),
@@ -95,6 +100,49 @@ void main() {
     op: OutboxOp.upsert,
     payload: {'id': 'queued', 'vehicle_id': 'vehicle'},
   );
+
+  for (final (method, isNew) in [
+    ('email', true),
+    ('email', false),
+    ('google', true),
+    ('google', false),
+    ('apple', true),
+    ('apple', false),
+  ]) {
+    final event = isNew ? 'sign_up' : 'login';
+    test('records one $event for $method', () async {
+      final controller = container.read(sessionControllerProvider.notifier);
+      if (method != 'email') {
+        await controller.acceptSocialSession({
+          'access_token': 'access',
+          'refresh_token': 'refresh',
+          'is_new': isNew,
+          'user': {
+            'id': 'owner',
+            'role': 'owner',
+            'plan': 'free',
+            'status': 'active',
+            'email_verified': true,
+          },
+        }, provider: method);
+      } else if (isNew) {
+        await controller.signUp(
+          email: 'fresh@example.com',
+          password: 'password12',
+        );
+      } else {
+        await controller.signIn(
+          email: 'owner@example.com',
+          password: 'password12',
+        );
+      }
+      expect(sink.events.map((e) => e.$1), [
+        event,
+        if (method == 'email') isNew ? 'auth_signed_up' : 'auth_signed_in',
+      ]);
+      expect(sink.events.first.$2, {'method': method});
+    });
+  }
 
   test('fresh signup confirms an empty garage before its first sync', () async {
     await container.read(sessionControllerProvider.future);
@@ -247,10 +295,12 @@ void main() {
     await rejectedRequest('invalid_refresh');
     expect(container.read(sessionControllerProvider).valueOrNull, isNull);
     expect(await tokens.readRefreshToken(), isNull);
+    sink.events.clear();
     await expectLater(
       login('second@test.local'),
       throwsA(isA<ApiAuthFailure>()),
     );
+    expect(sink.events, isEmpty);
     expect(lifecycle.lockedUserId, first);
     expect(await db.select(db.outboxEntries).get(), isNotEmpty);
     expect(await login('first@test.local'), first);

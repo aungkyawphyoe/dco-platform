@@ -119,7 +119,7 @@ class SessionController extends AsyncNotifier<Session?> {
         final session = await ref
             .read(authRepositoryProvider)
             .signIn(email: email, password: password, surface: surface);
-        await _prepare(session, false);
+        await _prepare(session, isNew: false, method: 'email');
         ref.read(analyticsProvider).track(AnalyticsEvent.authSignedIn);
         return session;
       });
@@ -147,7 +147,7 @@ class SessionController extends AsyncNotifier<Session?> {
         final session = await ref
             .read(authRepositoryProvider)
             .signUp(email: email, password: password, displayName: displayName);
-        await _prepare(session, true);
+        await _prepare(session, isNew: true, method: 'email');
         ref.read(analyticsProvider).track(AnalyticsEvent.authSignedUp);
         return session;
       });
@@ -155,7 +155,11 @@ class SessionController extends AsyncNotifier<Session?> {
     });
   }
 
-  Future<void> _prepare(Session session, bool isNew) async {
+  Future<void> _prepare(
+    Session session, {
+    required bool isNew,
+    required String method,
+  }) async {
     final lifecycle = ref.read(accountLifecycleProvider);
     final owner = lifecycle.lockedUserId;
     if (lifecycle.cleanupPending ||
@@ -200,9 +204,16 @@ class SessionController extends AsyncNotifier<Session?> {
         ? AppRoutes.verifyEmail
         : (ref.read(pendingCollaborationProvider) ??
               (isNew ? AppRoutes.firstVehicle : null));
+    ref.read(analyticsProvider).track(
+      isNew ? AnalyticsEvent.signUp : AnalyticsEvent.login,
+      {'method': method},
+    );
   }
 
-  Future<void> acceptSocialSession(Map<String, dynamic> response) async {
+  Future<void> acceptSocialSession(
+    Map<String, dynamic> response, {
+    required String provider,
+  }) async {
     await _awaitRestore();
     if (ref.read(accountLifecycleProvider).cleanupPending) {
       throw const ApiAuthFailure('cleanup_incomplete');
@@ -221,7 +232,11 @@ class SessionController extends AsyncNotifier<Session?> {
             refreshToken: session.refreshToken,
             userJson: jsonEncode(session.user.toJson()),
           );
-      await _prepare(session, response['is_new'] == true);
+      await _prepare(
+        session,
+        isNew: response['is_new'] == true,
+        method: provider,
+      );
       state = AsyncData(session);
     });
   }

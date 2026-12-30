@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../../../core/analytics/analytics.dart';
+import '../../../../core/providers.dart';
 import '../../../../core/theme/dco_tokens.dart';
 import '../../../../core/widgets/dco_button.dart';
 import '../../../../generated/app_localizations.dart';
@@ -11,7 +14,7 @@ import '../../domain/share_invite_link.dart';
 
 /// The Code/QR half of vehicle sharing: current code, QR, copy/share,
 /// and regenerate.
-class ShareCodePanel extends StatelessWidget {
+class ShareCodePanel extends ConsumerWidget {
   const ShareCodePanel({
     super.key,
     required this.detail,
@@ -26,7 +29,7 @@ class ShareCodePanel extends StatelessWidget {
   final VoidCallback onRegenerate;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final s = AppLocalizations.of(context)!;
     final tokens = context.tokens;
     final code = detail?.effectiveShareCode;
@@ -125,9 +128,19 @@ class ShareCodePanel extends StatelessWidget {
                     Expanded(
                       child: DcoButton(
                         label: s.share,
-                        onPressed: () => SharePlus.instance.share(
-                          ShareParams(text: joinUrl),
-                        ),
+                        onPressed: () async {
+                          final analytics = ref.read(analyticsProvider);
+                          final result = await SharePlus.instance.share(
+                            ShareParams(text: joinUrl),
+                          );
+                          if (result.status == ShareResultStatus.success) {
+                            analytics.track(AnalyticsEvent.share, {
+                              'method': 'share_sheet',
+                              'content_type': 'vehicle_invite',
+                              'item_id': 'join_link',
+                            });
+                          }
+                        },
                       ),
                     ),
                   ],

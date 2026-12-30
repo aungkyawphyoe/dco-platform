@@ -1,0 +1,4 @@
+decision	reason
+GET /v1/mobile-releases/{platform}	The catalog requires an active vehicle. Global releases refresh in the background after a successful sync, even without an active vehicle.
+MobileRelease(platform,version,build_number,app_store_url?)	Use one record per OS. Compare numeric versions before builds per user.
+Optional iOS listing URL	User wants to supply after Apple review. Do not show the button until available. Android uses the package ID.

@@ -1,0 +1,3 @@
+design	Use AnalyticsEvent at confirmed actions, preserve custom events. Reject mapping in Firebase sink because it lacks social context.
+verification	759 tests passed, SDK channel comparison passed, debug Android build passed, changed files clean, 26 unrelated analyzer findings
+follow-up	garage_opened and dashboard_opened have no callers

@@ -2,37 +2,12 @@ import 'package:dco_mobile/core/analytics/analytics.dart';
 import 'package:dco_mobile/core/analytics/firebase_analytics_sink.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-class _RecordingSink implements AnalyticsSink {
-  final events = <(String, Map<String, Object?>)>[];
-  String? userId;
-  (String, String?)? userProperty;
-  bool? collectionEnabled;
-
-  @override
-  Future<void> logEvent(String name, Map<String, Object?> parameters) async {
-    events.add((name, parameters));
-  }
-
-  @override
-  Future<void> setUserId(String? userId) async {
-    this.userId = userId;
-  }
-
-  @override
-  Future<void> setUserProperty(String name, String? value) async {
-    userProperty = (name, value);
-  }
-
-  @override
-  Future<void> setCollectionEnabled(bool enabled) async {
-    collectionEnabled = enabled;
-  }
-}
+import 'recording_analytics_sink.dart';
 
 void main() {
   group('Analytics facade', () {
     test('forwards tracked events to the sink', () {
-      final sink = _RecordingSink();
+      final sink = RecordingAnalyticsSink();
       final analytics = Analytics(sink);
 
       analytics.track(AnalyticsEvent.vehicleAdded, {'fuel_type': 'petrol'});
@@ -43,7 +18,7 @@ void main() {
     });
 
     test('forwards identity and collection controls', () async {
-      final sink = _RecordingSink();
+      final sink = RecordingAnalyticsSink();
       final analytics = Analytics(sink);
 
       await analytics.setUserId('u1');

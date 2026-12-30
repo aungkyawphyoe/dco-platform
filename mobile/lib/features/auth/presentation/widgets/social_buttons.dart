@@ -92,7 +92,7 @@ class _SocialButtonsState extends ConsumerState<SocialButtons> {
       }
       await ref
           .read(sessionControllerProvider.notifier)
-          .acceptSocialSession(result);
+          .acceptSocialSession(result, provider: provider);
     } catch (e) {
       if (mounted) setState(() => error = authFeedback(context, e));
     } finally {

@@ -3,6 +3,9 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 enum AnalyticsEvent {
+  signUp('sign_up'),
+  login('login'),
+  share('share'),
   authSocialStage('auth_social_stage'),
   authSignedUp('auth_signed_up'),
   authSignedIn('auth_signed_in'),
