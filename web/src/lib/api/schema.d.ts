@@ -4,6 +4,203 @@
  */
 
 export interface paths {
+    "/admin/audit-events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List platform changes as a system admin */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Inclusive server timestamp */
+                    from?: components["parameters"]["AuditFrom"];
+                    /** @description Exclusive server timestamp */
+                    to?: components["parameters"]["AuditTo"];
+                    /** @description Case-insensitive substring of the actor username */
+                    username?: components["parameters"]["AuditUsername"];
+                    /** @description Case-insensitive substring of the action */
+                    action?: components["parameters"]["AuditAction"];
+                    /** @description Case-insensitive substring of the item type */
+                    itemType?: components["parameters"]["AuditItemType"];
+                    source?: components["parameters"]["AuditSource"];
+                    /** @description Case-insensitive substring of the item label, item ID, vehicle name, or plate */
+                    search?: components["parameters"]["AuditSearch"];
+                    /** @description Pass nextCursor from the previous page with unchanged filters. */
+                    cursor?: components["parameters"]["AuditCursor"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Newest first, up to 50 events */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AuditEventPage"];
+                    };
+                };
+                401: components["responses"]["Error"];
+                403: components["responses"]["Error"];
+                422: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/audit-events/{eventId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Inspect platform changes as a system admin */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    eventId: components["parameters"]["AuditEventId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Change details and up to 50 related events in the same scope */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AuditEventDetail"];
+                    };
+                };
+                401: components["responses"]["Error"];
+                403: components["responses"]["Error"];
+                404: components["responses"]["Error"];
+                422: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/organizations/{id}/audit-events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List organization changes as a Fleet Portal admin */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Inclusive server timestamp */
+                    from?: components["parameters"]["AuditFrom"];
+                    /** @description Exclusive server timestamp */
+                    to?: components["parameters"]["AuditTo"];
+                    /** @description Case-insensitive substring of the actor username */
+                    username?: components["parameters"]["AuditUsername"];
+                    /** @description Case-insensitive substring of the action */
+                    action?: components["parameters"]["AuditAction"];
+                    /** @description Case-insensitive substring of the item type */
+                    itemType?: components["parameters"]["AuditItemType"];
+                    source?: components["parameters"]["AuditSource"];
+                    /** @description Case-insensitive substring of the item label, item ID, vehicle name, or plate */
+                    search?: components["parameters"]["AuditSearch"];
+                    /** @description Pass nextCursor from the previous page with unchanged filters. */
+                    cursor?: components["parameters"]["AuditCursor"];
+                };
+                header?: never;
+                path: {
+                    id: components["parameters"]["AuditOrganizationId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Newest first, up to 50 events */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AuditEventPage"];
+                    };
+                };
+                401: components["responses"]["Error"];
+                403: components["responses"]["Error"];
+                422: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/organizations/{id}/audit-events/{eventId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Inspect organization changes as a Fleet Portal admin */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["AuditOrganizationId"];
+                    eventId: components["parameters"]["AuditEventId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Change details and up to 50 related events in the same scope */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AuditEventDetail"];
+                    };
+                };
+                401: components["responses"]["Error"];
+                403: components["responses"]["Error"];
+                404: components["responses"]["Error"];
+                422: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/vehicles/{vehicleId}/trips/{tripId}": {
         parameters: {
             query?: never;
@@ -2318,6 +2515,343 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/me/apple-billing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** App Store catalog and personal checkout eligibility */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description App Store product IDs, account binding, and checkout eligibility */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            enabled: boolean;
+                            can_purchase: boolean;
+                            /** Format: uuid */
+                            account_id: string;
+                            package_name: string;
+                            license_kid: string;
+                            products: string[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/apple-billing/pending": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Temporarily block duplicate checkout after StoreKit reports pending approval */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Pending checkout recorded. This does not grant an entitlement. */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/apple-purchases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Verify an account-bound StoreKit 2 subscription */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        signed_transaction: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Durable verified state and permission to finish the transaction */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            verified: boolean;
+                            entitled: boolean;
+                            acknowledged: boolean;
+                        };
+                    };
+                };
+                /** @description Invalid signed data or unknown product */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Purchase belongs to another AutoX account */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Billing unavailable or retryable status lookup */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/billing/app-store/notifications/{environment}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Receive signed App Store Server Notifications V2 */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    environment: "production" | "sandbox";
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        signedPayload: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Verified notification processed */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Retryable processing failure */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/apple/native/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start a native Sign in with Apple flow */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Short-lived flow ID, nonce, and secret */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            flow_id: string;
+                            secret: string;
+                            nonce: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/apple/native/authorize": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Verify the native Apple code for an existing flow */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        flow_id: string;
+                        secret: string;
+                        code: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Flow ready to complete or link */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Invalid code */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/users/me/erase": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Delete the current personal account after reauthentication */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        password: string;
+                        reason?: string;
+                    } | {
+                        /** Format: uuid */
+                        flow_id: string;
+                        secret: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Account erased and asynchronous cleanup queued */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Reauthentication failed */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me/play-billing": {
         parameters: {
             query?: never;
@@ -2499,7 +3033,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Effective personal plan, current gift and latest Play subscription (owner audience; no drivers) */
+        /** Effective personal plan, current gift and latest store subscriptions (owner audience; no drivers) */
         get: {
             parameters: {
                 query?: never;
@@ -4192,16 +4726,14 @@ export interface paths {
         };
         get: {
             parameters: {
-                query?: {
-                    include_archived?: boolean;
-                };
+                query?: never;
                 header?: never;
                 path?: never;
                 cookie?: never;
             };
             requestBody?: never;
             responses: {
-                /** @description Garage list */
+                /** @description Active vehicles in the owner Garage */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -4332,7 +4864,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Soft-delete vehicle and hide child records */
+        /**
+         * Archive an owned Personal vehicle and free its Garage slot
+         * @description Revokes shares and clears the editable Free selection if it points to this vehicle. Repeat calls return the same archive marker.
+         */
         post: {
             parameters: {
                 query?: never;
@@ -4350,7 +4885,14 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["Vehicle"];
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            /** @enum {boolean} */
+                            archived: true;
+                            /** Format: date-time */
+                            archived_at: string;
+                        };
                     };
                 };
             };
@@ -13473,10 +14015,683 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/external/expenses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Import an organization expense snapshot */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Inclusive lower bound for the first snapshot request. */
+                    incurred_from?: string;
+                    /** @description Continue the snapshot using next_cursor. */
+                    cursor?: string;
+                    limit?: components["parameters"]["ErpLimit"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Snapshot page. The last page contains change_cursor. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            items: components["schemas"]["ErpExpense"][];
+                            next_cursor: string | null;
+                            change_cursor: string | null;
+                        };
+                    };
+                };
+                /** @description Invalid cursor */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Invalid or inactive API key */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Cursor expired. Start a fresh import. */
+                410: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Invalid query parameters */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Request limit exceeded */
+                429: {
+                    headers: {
+                        "Retry-After"?: number;
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Rate limiter unavailable */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/external/expenses/changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read changes since the supplied checkpoint */
+        get: {
+            parameters: {
+                query: {
+                    cursor: string;
+                    limit?: components["parameters"]["ErpLimit"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Ordered changes. Save next_cursor after applying the page. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            items: ({
+                                /** @enum {string} */
+                                operation: "upsert";
+                                expense: components["schemas"]["ErpExpense"];
+                            } | {
+                                /** @enum {string} */
+                                operation: "delete";
+                                /** Format: uuid */
+                                id: string;
+                            })[];
+                            next_cursor: string;
+                            has_more: boolean;
+                        };
+                    };
+                };
+                /** @description Invalid cursor */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Invalid or inactive API key */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Cursor expired. Start a fresh import. */
+                410: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Invalid query parameters */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Request limit exceeded */
+                429: {
+                    headers: {
+                        "Retry-After"?: number;
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Rate limiter unavailable */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/organizations/{id}/erp/reference": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** Read ERP API settings */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Read ERP API settings */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErpReference"];
+                    };
+                };
+                /** @description Fleet session required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Fleet role required */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Connection not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Connection state changed */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Invalid input */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/organizations/{id}/erp/connections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** List ERP connections */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description List ERP connections */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErpConnectionList"];
+                    };
+                };
+                /** @description Fleet session required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Fleet role required */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Connection not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Connection state changed */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Invalid input */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        /** Create an ERP connection */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        name: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Create an ERP connection */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErpIssuedKey"];
+                    };
+                };
+                /** @description Fleet session required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Fleet role required */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Connection not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Connection state changed */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Invalid input */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/organizations/{id}/erp/connections/{connectionId}/rotate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                connectionId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Replace an ERP key */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                    connectionId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Replace an ERP key */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErpIssuedKey"];
+                    };
+                };
+                /** @description Fleet session required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Fleet role required */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Connection not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Connection state changed */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Invalid input */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/organizations/{id}/erp/connections/{connectionId}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                connectionId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Revoke an ERP connection */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                    connectionId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Revoke an ERP connection */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErpConnectionResult"];
+                    };
+                };
+                /** @description Fleet session required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Fleet role required */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Connection not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Connection state changed */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Invalid input */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/organizations/{id}/erp/connections/{connectionId}/keys/{keyId}/retire": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                connectionId: string;
+                keyId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Retire the previous ERP key */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                    connectionId: string;
+                    keyId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Retire the previous ERP key */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErpConnectionResult"];
+                    };
+                };
+                /** @description Fleet session required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Fleet role required */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Connection not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Connection state changed */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Invalid input */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** @enum {string} */
+        AuditEventSource: "Admin" | "Fleet Portal" | "Mobile" | "Workshop" | "Integration" | "System" | "Unknown";
+        AuditEventEntry: {
+            id: string;
+            /** Format: date-time */
+            at: string;
+            username: string | null;
+            role: string | null;
+            source: components["schemas"]["AuditEventSource"];
+            action: string;
+            itemType: string;
+            itemId: string;
+            itemLabel: string;
+            summary: string;
+            vehicle: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                licensePlate: string;
+            } | null;
+        };
+        AuditEventPage: {
+            items: components["schemas"]["AuditEventEntry"][];
+            nextCursor: string | null;
+            /**
+             * Format: date-time
+             * @description Earliest event in scope before filters
+             */
+            earliestAt: string | null;
+        };
+        AuditEventDetail: components["schemas"]["AuditEventEntry"] & {
+            /** Format: date-time */
+            occurredAt?: string | null;
+            reason?: string | null;
+            /** Format: uuid */
+            operationId: string | null;
+            related: components["schemas"]["AuditEventEntry"][];
+            changes: {
+                field: string;
+                before: string | null;
+                after: string | null;
+            }[];
+        };
         InspectionChecklist: {
             name: string;
             /** @description Item names must be distinct after trimming and case folding. */
@@ -13497,9 +14712,79 @@ export interface components {
             /** Format: date-time */
             updated_at: string;
         };
+        ErpReference: {
+            organization_name: string;
+            /** Format: uri */
+            base_url: string;
+            max_page_size: number;
+            requests_per_minute: number;
+            key_days: number;
+            overlap_hours: number;
+            cursor_days: number;
+        };
+        ErpIssuedKey: {
+            /** Format: uuid */
+            connectionId: string;
+            /** @description Returned only on issuance. */
+            secret: string;
+        };
+        ErpConnectionResult: {
+            /** Format: uuid */
+            connectionId: string;
+        };
+        ErpConnectionList: {
+            items: components["schemas"]["ErpConnection"][];
+        };
+        ErpConnection: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            orgId: string;
+            name: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            revokedAt: string | null;
+            keys: components["schemas"]["ErpKeyMetadata"][];
+        };
+        ErpKeyMetadata: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            expiresAt: string;
+            /** Format: date-time */
+            lastUsedAt: string | null;
+            /** Format: date-time */
+            revokedAt: string | null;
+        };
+        ErpExpense: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date */
+            incurred_on: string;
+            category: string;
+            /** @example 185000.00 */
+            amount: string;
+            currency: string | null;
+            vehicle: {
+                /** Format: uuid */
+                id: string;
+                label: string;
+            };
+            source: {
+                type: string;
+                /** Format: uuid */
+                id: string;
+            } | null;
+        };
         TripCompletion: {
             /** Format: uuid */
             id: string;
+            origin?: string | null;
+            driver_label?: string | null;
+            note?: string | null;
             destination: string;
             /** @enum {string} */
             purpose: "personal" | "business" | "delivery" | "client_visit" | "inter_branch" | "other";
@@ -13530,6 +14815,9 @@ export interface components {
             /** Format: uuid */
             operation_id: string;
             revision: number;
+            origin?: string | null;
+            driver_label?: string | null;
+            note?: string | null;
             destination?: string;
             purpose?: string;
             billable?: boolean | null;
@@ -13874,6 +15162,15 @@ export interface components {
             /** @enum {string} */
             plan: "free" | "lite" | "standard" | "fleet";
             gift: components["schemas"]["GiftGrant"] | null;
+            apple?: {
+                product_id?: string;
+                /** @enum {string} */
+                plan?: "lite" | "standard";
+                state?: string;
+                /** Format: date-time */
+                expires_at?: string;
+                auto_renewing?: boolean;
+            } | null;
             play: components["schemas"]["PlaySubscription"] | null;
         };
         PlaySubscription: {
@@ -15067,7 +16364,25 @@ export interface components {
         };
     };
     parameters: {
+        AuditOrganizationId: string;
+        AuditEventId: string;
+        /** @description Inclusive server timestamp */
+        AuditFrom: string;
+        /** @description Exclusive server timestamp */
+        AuditTo: string;
+        AuditSource: components["schemas"]["AuditEventSource"];
+        /** @description Pass nextCursor from the previous page with unchanged filters. */
+        AuditCursor: string;
+        /** @description Case-insensitive substring of the actor username */
+        AuditUsername: string;
+        /** @description Case-insensitive substring of the action */
+        AuditAction: string;
+        /** @description Case-insensitive substring of the item type */
+        AuditItemType: string;
+        /** @description Case-insensitive substring of the item label, item ID, vehicle name, or plate */
+        AuditSearch: string;
         MobilePlatform: "android" | "ios";
+        ErpLimit: number;
         AuthProvider: "google" | "apple";
         vehicleId: string;
         planItemId: string;

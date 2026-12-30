@@ -12,13 +12,12 @@ import { Button } from "@dco/ui/components/button";
 import { useOrgId, useOrgRole } from "@/lib/auth/session-context";
 import { useFleetCurrency, useSaveFleetCurrency, type Currency, type CurrencyState } from "@/lib/api/currency";
 
-export function CurrencySettings({ setupOnly = false }: { setupOnly?: boolean }) {
+export function CurrencySettings() {
   const copy = useFleetCopy("currencySettings");
   const id = useOrgId();
   const query = useFleetCurrency(id);
   if (query.isError) return <Card className="mb-6 p-5"><p role="alert">{copy.unableToLoadFleetCurrency}</p><Button onClick={() => void query.refetch()}>{copy.retry}</Button></Card>;
-  if (!query.data) return setupOnly ? null : <p>{copy.loadingCurrency}</p>;
-  if (setupOnly && (!query.data.enabled || query.data.currency)) return null;
+  if (!query.data) return <p>{copy.loadingCurrency}</p>;
   return <CurrencyForm key={`${id}:${query.data.currency}`} state={query.data} />;
 }
 function CurrencyForm({ state }: { state: CurrencyState }) {

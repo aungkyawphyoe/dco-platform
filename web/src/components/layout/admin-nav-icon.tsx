@@ -1,6 +1,7 @@
 import { GroupIcon } from "@dco/ui/nav-icons";
 
 const paths = {
+  audit: "M3 4v5h5M3 9a9 9 0 1 1 0 6M12 7v5l3 2",
   partners: "M3 21V10l2-6h14l2 6v11H3zM2 10h20M8 21v-6h8v6",
   promotions: "M3 12V3h9l9 9-9 9-9-9zM7 7h.01M10 15l5-5M10 10h.01M15 15h.01",
   subscriptions: "M3 5h18v14H3zM3 10h18M7 15h4",

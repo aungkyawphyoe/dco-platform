@@ -1,3 +1,4 @@
+import { auditIntegration } from "../db/audit-context.js";
 import { Environment } from "@apple/app-store-server-library";
 import { gte } from "drizzle-orm";
 import { loadEnv } from "../config/env.js";
@@ -19,8 +20,8 @@ try {
     if (test && !appleSandboxAllowed(env, row.userId)) continue;
     checked++;
     try {
-      await syncAppleSubscription(db, test ? sandbox : production, row.userId,
-        test ? Environment.SANDBOX : Environment.PRODUCTION, row.originalTransactionId);
+      await auditIntegration(() => syncAppleSubscription(db, test ? sandbox : production, row.userId,
+        test ? Environment.SANDBOX : Environment.PRODUCTION, row.originalTransactionId));
     } catch { failures++; }
   }
   console.log(JSON.stringify({ checked, failures }));

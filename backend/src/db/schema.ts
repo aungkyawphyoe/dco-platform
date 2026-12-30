@@ -571,9 +571,12 @@ export const partners = pgTable("partners", {
 
 export const auditEvents = pgTable("audit_events", {
   id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
-  adminUserId: uuid("admin_user_id")
-    .notNull()
-    .references(() => users.id),
+  adminUserId: uuid("admin_user_id").references(() => users.id),
+  scope: text("scope", { enum: ["platform", "fleet"] }),
+  orgId: uuid("org_id"),
+  operationId: uuid("operation_id"),
+  snapshot: jsonb("snapshot"),
+  snapshotVersion: integer("snapshot_version").notNull().default(1),
   action: text("action").notNull(),
   detail: jsonb("detail").notNull(),
   at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),

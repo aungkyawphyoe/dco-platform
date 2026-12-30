@@ -4,6 +4,203 @@
  */
 
 export interface paths {
+    "/admin/audit-events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List platform changes as a system admin */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Inclusive server timestamp */
+                    from?: components["parameters"]["AuditFrom"];
+                    /** @description Exclusive server timestamp */
+                    to?: components["parameters"]["AuditTo"];
+                    /** @description Case-insensitive substring of the actor username */
+                    username?: components["parameters"]["AuditUsername"];
+                    /** @description Case-insensitive substring of the action */
+                    action?: components["parameters"]["AuditAction"];
+                    /** @description Case-insensitive substring of the item type */
+                    itemType?: components["parameters"]["AuditItemType"];
+                    source?: components["parameters"]["AuditSource"];
+                    /** @description Case-insensitive substring of the item label, item ID, vehicle name, or plate */
+                    search?: components["parameters"]["AuditSearch"];
+                    /** @description Pass nextCursor from the previous page with unchanged filters. */
+                    cursor?: components["parameters"]["AuditCursor"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Newest first, up to 50 events */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AuditEventPage"];
+                    };
+                };
+                401: components["responses"]["Error"];
+                403: components["responses"]["Error"];
+                422: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/audit-events/{eventId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Inspect platform changes as a system admin */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    eventId: components["parameters"]["AuditEventId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Change details and up to 50 related events in the same scope */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AuditEventDetail"];
+                    };
+                };
+                401: components["responses"]["Error"];
+                403: components["responses"]["Error"];
+                404: components["responses"]["Error"];
+                422: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/organizations/{id}/audit-events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List organization changes as a Fleet Portal admin */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Inclusive server timestamp */
+                    from?: components["parameters"]["AuditFrom"];
+                    /** @description Exclusive server timestamp */
+                    to?: components["parameters"]["AuditTo"];
+                    /** @description Case-insensitive substring of the actor username */
+                    username?: components["parameters"]["AuditUsername"];
+                    /** @description Case-insensitive substring of the action */
+                    action?: components["parameters"]["AuditAction"];
+                    /** @description Case-insensitive substring of the item type */
+                    itemType?: components["parameters"]["AuditItemType"];
+                    source?: components["parameters"]["AuditSource"];
+                    /** @description Case-insensitive substring of the item label, item ID, vehicle name, or plate */
+                    search?: components["parameters"]["AuditSearch"];
+                    /** @description Pass nextCursor from the previous page with unchanged filters. */
+                    cursor?: components["parameters"]["AuditCursor"];
+                };
+                header?: never;
+                path: {
+                    id: components["parameters"]["AuditOrganizationId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Newest first, up to 50 events */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AuditEventPage"];
+                    };
+                };
+                401: components["responses"]["Error"];
+                403: components["responses"]["Error"];
+                422: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/organizations/{id}/audit-events/{eventId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Inspect organization changes as a Fleet Portal admin */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["AuditOrganizationId"];
+                    eventId: components["parameters"]["AuditEventId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Change details and up to 50 related events in the same scope */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AuditEventDetail"];
+                    };
+                };
+                401: components["responses"]["Error"];
+                403: components["responses"]["Error"];
+                404: components["responses"]["Error"];
+                422: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/vehicles/{vehicleId}/trips/{tripId}": {
         parameters: {
             query?: never;
@@ -2318,6 +2515,343 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/me/apple-billing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** App Store catalog and personal checkout eligibility */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description App Store product IDs, account binding, and checkout eligibility */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            enabled: boolean;
+                            can_purchase: boolean;
+                            /** Format: uuid */
+                            account_id: string;
+                            package_name: string;
+                            license_kid: string;
+                            products: string[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/apple-billing/pending": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Temporarily block duplicate checkout after StoreKit reports pending approval */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Pending checkout recorded. This does not grant an entitlement. */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/apple-purchases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Verify an account-bound StoreKit 2 subscription */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        signed_transaction: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Durable verified state and permission to finish the transaction */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            verified: boolean;
+                            entitled: boolean;
+                            acknowledged: boolean;
+                        };
+                    };
+                };
+                /** @description Invalid signed data or unknown product */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Purchase belongs to another AutoX account */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Billing unavailable or retryable status lookup */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/billing/app-store/notifications/{environment}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Receive signed App Store Server Notifications V2 */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    environment: "production" | "sandbox";
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        signedPayload: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Verified notification processed */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Retryable processing failure */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/apple/native/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start a native Sign in with Apple flow */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Short-lived flow ID, nonce, and secret */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            flow_id: string;
+                            secret: string;
+                            nonce: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/apple/native/authorize": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Verify the native Apple code for an existing flow */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        flow_id: string;
+                        secret: string;
+                        code: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Flow ready to complete or link */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Invalid code */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/users/me/erase": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Delete the current personal account after reauthentication */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        password: string;
+                        reason?: string;
+                    } | {
+                        /** Format: uuid */
+                        flow_id: string;
+                        secret: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Account erased and asynchronous cleanup queued */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Reauthentication failed */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me/play-billing": {
         parameters: {
             query?: never;
@@ -2499,7 +3033,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Effective personal plan, current gift and latest Play subscription (owner audience; no drivers) */
+        /** Effective personal plan, current gift and latest store subscriptions (owner audience; no drivers) */
         get: {
             parameters: {
                 query?: never;
@@ -3443,6 +3977,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/mobile-releases/{platform}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get the current mobile release for one store */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    platform: components["parameters"]["MobilePlatform"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description A null release clears any cached notice for this platform. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            release: components["schemas"]["MobileRelease"] | null;
+                        };
+                    };
+                };
+                422: components["responses"]["Error"];
+                429: components["responses"]["RateLimited"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/pricing": {
         parameters: {
             query?: never;
@@ -4150,16 +4726,14 @@ export interface paths {
         };
         get: {
             parameters: {
-                query?: {
-                    include_archived?: boolean;
-                };
+                query?: never;
                 header?: never;
                 path?: never;
                 cookie?: never;
             };
             requestBody?: never;
             responses: {
-                /** @description Garage list */
+                /** @description Active vehicles in the owner Garage */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -4290,7 +4864,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Soft-delete vehicle and hide child records */
+        /**
+         * Archive an owned Personal vehicle and free its Garage slot
+         * @description Revokes shares and clears the editable Free selection if it points to this vehicle. Repeat calls return the same archive marker.
+         */
         post: {
             parameters: {
                 query?: never;
@@ -4308,7 +4885,14 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["Vehicle"];
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            /** @enum {boolean} */
+                            archived: true;
+                            /** Format: date-time */
+                            archived_at: string;
+                        };
                     };
                 };
             };
@@ -6258,6 +6842,110 @@ export interface paths {
                 };
             };
         };
+        trace?: never;
+    };
+    "/admin/mobile-releases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List configured mobile releases */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description One record per configured platform */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            items: components["schemas"]["MobileRelease"][];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/mobile-releases/{platform}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                platform: components["parameters"]["MobilePlatform"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** Set the current release for a mobile platform */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    platform: components["parameters"]["MobilePlatform"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["MobileReleaseWrite"];
+                };
+            };
+            responses: {
+                /** @description Saved release */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MobileRelease"];
+                    };
+                };
+                422: components["responses"]["Error"];
+            };
+        };
+        post?: never;
+        /** Withdraw the update notice for a mobile platform */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    platform: components["parameters"]["MobilePlatform"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No release configured */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                422: components["responses"]["Error"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/admin/maintenance-catalog": {
@@ -13961,6 +14649,49 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** @enum {string} */
+        AuditEventSource: "Admin" | "Fleet Portal" | "Mobile" | "Workshop" | "Integration" | "System" | "Unknown";
+        AuditEventEntry: {
+            id: string;
+            /** Format: date-time */
+            at: string;
+            username: string | null;
+            role: string | null;
+            source: components["schemas"]["AuditEventSource"];
+            action: string;
+            itemType: string;
+            itemId: string;
+            itemLabel: string;
+            summary: string;
+            vehicle: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                licensePlate: string;
+            } | null;
+        };
+        AuditEventPage: {
+            items: components["schemas"]["AuditEventEntry"][];
+            nextCursor: string | null;
+            /**
+             * Format: date-time
+             * @description Earliest event in scope before filters
+             */
+            earliestAt: string | null;
+        };
+        AuditEventDetail: components["schemas"]["AuditEventEntry"] & {
+            /** Format: date-time */
+            occurredAt?: string | null;
+            reason?: string | null;
+            /** Format: uuid */
+            operationId: string | null;
+            related: components["schemas"]["AuditEventEntry"][];
+            changes: {
+                field: string;
+                before: string | null;
+                after: string | null;
+            }[];
+        };
         InspectionChecklist: {
             name: string;
             /** @description Item names must be distinct after trimming and case folding. */
@@ -14431,6 +15162,15 @@ export interface components {
             /** @enum {string} */
             plan: "free" | "lite" | "standard" | "fleet";
             gift: components["schemas"]["GiftGrant"] | null;
+            apple?: {
+                product_id?: string;
+                /** @enum {string} */
+                plan?: "lite" | "standard";
+                state?: string;
+                /** Format: date-time */
+                expires_at?: string;
+                auto_renewing?: boolean;
+            } | null;
             play: components["schemas"]["PlaySubscription"] | null;
         };
         PlaySubscription: {
@@ -15428,6 +16168,23 @@ export interface components {
             contact_phone?: string;
             notes?: string;
         };
+        MobileReleaseWrite: {
+            /** @example 1.2.0 */
+            version: string;
+            build_number: number;
+            /**
+             * Format: uri
+             * @description HTTPS listing on apps.apple.com for iOS only. Omit or set to null to clear the link and hide the iOS update button.
+             * @example https://apps.apple.com/us/app/example/id123456789
+             */
+            app_store_url?: string | null;
+        };
+        MobileRelease: components["schemas"]["MobileReleaseWrite"] & {
+            /** @enum {string} */
+            platform: "android" | "ios";
+            /** Format: uri */
+            app_store_url: string | null;
+        };
         MaintenanceCatalogItem: {
             /** Format: uuid */
             id: string;
@@ -15607,6 +16364,24 @@ export interface components {
         };
     };
     parameters: {
+        AuditOrganizationId: string;
+        AuditEventId: string;
+        /** @description Inclusive server timestamp */
+        AuditFrom: string;
+        /** @description Exclusive server timestamp */
+        AuditTo: string;
+        AuditSource: components["schemas"]["AuditEventSource"];
+        /** @description Pass nextCursor from the previous page with unchanged filters. */
+        AuditCursor: string;
+        /** @description Case-insensitive substring of the actor username */
+        AuditUsername: string;
+        /** @description Case-insensitive substring of the action */
+        AuditAction: string;
+        /** @description Case-insensitive substring of the item type */
+        AuditItemType: string;
+        /** @description Case-insensitive substring of the item label, item ID, vehicle name, or plate */
+        AuditSearch: string;
+        MobilePlatform: "android" | "ios";
         ErpLimit: number;
         AuthProvider: "google" | "apple";
         vehicleId: string;

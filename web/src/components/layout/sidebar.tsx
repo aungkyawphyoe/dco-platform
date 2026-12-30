@@ -29,6 +29,7 @@ const nav: NavGroup[] = [
       { href: "/promotions", label: "Promotions", icon: "promotions" },
       { href: "/subscriptions", label: "Subscriptions", icon: "subscriptions" },
       { href: "/pricing", label: "Plans & Pricing", icon: "pricing" },
+      { href: "/audit-log", label: "Audit Log", icon: "audit" },
     ],
   },
 ];

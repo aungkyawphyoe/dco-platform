@@ -1,5 +1,6 @@
 import 'package:dco_mobile/features/garage/providers.dart';
 import 'package:dco_mobile/app.dart';
+import 'package:dco_mobile/core/analytics/analytics.dart';
 import 'package:dco_mobile/core/config/app_config.dart';
 import 'package:dco_mobile/core/gating/license_store.dart';
 import 'package:dco_mobile/core/gating/providers.dart';
@@ -27,6 +28,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import 'core/analytics/recording_analytics_sink.dart';
+
 class _UnavailableTokenStore extends MemoryTokenStore {
   bool unavailable = true;
 
@@ -43,13 +46,15 @@ void main() {
 
   Future<AppDatabase> pumpApp(
     WidgetTester tester,
-    MemoryTokenStore tokens,
-  ) async {
+    MemoryTokenStore tokens, {
+    Analytics analytics = const Analytics(),
+  }) async {
     final database = AppDatabase(NativeDatabase.memory());
 
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          analyticsProvider.overrideWithValue(analytics),
           appConfigProvider.overrideWithValue(
             const AppConfig(
               apiBaseUrl: 'http://localhost:8080/v1',
@@ -93,8 +98,15 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
-  Future<AppDatabase> pumpSignedInApp(WidgetTester tester) async {
-    final database = await pumpApp(tester, MemoryTokenStore());
+  Future<AppDatabase> pumpSignedInApp(
+    WidgetTester tester, {
+    Analytics analytics = const Analytics(),
+  }) async {
+    final database = await pumpApp(
+      tester,
+      MemoryTokenStore(),
+      analytics: analytics,
+    );
     expect(find.text('A home for your car'), findsOneWidget);
 
     await tester.tap(find.text('Skip'));
@@ -220,6 +232,51 @@ void main() {
     expect(find.text('Page /garage'), findsOneWidget);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('tracks dashboard and garage once per visible visit', (
+    tester,
+  ) async {
+    final sink = RecordingAnalyticsSink();
+    final database = await pumpSignedInApp(tester, analytics: Analytics(sink));
+    final router = ProviderScope.containerOf(
+      tester.element(find.byType(DcoApp)),
+    ).read(goRouterProvider);
+    final visits = sink.events
+        .map((event) => event.$1)
+        .where((name) => name == 'dashboard_opened' || name == 'garage_opened');
+    expect(visits, ['dashboard_opened']);
+
+    router.refresh();
+    await tester.pumpAndSettle();
+    router.push(AppRoutes.garage);
+    await tester.pumpAndSettle();
+    expect(containerRoute(tester), AppRoutes.garage);
+    router.refresh();
+    await tester.pumpAndSettle();
+    router.push(AppRoutes.vehicleNew);
+    await tester.pumpAndSettle();
+    expect(containerRoute(tester), AppRoutes.vehicleNew);
+    expect(visits, ['dashboard_opened', 'garage_opened']);
+
+    router.pop();
+    await tester.pumpAndSettle();
+    router.pop();
+    await tester.pumpAndSettle();
+    router.go(AppRoutes.maintenance);
+    await tester.pumpAndSettle();
+    router.go(AppRoutes.dashboard);
+    await tester.pumpAndSettle();
+    expect(visits, [
+      'dashboard_opened',
+      'garage_opened',
+      'garage_opened',
+      'dashboard_opened',
+      'dashboard_opened',
+    ]);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(Duration.zero);
+    await database.close();
   });
 
   testWidgets('sign in to dashboard via mock sign in', (tester) async {

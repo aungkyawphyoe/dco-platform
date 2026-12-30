@@ -939,7 +939,7 @@ export const fleetOperationsPlugin: FastifyPluginAsync = async (app) => {
         app.log.error(error);
         void app.db.update(vehicleImportJobs).set({
           status: "failed", results: [{ error: "Vehicle import failed" }], completedAt: new Date(),
-        }).where(eq(vehicleImportJobs.id, job.id));
+        }).where(eq(vehicleImportJobs.id, job.id)).execute().catch((cause: unknown) => app.log.error(cause));
       });
     });
     return reply.code(202).send({ job_id: job.id, status: job.status, total_rows: job.totalRows });

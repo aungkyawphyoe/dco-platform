@@ -1,0 +1,4 @@
+- [x] Frame. Scope AL1 through AL5. Protect existing mobile changes.
+- [x] Fan out. Review capture and portal behavior separately. Lead owns API, live and baseline checks.
+- [x] Aggregate and verify changes in the root checkout.
+- [x] Record evidence, approval of both portals and preservation of all history in docs/audit-log-plan.md. No production deployment.

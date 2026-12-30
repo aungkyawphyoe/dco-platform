@@ -1032,7 +1032,7 @@ Mobile serves personal owners and the restricted **Driver** surface. Fleet manag
 #### Org and Settings
 
 - **Org** (`/organization`) shows the organization profile, subscription, and contact details. AutoX administration handles profile changes.
-- **Settings** (`/settings`) contains fleet currency and the lemon threshold.
+- **Settings** (`/settings`) contains fleet currency and the lemon threshold. Keep the Fleet Currency form in Settings only. The shared layout and individual feature pages must omit it, even when the fleet has yet to choose a currency.
 - **Revenue labels**: View/manage revenue labels per vehicle
 
 ---

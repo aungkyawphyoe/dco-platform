@@ -1,8 +1,7 @@
 "use client";
 import { useFleetCopy } from "@/i18n/context";
-import { CurrencySettings } from "@/components/currency/currency-settings";
 
-import { useRouter, useSelectedLayoutSegment } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { FleetShell } from "@/components/layout/fleet-shell";
 import { useSession, useOrgRole } from "@/lib/auth/session-context";
@@ -13,8 +12,6 @@ export default function FleetLayout({ children }: { children: React.ReactNode })
   const { ready, user, org, passwordChangeRequired } = useSession();
   const role = useOrgRole();
   const router = useRouter();
-  const segment = useSelectedLayoutSegment();
-  const showCurrencySetup = segment !== "settings" && segment !== "incidents" && segment !== "agreements";
 
   useEffect(() => {
     if (ready && !user) router.replace("/login");
@@ -70,10 +67,5 @@ export default function FleetLayout({ children }: { children: React.ReactNode })
     );
   }
 
-  return (
-    <FleetShell>
-      {showCurrencySetup && <CurrencySettings setupOnly />}
-      {children}
-    </FleetShell>
-  );
+  return <FleetShell>{children}</FleetShell>;
 }

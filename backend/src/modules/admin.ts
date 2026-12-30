@@ -860,9 +860,13 @@ export const adminPlugin: FastifyPluginAsync = async (app) => {
           .where(and(eq(ownershipMigrationReviews.entityType, record.entity_type), eq(ownershipMigrationReviews.entityId, record.entity_id)));
       }
       await tx.update(transferredVehicles).set({ status: "reconciled" }).where(eq(transferredVehicles.id, transfer.id));
-      await audit(app, request.authUser!.sub, "legacy.reconcile", {
-        transfer_id: transfer.id, vehicle_id: transfer.vehicleId, ownership_period_id: period.id,
-        records: body.records, evidence_note: body.evidence_note,
+      await tx.insert(auditEvents).values({
+        adminUserId: request.authUser!.sub,
+        action: "legacy.reconcile",
+        detail: {
+          transfer_id: transfer.id, vehicle_id: transfer.vehicleId, ownership_period_id: period.id,
+          records: body.records, evidence_note: body.evidence_note,
+        },
       });
       return { transfer_id: transfer.id, ownership_period_id: period.id, attributed_count: body.records.length, status: "reconciled" };
     });

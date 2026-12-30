@@ -51,6 +51,84 @@ tags:
 security:
   - bearerAuth: []
 paths:
+  /admin/audit-events:
+    get:
+      tags: [Admin]
+      summary: List platform changes as a system admin
+      parameters:
+        - $ref: '#/components/parameters/AuditFrom'
+        - $ref: '#/components/parameters/AuditTo'
+        - $ref: '#/components/parameters/AuditUsername'
+        - $ref: '#/components/parameters/AuditAction'
+        - $ref: '#/components/parameters/AuditItemType'
+        - $ref: '#/components/parameters/AuditSource'
+        - $ref: '#/components/parameters/AuditSearch'
+        - $ref: '#/components/parameters/AuditCursor'
+      responses:
+        '200':
+          description: Newest first, up to 50 events
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuditEventPage' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /admin/audit-events/{eventId}:
+    get:
+      tags: [Admin]
+      summary: Inspect platform changes as a system admin
+      parameters:
+        - $ref: '#/components/parameters/AuditEventId'
+      responses:
+        '200':
+          description: Change details and up to 50 related events in the same scope
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuditEventDetail' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /organizations/{id}/audit-events:
+    get:
+      tags: [Fleet]
+      summary: List organization changes as a Fleet Portal admin
+      parameters:
+        - $ref: '#/components/parameters/AuditOrganizationId'
+        - $ref: '#/components/parameters/AuditFrom'
+        - $ref: '#/components/parameters/AuditTo'
+        - $ref: '#/components/parameters/AuditUsername'
+        - $ref: '#/components/parameters/AuditAction'
+        - $ref: '#/components/parameters/AuditItemType'
+        - $ref: '#/components/parameters/AuditSource'
+        - $ref: '#/components/parameters/AuditSearch'
+        - $ref: '#/components/parameters/AuditCursor'
+      responses:
+        '200':
+          description: Newest first, up to 50 events
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuditEventPage' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /organizations/{id}/audit-events/{eventId}:
+    get:
+      tags: [Fleet]
+      summary: Inspect organization changes as a Fleet Portal admin
+      parameters:
+        - $ref: '#/components/parameters/AuditOrganizationId'
+        - $ref: '#/components/parameters/AuditEventId'
+      responses:
+        '200':
+          description: Change details and up to 50 related events in the same scope
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuditEventDetail' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
   /vehicles/{vehicleId}/trips/{tripId}:
     parameters:
       - { in: path, name: vehicleId, required: true, schema: { type: string, format: uuid } }
@@ -6877,6 +6955,55 @@ components:
       scheme: bearer
       bearerFormat: JWT
   parameters:
+    AuditOrganizationId:
+      in: path
+      name: id
+      required: true
+      schema: { type: string, format: uuid }
+    AuditEventId:
+      in: path
+      name: eventId
+      required: true
+      schema: { type: string, pattern: '^[1-9][0-9]{0,18}$' }
+    AuditFrom:
+      in: query
+      name: from
+      description: Inclusive server timestamp
+      schema: { type: string, format: date-time }
+    AuditTo:
+      in: query
+      name: to
+      description: Exclusive server timestamp
+      schema: { type: string, format: date-time }
+    AuditSource:
+      in: query
+      name: source
+      schema: { $ref: '#/components/schemas/AuditEventSource' }
+    AuditCursor:
+      in: query
+      name: cursor
+      description: Pass nextCursor from the previous page with unchanged filters.
+      schema: { type: string, maxLength: 100 }
+    AuditUsername:
+      in: query
+      name: username
+      description: Case-insensitive substring of the actor username
+      schema: { type: string, minLength: 1, maxLength: 120 }
+    AuditAction:
+      in: query
+      name: action
+      description: Case-insensitive substring of the action
+      schema: { type: string, minLength: 1, maxLength: 120 }
+    AuditItemType:
+      in: query
+      name: itemType
+      description: Case-insensitive substring of the item type
+      schema: { type: string, minLength: 1, maxLength: 120 }
+    AuditSearch:
+      in: query
+      name: search
+      description: Case-insensitive substring of the item label, item ID, vehicle name, or plate
+      schema: { type: string, minLength: 1, maxLength: 120 }
     MobilePlatform:
       name: platform
       in: path
@@ -7027,6 +7154,57 @@ components:
           schema:
             $ref: '#/components/schemas/ErrorBody'
   schemas:
+    AuditEventSource:
+      type: string
+      enum: [Admin, Fleet Portal, Mobile, Workshop, Integration, System, Unknown]
+    AuditEventEntry:
+      type: object
+      required: [id, at, username, role, source, action, itemType, itemId, itemLabel, vehicle, summary]
+      properties:
+        id: { type: string }
+        at: { type: string, format: date-time }
+        username: { type: string, nullable: true }
+        role: { type: string, nullable: true }
+        source: { $ref: '#/components/schemas/AuditEventSource' }
+        action: { type: string }
+        itemType: { type: string }
+        itemId: { type: string }
+        itemLabel: { type: string }
+        summary: { type: string }
+        vehicle:
+          type: object
+          nullable: true
+          required: [id, name, licensePlate]
+          properties:
+            id: { type: string, format: uuid }
+            name: { type: string }
+            licensePlate: { type: string }
+    AuditEventPage:
+      type: object
+      required: [items, nextCursor, earliestAt]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/AuditEventEntry' } }
+        nextCursor: { type: string, nullable: true }
+        earliestAt: { type: string, format: date-time, nullable: true, description: Earliest event in scope before filters }
+    AuditEventDetail:
+      allOf:
+        - $ref: '#/components/schemas/AuditEventEntry'
+        - type: object
+          required: [changes, operationId, related]
+          properties:
+            occurredAt: { type: string, format: date-time, nullable: true }
+            reason: { type: string, nullable: true }
+            operationId: { type: string, format: uuid, nullable: true }
+            related: { type: array, items: { $ref: '#/components/schemas/AuditEventEntry' } }
+            changes:
+              type: array
+              items:
+                type: object
+                required: [field, before, after]
+                properties:
+                  field: { type: string }
+                  before: { type: string, nullable: true }
+                  after: { type: string, nullable: true }
     InspectionChecklist:
       type: object
       required: [name, items]

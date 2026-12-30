@@ -3,6 +3,7 @@ import '../../features/trips/trip_log_screen.dart';
 import '../storage/account_lifecycle.dart';
 import '../../features/pricing/presentation/gift_redemption_screen.dart';
 import '../../features/pricing/presentation/pricing_screen.dart';
+import '../analytics/analytics.dart';
 import '../providers.dart';
 import '../../features/fleet/providers.dart';
 import '../storage/entry_preferences.dart';
@@ -764,6 +765,18 @@ final goRouterProvider = Provider<GoRouter>((ref) {
       ),
     ],
   );
+  AnalyticsEvent? previousVisit;
+  router.routerDelegate.addListener(() {
+    final match = router.routerDelegate.currentConfiguration.lastOrNull;
+    final visit = switch (match?.matchedLocation) {
+      AppRoutes.dashboard => AnalyticsEvent.dashboardOpened,
+      AppRoutes.garage => AnalyticsEvent.garageOpened,
+      _ => null,
+    };
+    if (visit == previousVisit) return;
+    previousVisit = visit;
+    if (visit != null) ref.read(analyticsProvider).track(visit);
+  });
   ref.onDispose(router.dispose);
   return router;
 });

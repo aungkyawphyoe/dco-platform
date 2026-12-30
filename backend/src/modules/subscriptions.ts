@@ -128,7 +128,16 @@ export const subscriptionsPlugin: FastifyPluginAsync = async (app) => {
         });
         admin.get('/admin/subscriptions/history', async (req) => {
             const { id } = z.object({ id: z.string().uuid() }).parse(req.query);
-            return { items: await app.db.select().from(auditEvents).where(sql `${auditEvents.detail}::text LIKE ${'%' + id + '%'}`).orderBy(desc(auditEvents.at)).limit(100) };
+            const target = id.toLowerCase();
+            const items = await app.db.select({
+                id: auditEvents.id, at: auditEvents.at, adminUserId: auditEvents.adminUserId,
+                action: auditEvents.action, detail: auditEvents.detail,
+            }).from(auditEvents).where(sql`
+                ${auditEvents.action} LIKE 'subscription.%' AND
+                ${target} IN (lower(detail #>> '{after,id}'), lower(detail->>'userId'), lower(detail->>'organizationId'),
+                    lower(detail #>> '{after,userId}'), lower(detail #>> '{after,organizationId}'))
+            `).orderBy(desc(auditEvents.at)).limit(100);
+            return { items };
         });
         admin.post('/admin/subscriptions/preview', async (req) => {
             const b = identity.extend({ starts_at: z.string().datetime(), unit: z.enum(['months', 'years', 'days']), count: z.number().int().min(1).max(3650), renew: z.boolean(), source: z.enum(['direct', 'complimentary']) }).parse(req.body);

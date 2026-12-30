@@ -3,6 +3,7 @@ import { drizzle } from "drizzle-orm/pglite";
 import { loadEnv } from "../src/config/env.js";
 import { buildApp } from "../src/app.js";
 import type { Db } from "../src/db/client.js";
+import { standaloneAuditContext, withAuditTransactions } from "../src/db/audit-context.js";
 import { applyInitSql } from "../src/db/migrate.js";
 import * as schema from "../src/db/schema.js";
 import { bootstrapAdmin } from "../src/lib/bootstrap.js";
@@ -37,7 +38,21 @@ export const testEnv = loadEnv({
 export async function createTestApp() {
   const client = new PGlite();
   await applyInitSql(client);
-  const db = drizzle(client, { schema }) as unknown as Db;
+  const audited = new Proxy(client, {
+    get(target, key) {
+      if (key === "query") return (...args: Parameters<PGlite["query"]>) => {
+        const context = standaloneAuditContext(args[0]);
+        if (!context) return target.query(...args);
+        return target.transaction(async tx => {
+          await tx.query("SELECT set_config('autox.audit', $1, true)", [context]);
+          return tx.query(...args);
+        });
+      };
+      const value = Reflect.get(target, key);
+      return typeof value === "function" ? value.bind(target) : value;
+    },
+  });
+  const db = withAuditTransactions(drizzle(audited, { schema }) as unknown as Db);
   await bootstrapAdmin(db, testEnv);
   const app = await buildApp({
     env: testEnv,

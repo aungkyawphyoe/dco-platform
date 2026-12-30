@@ -57,6 +57,7 @@ function getNavForRole(role: string | null, copy: Dictionary["sidebar"], unified
       items: hasDataAccess ? [
         { href: "/reports", label: copy.reports, icon: "data" },
         { href: "/transferred", label: copy.transfers, icon: "transfers" },
+        ...(admin ? [{ href: "/audit-log", label: copy.auditLog, icon: "audit" } as const] : []),
       ] : [],
     },
     {

@@ -1,6 +1,7 @@
 import { GroupIcon, type GroupKey } from "@dco/ui/nav-icons";
 
 const paths = {
+  audit: "M3 4v5h5M3 9a9 9 0 1 1 0 6M12 7v5l3 2",
   analytics: "M3 3v18h18M7 15l4-5 4 3 5-7",
   catalog: "M4 19V5a2 2 0 0 1 2-2h14v18H6a2 2 0 0 1 0-4h14M8 7h8m-8 4h6",
   assignments: "M10 18H4v-2a4 4 0 0 1 4-4h2m2 5 3 3 5-6M13 7a3 3 0 1 1-6 0 3 3 0 0 1 6 0",

@@ -61,3 +61,11 @@ secrets/
 # IDE
 .idea/
 .vscode/
+
+# Agent skill configuration and installs
+/.agents/
+/skills-lock.json
+/.claude/skills/
+/.cursor/skills/
+/.opencode/skills/
+/.pi/skills/

@@ -1,3 +1,4 @@
+import { auditEventsPlugin } from "./modules/audit-events.js";
 import { appleBillingPlugin } from "./modules/apple-billing.js";
 import { erpPlugin } from "./modules/erp.js";
 import { tripTracksPlugin } from "./modules/trip-tracks.js";
@@ -20,6 +21,7 @@ import cors from "@fastify/cors";
 import multipart from "@fastify/multipart";
 import { ZodError } from "zod";
 import type { Env } from "./config/env.js";
+import { attachAuditContext } from "./db/audit-context.js";
 import type { Db } from "./db/client.js";
 import { AppError, errorBody } from "./lib/errors.js";
 import { attachPublicRateLimits } from "./lib/rate-limit.js";
@@ -121,6 +123,7 @@ export async function buildApp(deps: { env: Env; db: Db; mailer: Mailer; media: 
     async (v1) => {
       attachPublicRateLimits(v1);
       await attachAuth(v1);
+      attachAuditContext(v1);
       await v1.register(healthPlugin);
       await v1.register(currencyPlugin);
       await v1.register(pricingPlugin);
@@ -155,6 +158,7 @@ export async function buildApp(deps: { env: Env; db: Db; mailer: Mailer; media: 
       await v1.register(fleetTripsPlugin);
       await v1.register(fleetRoutesPlugin);
       await v1.register(tripTracksPlugin);
+      await v1.register(auditEventsPlugin);
       await v1.register(adminPlugin);
     },
     { prefix: "/v1" },

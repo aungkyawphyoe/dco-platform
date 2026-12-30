@@ -93,7 +93,7 @@ Before coding, record these choices in the FRD/API contract, especially rounding
 
 **Primary files:** `fleet-portal/src/app/(fleet)/`, portal session/context helpers, generated API types.
 
-1. Add first-login currency setup for Fleet Admin after existing mandatory account gates, with Myanmar Kyat (MMK) preselected. Require confirmation of MMK or another supported choice. Other roles see a clear setup-needed state.
+1. Keep the existing Fleet Currency form in **Settings** only. Fleet admins confirm MMK or another supported choice there. If a cost entry requires setup, direct the admin to Settings. Keep the form out of the shared layout and other feature pages.
 2. Allow authorized pre-lock correction and show a read-only currency after locking.
 3. Replace analytics' independent currency selector with organization currency; timezone remains editable under its existing permissions.
 4. Show effective currency on all operational forms. Show record currency on history, detail, review, and transfer views.
@@ -163,7 +163,7 @@ Before coding, record these choices in the FRD/API contract, especially rounding
 | API | Four codes, permissions, setup gate, durable locking, precision, concurrent writes/settings, transfer races, linked events, REST/sync parity, idempotency. |
 | Mobile unit/database | Exact money calculations, record formatting, Drift upgrades, queued legacy operations, effective shared/fleet context, aggregate exclusions. |
 | Mobile sync/integration | Stale currency, retained drafts, explicit resolution, no duplicate operation, offline lock, pull conflict, account isolation. |
-| Portal | First login, role-specific setup, pre-lock correction, locked settings, historical labels, analytics and CSV exclusions. |
+| Portal | Settings-only setup, role permissions, pre-lock correction, locked settings, historical labels, analytics and CSV exclusions. |
 | Regression | Sharing and edit permissions, driver review rules, transfers, subscription/pricing behavior, dashboard counting, nonmonetary statistics. |
 | Manual UI | MMK preselection on personal/fleet setup, explicit confirmation, existing currency preservation; all four currencies; English/Myanmar; dark/light; narrow screens; account/device switches; offline reconnect. |
 

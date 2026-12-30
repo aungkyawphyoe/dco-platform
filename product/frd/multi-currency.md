@@ -71,7 +71,7 @@ Fuel unit prices retain extra precision so quantity × unit price remains accura
 ### 5.2 Fleet organizations
 
 - AutoX Admin can provision an organization without selecting its operational currency.
-- Fleet Admin chooses the currency on first Fleet Portal login, before operational cost entry is enabled.
+- Fleet Admin chooses the currency in **Settings** before operational cost entry is enabled. Render the Fleet Currency form only on that page.
 - Until selection, block monetary creation across all fleet entry paths, including driver clients and API requests. Read-only access to available data and existing nonmonetary permissions need not be blocked.
 - Fleet Admin can correct the currency until the organization locks.
 - Managers, mechanics, and drivers inherit the organization currency and cannot choose or override it.
