@@ -122,7 +122,7 @@ export function VehicleDocuments({ orgId, vehicleId }: { orgId: string; vehicleI
       setDeleting(null); await refresh();
     })}>
       <p>{formatMessage(copy.deleteAndItsFilePermanentlyTheFollowingAttachments, { name: String(deleting?.name ?? "") })}</p>
-      <ul className="mt-3 break-all">{deleting?.links.map(link => <li key={`${link.kind}:${link.record_id}`}>{link.kind === "fuel_log" ? copy.fuelLog : copy.service}: {link.record_id}</li>)}</ul>
+      <ul className="mt-3 break-all">{deleting?.links.map(link => <li key={`${link.kind}:${link.record_id}`}>{link.kind === "fuel_log" ? copy.fuelLog : link.kind === "expense" ? copy.expense : copy.service}: {link.record_id}</li>)}</ul>
       {error && <p role="alert" className="mt-3 text-danger">{error}</p>}
     </FleetModal>
   </Card>;

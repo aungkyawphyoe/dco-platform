@@ -31,6 +31,37 @@ import UserNotifications
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
     let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "AutoXStoreKit")!
+    let receipt = FlutterMethodChannel(name: "autox/receipt_ocr", binaryMessenger: registrar.messenger())
+    receipt.setMethodCallHandler { call, result in
+      if call.method == "pdfPage", let args = call.arguments as? [String: Any],
+         let path = args["path"] as? String, let page = args["page"] as? Int {
+        DispatchQueue.global(qos: .userInitiated).async {
+          let preview = ReceiptRecognition.pdfPage(path: path, index: page)
+          DispatchQueue.main.async {
+            if let (count, bytes) = preview {
+              result([count, FlutterStandardTypedData(bytes: bytes)])
+            } else {
+              result(FlutterError(code: "invalid_pdf", message: nil, details: nil))
+            }
+          }
+        }
+        return
+      }
+      guard call.method == "recognize", let path = call.arguments as? String else {
+        result(FlutterMethodNotImplemented)
+        return
+      }
+      DispatchQueue.global(qos: .userInitiated).async {
+        let lines = try? ReceiptRecognition.lines(at: URL(fileURLWithPath: path))
+        DispatchQueue.main.async {
+          if let lines {
+            result(lines)
+          } else {
+            result(FlutterError(code: "ocr_failed", message: nil, details: nil))
+          }
+        }
+      }
+    }
     let store = FlutterMethodChannel(name: "com.dco.dcoMobile/storekit", binaryMessenger: registrar.messenger())
     store.setMethodCallHandler { call, result in
       guard call.method == "entitlements" else {

@@ -71,6 +71,7 @@ class FakeMediaApi implements MediaApi {
   final uploads = <({String id, File file, MediaPurpose purpose})>[];
   String uploadedId = 'media-1';
   ApiError? uploadError;
+  Future<void> Function(MediaPurpose)? onUpload;
 
   @override
   Future<MediaObject> upload({
@@ -81,6 +82,7 @@ class FakeMediaApi implements MediaApi {
   }) async {
     uploads.add((id: id, file: file, purpose: purpose));
     if (uploadError != null) throw uploadError!;
+    await onUpload?.call(purpose);
     return MediaObject(id: uploadedId, contentType: 'image/jpeg', byteSize: 10);
   }
 
@@ -850,6 +852,73 @@ void main() {
       );
     },
   );
+
+  test('late uploads cannot restore a removed expense photo or replace a newer service photo', () async {
+    final dir = await Directory.systemTemp.createTemp('receipt-replaced');
+    addTearDown(() => dir.delete(recursive: true));
+    final file = File('${dir.path}/old.jpg')..writeAsBytesSync([1, 2, 3]);
+    final now = DateTime.now().toUtc();
+    await db
+        .into(db.expenseRecords)
+        .insert(
+          ExpenseRecordsCompanion.insert(
+            id: 'expense',
+            vehicleId: 'v1',
+            category: 'fuel',
+            amount: 10,
+            incurredOn: now,
+            receiptLocalPath: Value(file.path),
+            createdBy: const Value('u1'),
+            updatedAt: now,
+            createdAt: now,
+          ),
+        );
+    await db
+        .into(db.serviceRecordRows)
+        .insert(
+          ServiceRecordRowsCompanion.insert(
+            id: 'service',
+            vehicleId: 'v1',
+            title: 'Service',
+            servicedOn: now,
+            totalCost: 10,
+            receiptLocalPath: Value(file.path),
+            createdBy: const Value('u1'),
+            updatedAt: now,
+            createdAt: now,
+          ),
+        );
+    mediaApi.onUpload = (purpose) async {
+      if (purpose == MediaPurpose.expenseReceipt) {
+        await db
+            .update(db.expenseRecords)
+            .write(
+              const ExpenseRecordsCompanion(receiptLocalPath: Value(null)),
+            );
+      } else {
+        await db
+            .update(db.serviceRecordRows)
+            .write(
+              const ServiceRecordRowsCompanion(
+                receiptLocalPath: Value('new.jpg'),
+              ),
+            );
+      }
+    };
+
+    await engine.syncNow();
+
+    expect(mediaApi.uploads, hasLength(2));
+    expect(engine.state.phase, SyncPhase.idle);
+    expect(api.recordedOps, isEmpty);
+    expect(
+      (await db.select(db.expenseRecords).getSingle()).receiptMediaId,
+      isNull,
+    );
+    final service = await db.select(db.serviceRecordRows).getSingle();
+    expect(service.receiptMediaId, isNull);
+    expect(service.receiptLocalPath, 'new.jpg');
+  });
 
   test('pending media bytes upload then link via follow-up upsert', () async {
     final dir = await Directory.systemTemp.createTemp('dco_media_test');

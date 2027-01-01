@@ -10295,6 +10295,204 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Reason for skipping'**
   String get routesSkipReason;
+
+  /// No description provided for @receiptScan.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan receipt'**
+  String get receiptScan;
+
+  /// No description provided for @receiptReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Review receipt'**
+  String get receiptReview;
+
+  /// No description provided for @receiptSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a source'**
+  String get receiptSource;
+
+  /// No description provided for @receiptShare.
+  ///
+  /// In en, this message translates to:
+  /// **'People with access to this vehicle can see saved receipts.'**
+  String get receiptShare;
+
+  /// No description provided for @receiptCrop.
+  ///
+  /// In en, this message translates to:
+  /// **'Crop or rotate'**
+  String get receiptCrop;
+
+  /// No description provided for @receiptRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Read receipt'**
+  String get receiptRead;
+
+  /// No description provided for @receiptManual.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose log type'**
+  String get receiptManual;
+
+  /// No description provided for @receiptUnreadable.
+  ///
+  /// In en, this message translates to:
+  /// **'No usable details found. Choose a log type to attach the receipt and enter details yourself.'**
+  String get receiptUnreadable;
+
+  /// No description provided for @receiptDuplicate.
+  ///
+  /// In en, this message translates to:
+  /// **'This receipt is already attached'**
+  String get receiptDuplicate;
+
+  /// No description provided for @receiptView.
+  ///
+  /// In en, this message translates to:
+  /// **'View existing'**
+  String get receiptView;
+
+  /// No description provided for @receiptAnyway.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue anyway'**
+  String get receiptAnyway;
+
+  /// No description provided for @receiptResume.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume receipt'**
+  String get receiptResume;
+
+  /// No description provided for @receiptDiscard.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard receipt draft?'**
+  String get receiptDiscard;
+
+  /// No description provided for @receiptProblem.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open this receipt. Check the file and connection, or choose another file.'**
+  String get receiptProblem;
+
+  /// No description provided for @receiptCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Check highlighted values against the receipt before saving.'**
+  String get receiptCheck;
+
+  /// No description provided for @receiptMerchant.
+  ///
+  /// In en, this message translates to:
+  /// **'Merchant'**
+  String get receiptMerchant;
+
+  /// No description provided for @receiptTax.
+  ///
+  /// In en, this message translates to:
+  /// **'Tax'**
+  String get receiptTax;
+
+  /// No description provided for @receiptPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Unit price'**
+  String get receiptPrice;
+
+  /// No description provided for @receiptRows.
+  ///
+  /// In en, this message translates to:
+  /// **'Line items'**
+  String get receiptRows;
+
+  /// No description provided for @receiptContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get receiptContinue;
+
+  /// No description provided for @receiptEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No eligible documents for this vehicle.'**
+  String get receiptEmpty;
+
+  /// No description provided for @receiptNoAccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Select a vehicle you can add records to.'**
+  String get receiptNoAccess;
+
+  /// No description provided for @receiptPage.
+  ///
+  /// In en, this message translates to:
+  /// **'Page'**
+  String get receiptPage;
+
+  /// No description provided for @receiptUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'Unit'**
+  String get receiptUnit;
+
+  /// No description provided for @receiptDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Description'**
+  String get receiptDescription;
+
+  /// No description provided for @receiptGallery.
+  ///
+  /// In en, this message translates to:
+  /// **'Gallery'**
+  String get receiptGallery;
+
+  /// No description provided for @receiptCheckField.
+  ///
+  /// In en, this message translates to:
+  /// **'Check'**
+  String get receiptCheckField;
+
+  /// No description provided for @receiptPreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview receipt'**
+  String get receiptPreview;
+
+  /// No description provided for @receiptLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Select a PDF up to 15 MB.'**
+  String get receiptLimit;
+
+  /// No description provided for @receiptInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the date and numeric fields.'**
+  String get receiptInvalid;
+
+  /// No description provided for @receiptReading.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading receipt…'**
+  String get receiptReading;
+
+  /// No description provided for @receiptConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'I checked the highlighted values'**
+  String get receiptConfirm;
+
+  /// No description provided for @receiptNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Tax and unit price are for review only. The original receipt stays attached.'**
+  String get receiptNote;
 }
 
 class _AppLocalizationsDelegate

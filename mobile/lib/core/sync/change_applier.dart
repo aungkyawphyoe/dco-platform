@@ -682,6 +682,7 @@ class ChangeApplier {
     final payload = change.payload;
     final id = _idOf(payload, change);
     if (change.op == SyncChangeOp.delete) {
+      await detachDocumentLinks(_db, 'expense', id);
       await (_db.delete(
         _db.expensePartRecords,
       )..where((row) => row.expenseId.equals(id))).go();

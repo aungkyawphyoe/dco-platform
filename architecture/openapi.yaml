@@ -8598,9 +8598,9 @@ components:
       type: object
       required: [kind, record_id]
       properties:
-        kind: { type: string, enum: [service_record, fuel_log] }
+        kind: { type: string, enum: [service_record, fuel_log, expense] }
         record_id: { type: string, format: uuid }
-      description: A same-vehicle log reference. Removing a link preserves the file. Updating links requires permission on the document and affected logs.
+      description: A same-vehicle log reference. An independent expense accepts one linked document or one legacy receipt photo. Attach receipts for derived expenses to the source service or fuel log. Removing a link preserves the file. Updating links requires permission on the document and affected logs.
     Document:
       type: object
       required: [id, vehicle_id, name, category]

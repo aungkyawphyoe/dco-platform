@@ -23,12 +23,8 @@ class CustomFloatingNavBar extends StatefulWidget {
 }
 
 class _CustomFloatingNavBarState extends State<CustomFloatingNavBar> {
-  static const _itemPadding = EdgeInsets.symmetric(horizontal: 14, vertical: 8);
-  static const _gap = 6.0;
   static const _radius = 50.0;
   static const _outerPadding = EdgeInsets.symmetric(horizontal: 6, vertical: 6);
-  static const _itemSpacing = 8.0;
-  static const _animDuration = Duration(milliseconds: 320);
 
   @override
   Widget build(BuildContext context) {
@@ -36,72 +32,75 @@ class _CustomFloatingNavBarState extends State<CustomFloatingNavBar> {
     final items = widget.items;
     final tokens = context.tokens;
     final barBackground = tokens.background.secondary;
-    final glowBorder = tokens.border.highlight;
-    final activeFill = tokens.background.navActive;
     final inactiveIcon = tokens.icon.inactive;
+    final inactiveLabel = tokens.text.secondary;
     final activeContent = tokens.text.accent;
 
-    return Padding(
-      padding: EdgeInsets.only(bottom: widget.bottomMargin),
-      child: AnimatedSize(
-        duration: _animDuration,
-        curve: Curves.easeOutCubic,
-        child: Material(
-          color: Colors.transparent,
-          borderRadius: BorderRadius.circular(_radius),
-          clipBehavior: Clip.none,
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              color: barBackground,
-              borderRadius: BorderRadius.circular(_radius),
-            ),
-            child: Padding(
-              padding: _outerPadding,
-              child: SizedBox(
-                height: widget.height - 12,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    for (var i = 0; i < items.length; i++) ...[
-                      if (i > 0) const SizedBox(width: _itemSpacing),
-                      if (items[i].tourTarget != null)
-                        TourAnchor(
-                          target: items[i].tourTarget!,
-                          child: _NavItem(
-                            item: items[i],
-                            selected: selectedIndex == i,
-                            onTap: () => widget.onTap(i),
-                            barRadius: _radius,
-                            activeFill: activeFill,
-                            glowBorder: glowBorder,
-                            inactiveIcon: inactiveIcon,
-                            activeContent: activeContent,
-                            itemPadding: _itemPadding,
-                            gap: _gap,
-                          ),
-                        )
-                      else
-                        _NavItem(
-                          item: items[i],
-                          selected: selectedIndex == i,
-                          onTap: () => widget.onTap(i),
-                          barRadius: _radius,
-                          activeFill: activeFill,
-                          glowBorder: glowBorder,
-                          inactiveIcon: inactiveIcon,
-                          activeContent: activeContent,
-                          itemPadding: _itemPadding,
-                          gap: _gap,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final screenWidth = MediaQuery.sizeOf(context).width;
+        final barWidth = constraints.maxWidth.isFinite
+            ? constraints.maxWidth
+            : screenWidth;
+        final itemWidth =
+            (barWidth - _outerPadding.horizontal) / items.length;
+        final widthScale = (itemWidth / 74).clamp(0.72, 1.1);
+        final screenScale = (screenWidth / 390).clamp(0.9, 1.1);
+        final fontSize = (11.0 * widthScale * screenScale).clamp(8.0, 12.0);
+
+        return Padding(
+          padding: EdgeInsets.only(bottom: widget.bottomMargin),
+          child: Material(
+            color: Colors.transparent,
+            borderRadius: BorderRadius.circular(_radius),
+            clipBehavior: Clip.none,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: barBackground,
+                borderRadius: BorderRadius.circular(_radius),
+              ),
+              child: Padding(
+                padding: _outerPadding,
+                child: SizedBox(
+                  height: widget.height - 12,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.max,
+                    children: [
+                      for (var i = 0; i < items.length; i++)
+                        Expanded(
+                          child: items[i].tourTarget != null
+                              ? TourAnchor(
+                                  target: items[i].tourTarget!,
+                                  child: _NavItem(
+                                    item: items[i],
+                                    selected: selectedIndex == i,
+                                    onTap: () => widget.onTap(i),
+                                    barRadius: _radius,
+                                    inactiveIcon: inactiveIcon,
+                                    inactiveLabel: inactiveLabel,
+                                    activeContent: activeContent,
+                                    fontSize: fontSize,
+                                  ),
+                                )
+                              : _NavItem(
+                                  item: items[i],
+                                  selected: selectedIndex == i,
+                                  onTap: () => widget.onTap(i),
+                                  barRadius: _radius,
+                                  inactiveIcon: inactiveIcon,
+                                  inactiveLabel: inactiveLabel,
+                                  activeContent: activeContent,
+                                  fontSize: fontSize,
+                                ),
                         ),
                     ],
-                  ],
+                  ),
                 ),
               ),
             ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }
@@ -128,30 +127,27 @@ class _NavItem extends StatelessWidget {
     required this.selected,
     required this.onTap,
     required this.barRadius,
-    required this.activeFill,
-    required this.glowBorder,
     required this.inactiveIcon,
+    required this.inactiveLabel,
     required this.activeContent,
-    required this.itemPadding,
-    required this.gap,
+    required this.fontSize,
   });
 
   final CustomNavItem item;
   final bool selected;
   final VoidCallback onTap;
   final double barRadius;
-  final Color activeFill;
-  final Color glowBorder;
   final Color inactiveIcon;
+  final Color inactiveLabel;
   final Color activeContent;
-  final EdgeInsets itemPadding;
-  final double gap;
+  final double fontSize;
 
   static const _animDuration = Duration(milliseconds: 320);
 
   @override
   Widget build(BuildContext context) {
     final iconColor = selected ? activeContent : inactiveIcon;
+    final labelColor = selected ? activeContent : inactiveLabel;
     final iconData = selected ? (item.activeIcon ?? item.icon) : item.icon;
 
     return InkWell(
@@ -159,18 +155,9 @@ class _NavItem extends StatelessWidget {
       borderRadius: BorderRadius.circular(barRadius),
       splashColor: Colors.transparent,
       highlightColor: Colors.transparent,
-      child: AnimatedContainer(
-        duration: _animDuration,
-        curve: Curves.easeOutCubic,
-        padding: itemPadding,
-        decoration: BoxDecoration(
-          color: selected ? activeFill : Colors.transparent,
-          borderRadius: BorderRadius.circular(barRadius),
-          border: selected
-              ? Border.all(color: glowBorder, width: 1.2)
-              : Border.all(color: Colors.transparent, width: 1.2),
-        ),
-        child: Row(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 4),
+        child: Column(
           mainAxisSize: MainAxisSize.min,
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
@@ -185,24 +172,23 @@ class _NavItem extends StatelessWidget {
                 color: iconColor,
               ),
             ),
-            ClipRect(
-              child: AnimatedAlign(
-                duration: _animDuration,
-                curve: Curves.easeOutCubic,
-                alignment: Alignment.centerLeft,
-                widthFactor: selected ? 1.0 : 0.0,
-                child: Padding(
-                  padding: EdgeInsets.only(left: gap),
-                  child: AnimatedDefaultTextStyle(
-                    duration: _animDuration,
-                    curve: Curves.easeOutCubic,
-                    style: TextStyle(
-                      fontWeight: FontWeight.w700,
-                      fontSize: 14,
-                      color: activeContent,
-                    ),
-                    child: Text(item.label, maxLines: 1, softWrap: false),
-                  ),
+            const SizedBox(height: 4),
+            AnimatedDefaultTextStyle(
+              duration: _animDuration,
+              curve: Curves.easeOutCubic,
+              style: TextStyle(
+                fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+                fontSize: fontSize,
+                height: 1.15,
+                color: labelColor,
+              ),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  item.label,
+                  maxLines: 1,
+                  softWrap: false,
+                  textAlign: TextAlign.center,
                 ),
               ),
             ),

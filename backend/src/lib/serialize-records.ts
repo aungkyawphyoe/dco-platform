@@ -107,6 +107,13 @@ export function publicFuelLog(row: typeof fuelLogs.$inferSelect) {
   };
 }
 
+export function publicDocumentLink(link: typeof documentLinks.$inferSelect) {
+  if (link.serviceRecordId) return { kind: "service_record" as const, record_id: link.serviceRecordId };
+  if (link.fuelLogId) return { kind: "fuel_log" as const, record_id: link.fuelLogId };
+  if (link.expenseId) return { kind: "expense" as const, record_id: link.expenseId };
+  throw new Error("Document link missing a target");
+}
+
 export async function publicDoc(db: Db, row: typeof documents.$inferSelect) {
   const links = await db.select().from(documentLinks).where(eq(documentLinks.documentId, row.id));
   return {
@@ -118,7 +125,7 @@ export async function publicDoc(db: Db, row: typeof documents.$inferSelect) {
     category: row.category,
     notes: row.notes,
     expires_on: dateOnly(row.expiresOn),
-    links: links.map(link => ({ kind: link.serviceRecordId ? "service_record" : "fuel_log", record_id: link.serviceRecordId ?? link.fuelLogId })),
+    links: links.map(publicDocumentLink),
     media_id: row.mediaId,
     created_at: row.createdAt.toISOString(),
     created_by: row.createdBy,

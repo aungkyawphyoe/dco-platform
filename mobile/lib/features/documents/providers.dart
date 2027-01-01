@@ -25,7 +25,7 @@ final documentUploadErrorProvider = StreamProvider.family<String?, String>((
   ref,
   path,
 ) {
-  final db = ref.watch(appDatabaseProvider);
+  final db = ref.watch(recordDatabaseProvider);
   return (db.select(db.appMeta)
         ..where((r) => r.key.equals('media_error:$path')))
       .watchSingleOrNull()

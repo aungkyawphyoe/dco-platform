@@ -1,0 +1,7 @@
+ts	phase	decision	why	evidence	result
+2027-01-01T15:46:00Z	start	revamped floating nav bar and add button	user reported inactive tap targets too small and add icon off-theme	mobile/lib/core/widgets/custom_floating_nav_bar.dart, mobile/lib/core/router/app_shell.dart	tests green
+2027-01-01T15:46:00Z	layout	stacked icon over label with always-visible labels and expanded equal-width item tap areas	inactive labels hidden and tap targets only icon width	mobile/lib/core/widgets/custom_floating_nav_bar.dart	tests green
+2027-01-01T15:46:00Z	theme	add button uses tokens.button.primary background and text	default IconButton.filled colors did not match themed primary buttons	mobile/lib/core/router/app_shell.dart:88	tests green
+2027-01-01T15:46:00Z	active-style	removed active capsule fill and border	capsule overlapped long active labels	mobile/lib/core/widgets/custom_floating_nav_bar.dart	tests green
+2027-01-01T15:46:00Z	cleanup	removed compact flag and LayoutBuilder after labels became always visible	compact only toggled icon and font size for narrow widths and no longer controlled visibility	mobile/lib/core/widgets/custom_floating_nav_bar.dart	tests green
+2027-01-01T15:50:16Z	typography	scaled nav label font from bar width, screen width, and item count with scale-down fit	long active labels ellipsized on narrow widths	mobile/lib/core/widgets/custom_floating_nav_bar.dart	tests green

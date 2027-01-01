@@ -1672,6 +1672,7 @@
     "permanentlyDeleteDocument": "Permanently delete document?",
     "deleteDocument": "Delete document",
     "deleteAndItsFilePermanentlyTheFollowingAttachments": "Delete “{name}” and its file permanently? The following attachments will be removed; the logs remain.",
+    "expense": "Expense",
     "fuelLog": "Fuel log",
     "service": "Service",
     "couldNotCompleteTheDocumentAction": "Could not complete the document action.",

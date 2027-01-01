@@ -15710,10 +15710,10 @@ export interface components {
             items: components["schemas"]["ServiceLine"][];
             parts?: components["schemas"]["ServicePart"][];
         };
-        /** @description A same-vehicle log reference. Removing a link preserves the file. Updating links requires permission on the document and affected logs. */
+        /** @description A same-vehicle log reference. An independent expense accepts one linked document or one legacy receipt photo. Attach receipts for derived expenses to the source service or fuel log. Removing a link preserves the file. Updating links requires permission on the document and affected logs. */
         DocumentLink: {
             /** @enum {string} */
-            kind: "service_record" | "fuel_log";
+            kind: "service_record" | "fuel_log" | "expense";
             /** Format: uuid */
             record_id: string;
         };

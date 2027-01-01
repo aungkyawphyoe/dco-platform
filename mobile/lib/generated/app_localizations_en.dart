@@ -5625,4 +5625,108 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get routesSkipReason => 'Reason for skipping';
+
+  @override
+  String get receiptScan => 'Scan receipt';
+
+  @override
+  String get receiptReview => 'Review receipt';
+
+  @override
+  String get receiptSource => 'Choose a source';
+
+  @override
+  String get receiptShare =>
+      'People with access to this vehicle can see saved receipts.';
+
+  @override
+  String get receiptCrop => 'Crop or rotate';
+
+  @override
+  String get receiptRead => 'Read receipt';
+
+  @override
+  String get receiptManual => 'Choose log type';
+
+  @override
+  String get receiptUnreadable =>
+      'No usable details found. Choose a log type to attach the receipt and enter details yourself.';
+
+  @override
+  String get receiptDuplicate => 'This receipt is already attached';
+
+  @override
+  String get receiptView => 'View existing';
+
+  @override
+  String get receiptAnyway => 'Continue anyway';
+
+  @override
+  String get receiptResume => 'Resume receipt';
+
+  @override
+  String get receiptDiscard => 'Discard receipt draft?';
+
+  @override
+  String get receiptProblem =>
+      'Could not open this receipt. Check the file and connection, or choose another file.';
+
+  @override
+  String get receiptCheck =>
+      'Check highlighted values against the receipt before saving.';
+
+  @override
+  String get receiptMerchant => 'Merchant';
+
+  @override
+  String get receiptTax => 'Tax';
+
+  @override
+  String get receiptPrice => 'Unit price';
+
+  @override
+  String get receiptRows => 'Line items';
+
+  @override
+  String get receiptContinue => 'Continue';
+
+  @override
+  String get receiptEmpty => 'No eligible documents for this vehicle.';
+
+  @override
+  String get receiptNoAccess => 'Select a vehicle you can add records to.';
+
+  @override
+  String get receiptPage => 'Page';
+
+  @override
+  String get receiptUnit => 'Unit';
+
+  @override
+  String get receiptDescription => 'Description';
+
+  @override
+  String get receiptGallery => 'Gallery';
+
+  @override
+  String get receiptCheckField => 'Check';
+
+  @override
+  String get receiptPreview => 'Preview receipt';
+
+  @override
+  String get receiptLimit => 'Select a PDF up to 15 MB.';
+
+  @override
+  String get receiptInvalid => 'Check the date and numeric fields.';
+
+  @override
+  String get receiptReading => 'Reading receipt…';
+
+  @override
+  String get receiptConfirm => 'I checked the highlighted values';
+
+  @override
+  String get receiptNote =>
+      'Tax and unit price are for review only. The original receipt stays attached.';
 }

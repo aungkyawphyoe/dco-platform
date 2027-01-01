@@ -31,12 +31,15 @@ Future<({String name, List<DocumentReference> records})?> documentReferences(
   final media = await documentReceiptMedia(db, current.id, current.mediaId);
   final services = <String>{};
   final fuels = <String>{};
+  final expenses = <String>{};
   for (final link in current.links) {
     switch (link.kind) {
       case 'service_record':
         services.add(link.recordId);
       case 'fuel_log':
         fuels.add(link.recordId);
+      case 'expense':
+        expenses.add(link.recordId);
     }
   }
   final records = <DocumentReference>[];
@@ -75,15 +78,19 @@ Future<({String name, List<DocumentReference> records})?> documentReferences(
       ));
     }
   }
-  if (media != null) {
+  if (expenses.isNotEmpty || media != null) {
     final matches =
         await (db.select(db.expenseRecords)..where(
               (r) =>
                   r.vehicleId.equals(current.vehicleId) &
-                  r.receiptMediaId.equals(media),
+                  (r.id.isIn(expenses) |
+                      (media == null
+                          ? const Constant(false)
+                          : r.receiptMediaId.equals(media))),
             ))
             .get();
     for (final expense in matches) {
+      expenses.remove(expense.id);
       records.add((
         kind: ReferenceKind.expense,
         label: expense.category,
@@ -97,6 +104,9 @@ Future<({String name, List<DocumentReference> records})?> documentReferences(
   }
   for (final _ in fuels) {
     records.add((kind: ReferenceKind.fuel, label: null, date: null));
+  }
+  for (final _ in expenses) {
+    records.add((kind: ReferenceKind.expense, label: null, date: null));
   }
   return (name: current.name, records: records);
 });

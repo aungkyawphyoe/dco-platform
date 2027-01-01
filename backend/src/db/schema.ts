@@ -472,6 +472,7 @@ export const documentLinks = pgTable("document_links", {
   documentId: uuid("document_id").notNull().references(() => documents.id, { onDelete: "cascade" }),
   serviceRecordId: uuid("service_record_id").references(() => serviceRecords.id, { onDelete: "cascade" }),
   fuelLogId: uuid("fuel_log_id").references(() => fuelLogs.id, { onDelete: "cascade" }),
+  expenseId: uuid("expense_id").references(() => expenses.id, { onDelete: "cascade" }),
 });
 
 export const expenses = pgTable("expenses", {

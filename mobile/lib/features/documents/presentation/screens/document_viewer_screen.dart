@@ -58,19 +58,27 @@ class _DocumentViewerScreenState extends ConsumerState<DocumentViewerScreen> {
     }
   }
 
+  Future<Document?> _refreshDocument() async {
+    if (!mounted) return null;
+    final current = await ref
+        .read(documentRepositoryProvider)
+        .getById(widget.documentId);
+    if (!mounted) return null;
+    if (current == null) {
+      context.pop();
+    } else {
+      setState(() => _document = current);
+    }
+    return current;
+  }
+
   Future<void> _edit(Document doc, {bool renew = false}) async {
     final path = AppRoutes.documentEdit(doc.id);
     final renewed = await context.push<Document>(
       renew ? '$path?renew=true' : path,
     );
-    if (!mounted) return;
-    final current = await ref.read(documentRepositoryProvider).getById(doc.id);
-    if (!mounted) return;
-    if (current == null) {
-      context.pop();
-      return;
-    }
-    setState(() => _document = current);
+    final current = await _refreshDocument();
+    if (!mounted || current == null) return;
     if (renewed == null ||
         ref.read(activeVehicleProvider).valueOrNull?.id != current.vehicleId ||
         !ref.read(canChangeDocumentProvider(current))) {
@@ -100,6 +108,23 @@ class _DocumentViewerScreenState extends ConsumerState<DocumentViewerScreen> {
       context.push(AppRoutes.expenseNew, extra: current);
     }
   }
+
+  (String, String)? _linkTarget(AppLocalizations s, DocumentLink link) =>
+      switch (link.kind) {
+        'service_record' => (
+          s.serviceDetailTitle,
+          AppRoutes.serviceDetail(link.recordId),
+        ),
+        'fuel_log' => (
+          s.documentConfirmFuel,
+          AppRoutes.fuelLogDetail(link.recordId),
+        ),
+        'expense' => (
+          s.documentConfirmExpense,
+          AppRoutes.expenseDetail(link.recordId),
+        ),
+        _ => null,
+      };
 
   Future<void> _delete(Document doc) async {
     if (_deleting) return;
@@ -189,21 +214,20 @@ class _DocumentViewerScreenState extends ConsumerState<DocumentViewerScreen> {
               height: 64,
               child: ListView(
                 scrollDirection: Axis.horizontal,
-                children: doc.links
-                    .map(
-                      (link) => TextButton.icon(
+                children: [
+                  for (final link in doc.links)
+                    if (_linkTarget(s, link) case (final label, final route))
+                      TextButton.icon(
                         icon: const Icon(Icons.link),
                         label: Text(
-                          '${link.kind == 'service_record' ? 'Service' : 'Fuel log'} · ${link.recordId.split('-').first}',
+                          '$label · ${link.recordId.split('-').first}',
                         ),
-                        onPressed: () => context.push(
-                          link.kind == 'service_record'
-                              ? AppRoutes.serviceDetail(link.recordId)
-                              : AppRoutes.fuelLogDetail(link.recordId),
-                        ),
+                        onPressed: () async {
+                          await context.push(route);
+                          await _refreshDocument();
+                        },
                       ),
-                    )
-                    .toList(),
+                ],
               ),
             ),
           ConstrainedBox(

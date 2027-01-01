@@ -1,10 +1,11 @@
-import '../../../../core/currency/currency_store.dart';
 import 'dart:io';
 
 import 'package:drift/drift.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../../../core/currency/currency_store.dart';
 import '../../../../core/database/app_database.dart';
+import '../../../../core/database/document_links.dart';
 import '../../../../core/sync/outbox_models.dart';
 import '../../../../core/sync/outbox_writer.dart';
 import '../../../../core/sync/sync_engine.dart';
@@ -123,6 +124,11 @@ class ExpenseRepositoryImpl implements ExpenseRepository {
     );
 
     await _db.transaction(() async {
+      if ((updated.receiptLocalPath != null ||
+              updated.receiptMediaId != null) &&
+          await hasExpenseDocument(_db, expenseId)) {
+        throw const ExpenseValidationFailure('Remove the linked receipt first');
+      }
       await (_db.update(_db.expenseRecords)
             ..where((row) => row.id.equals(expenseId)))
           .write(expenseToCompanion(updated));
@@ -155,6 +161,7 @@ class ExpenseRepositoryImpl implements ExpenseRepository {
     if (existing == null) throw const ExpenseNotFoundFailure();
 
     await _db.transaction(() async {
+      await detachDocumentLinks(_db, 'expense', expenseId);
       await (_db.delete(
         _db.expensePartRecords,
       )..where((row) => row.expenseId.equals(expenseId))).go();

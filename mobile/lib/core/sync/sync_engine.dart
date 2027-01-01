@@ -621,14 +621,22 @@ class SyncEngine {
         vehicleId: row.vehicleId,
       );
       if (media == null) continue;
-      await (_db.update(_db.serviceRecordRows)
-            ..where((r) => r.id.equals(row.id)))
-          .write(ServiceRecordRowsCompanion(receiptMediaId: Value(media)));
-      final refreshed = await (_db.select(
-        _db.serviceRecordRows,
-      )..where((r) => r.id.equals(row.id))).getSingle();
-      await _enqueueServiceRecordUpsert(refreshed, userId);
-      linked++;
+      await _db.transaction(() async {
+        final changed = await (_db.update(_db.serviceRecordRows)
+              ..where(
+                (r) =>
+                    r.id.equals(row.id) &
+                    r.receiptLocalPath.equals(row.receiptLocalPath!) &
+                    r.receiptMediaId.isNull(),
+              ))
+            .write(ServiceRecordRowsCompanion(receiptMediaId: Value(media)));
+        if (changed == 0) return;
+        final refreshed = await (_db.select(
+          _db.serviceRecordRows,
+        )..where((r) => r.id.equals(row.id))).getSingle();
+        await _enqueueServiceRecordUpsert(refreshed, userId);
+        linked++;
+      });
     }
     return linked;
   }
@@ -659,13 +667,22 @@ class SyncEngine {
         vehicleId: row.vehicleId,
       );
       if (media == null) continue;
-      await (_db.update(_db.expenseRecords)..where((r) => r.id.equals(row.id)))
-          .write(ExpenseRecordsCompanion(receiptMediaId: Value(media)));
-      final refreshed = await (_db.select(
-        _db.expenseRecords,
-      )..where((r) => r.id.equals(row.id))).getSingle();
-      await _enqueueExpenseUpsert(refreshed, userId);
-      linked++;
+      await _db.transaction(() async {
+        final changed = await (_db.update(_db.expenseRecords)
+              ..where(
+                (r) =>
+                    r.id.equals(row.id) &
+                    r.receiptLocalPath.equals(row.receiptLocalPath!) &
+                    r.receiptMediaId.isNull(),
+              ))
+            .write(ExpenseRecordsCompanion(receiptMediaId: Value(media)));
+        if (changed == 0) return;
+        final refreshed = await (_db.select(
+          _db.expenseRecords,
+        )..where((r) => r.id.equals(row.id))).getSingle();
+        await _enqueueExpenseUpsert(refreshed, userId);
+        linked++;
+      });
     }
     return linked;
   }

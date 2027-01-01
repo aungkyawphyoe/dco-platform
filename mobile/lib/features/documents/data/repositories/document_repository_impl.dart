@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import '../../../../core/database/document_links.dart';
@@ -70,6 +71,7 @@ class DocumentRepositoryImpl implements DocumentRepository {
     );
 
     await _db.transaction(() async {
+      await _validateExpenseLinks(doc);
       await _db.into(_db.documentRecords).insert(documentToCompanion(doc));
       await _outbox.enqueue(
         userId: userId,
@@ -110,6 +112,7 @@ class DocumentRepositoryImpl implements DocumentRepository {
         mediaId: replacing ? null : existing.mediaId,
         updatedAt: DateTime.now().toUtc(),
       );
+      await _validateExpenseLinks(updated, previous: existing);
       await (_db.update(_db.documentRecords)
             ..where((row) => row.id.equals(documentId)))
           .write(documentToCompanion(updated));
@@ -172,6 +175,56 @@ class DocumentRepositoryImpl implements DocumentRepository {
 
     await _deleteLocalFile(existing.localFilePath);
     _sync?.requestSync();
+  }
+
+  Future<void> _validateExpenseLinks(Document doc, {Document? previous}) async {
+    final seen = <String>{};
+    for (final link in doc.links.where((link) => link.kind == 'expense')) {
+      final id = link.recordId;
+      if (!seen.add(id)) {
+        throw const DocumentValidationFailure('Duplicate expense link');
+      }
+      if (previous?.links.any(link.matches) == true) continue;
+      final expense =
+          await (_db.select(_db.expenseRecords)..where(
+                (row) =>
+                    row.id.equals(id) & row.vehicleId.equals(doc.vehicleId),
+              ))
+              .getSingleOrNull();
+      if (expense == null) {
+        throw const DocumentValidationFailure(
+          'Choose an expense on this vehicle',
+        );
+      }
+      if (expense.receiptMediaId != null ||
+          expense.receiptLocalPath != null ||
+          await hasExpenseDocument(_db, id)) {
+        throw const DocumentValidationFailure(
+          'Remove the existing receipt first',
+        );
+      }
+      // Personal logs share their expense ID. Driver expenses can have a
+      // server-assigned ID with the source stored in the organization metadata.
+      final source = await _db
+          .customSelect(
+            'SELECT 1 FROM service_records WHERE id = ? '
+            'UNION ALL SELECT 1 FROM fuel_logs WHERE id = ? LIMIT 1',
+            variables: [Variable(id), Variable(id)],
+          )
+          .getSingleOrNull();
+      final meta =
+          await (_db.select(_db.appMeta)
+                ..where((row) => row.key.equals('org_record:expense:$id')))
+              .getSingleOrNull();
+      final data = meta?.value == null
+          ? null
+          : jsonDecode(meta!.value!) as Map<String, dynamic>;
+      if (source != null ||
+          data?['source_id'] != null ||
+          data?['admin_corrected_by'] != null) {
+        throw const DocumentValidationFailure('This expense is read-only');
+      }
+    }
   }
 
   void _assertDraft(DocumentDraft draft) {

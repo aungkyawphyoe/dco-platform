@@ -4,6 +4,19 @@ import 'package:drift/drift.dart';
 
 import 'app_database.dart';
 
+Future<bool> hasExpenseDocument(AppDatabase db, String expenseId) async {
+  final match = await db.customSelect(
+    r"""
+    SELECT 1 FROM documents AS d, json_each(d.links_json) AS link
+    WHERE json_extract(link.value, '$.kind') = 'expense'
+      AND json_extract(link.value, '$.record_id') = ?
+    LIMIT 1
+    """,
+    variables: [Variable(expenseId)],
+  ).getSingleOrNull();
+  return match != null;
+}
+
 /// A deleted log detaches its documents, including queued offline writes.
 /// The file records and bytes remain available in Documents.
 Future<void> detachDocumentLinks(

@@ -1,3 +1,5 @@
+import 'package:dco_mobile/features/documents/presentation/widgets/log_attachments.dart';
+import 'package:dco_mobile/features/documents/domain/entities/document.dart';
 import 'package:dco_mobile/core/providers.dart';
 import 'package:dco_mobile/core/router/routes.dart';
 import 'package:dco_mobile/core/theme/dco_tokens.dart';
@@ -95,9 +97,8 @@ class ExpenseDetailScreen extends ConsumerWidget {
               SizedBox(height: tokens.space.s2),
               Text(
                 DateFormat.yMMMd().format(expense.incurredOn),
-                style: Theme.of(
-                  context,
-                ).textTheme.bodyMedium?.copyWith(color: tokens.text.secondary),
+                style: Theme.of(context).textTheme.bodyMedium
+                    ?.copyWith(color: tokens.text.secondary),
               ),
               SizedBox(height: tokens.space.s5),
               _kv(
@@ -114,6 +115,14 @@ class ExpenseDetailScreen extends ConsumerWidget {
                   expense.parts.map((part) => part.name).join(', '),
                 ),
               _kv(context, s.loggedBy, nameAsync?.valueOrNull ?? '—'),
+              LogAttachments(
+                kind: 'expense',
+                category: DocumentCategory.receipt,
+                vehicleId: expense.vehicleId,
+                recordId: expense.id,
+                readOnly: true,
+                onChanged: () {},
+              ),
             ],
           );
         },

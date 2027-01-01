@@ -1,3 +1,5 @@
+import '../../features/receipts/domain/receipt_handoff.dart';
+import '../../features/receipts/presentation/receipt_screen.dart';
 import '../../features/fleet_routes/driver_routes_screen.dart';
 import '../../features/trips/trip_log_screen.dart';
 import '../storage/account_lifecycle.dart';
@@ -181,6 +183,8 @@ final goRouterProvider = Provider<GoRouter>((ref) {
       return null;
     },
     routes: [
+      if (receiptScanningEnabled)
+        GoRoute(path: AppRoutes.receiptScan, builder: (context,state)=>const ReceiptScreen()),
       GoRoute(
         path: AppRoutes.pricing,
         builder: (context, state) => const PricingScreen(),
@@ -290,6 +294,7 @@ final goRouterProvider = Provider<GoRouter>((ref) {
                         path: 'new',
                         parentNavigatorKey: rootNavigatorKey,
                         builder: (context, state) => FuelLogEntryScreen(
+                      receipt: state.extra is ReceiptHandoff ? state.extra as ReceiptHandoff : null,
                           tripId: state.extra is String ? state.extra as String : null,
                           vehicleId: state.uri.queryParameters['vehicle'],
                         ),
@@ -355,6 +360,7 @@ final goRouterProvider = Provider<GoRouter>((ref) {
                     path: 'register',
                     parentNavigatorKey: rootNavigatorKey,
                     builder: (context, state) => RegisterServiceScreen(
+                      receipt: state.extra is ReceiptHandoff ? state.extra as ReceiptHandoff : null,
                       preselectedPlanItemId: state.uri.queryParameters['item'],
                       readingVehicleId: state.uri.queryParameters['reading'],
                     ),
@@ -396,6 +402,7 @@ final goRouterProvider = Provider<GoRouter>((ref) {
                     path: 'new',
                     parentNavigatorKey: rootNavigatorKey,
                     builder: (context, state) => ExpenseFormScreen(
+                      receipt: state.extra is ReceiptHandoff ? state.extra as ReceiptHandoff : null,
                       tripId: state.extra is String ? state.extra as String : null,
                       renewal: state.extra is Document ? state.extra as Document : null,
                     ),

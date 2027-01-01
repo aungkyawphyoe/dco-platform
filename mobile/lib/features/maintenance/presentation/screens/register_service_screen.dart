@@ -1,3 +1,5 @@
+import 'package:dco_mobile/features/receipts/domain/receipt_mileage.dart';
+import 'package:dco_mobile/features/receipts/domain/receipt_handoff.dart';
 import 'package:dco_mobile/features/garage/access_provider.dart';
 import 'package:dco_mobile/features/documents/presentation/widgets/log_attachments.dart';
 import 'package:dco_mobile/features/documents/domain/entities/document.dart';
@@ -32,8 +34,10 @@ class RegisterServiceScreen extends ConsumerStatefulWidget {
     this.preselectedPlanItemId,
     this.editServiceId,
     this.readingVehicleId,
+    this.receipt,
   });
 
+  final ReceiptHandoff? receipt;
   final String? preselectedPlanItemId;
   final String? readingVehicleId;
 
@@ -51,6 +55,7 @@ class _RegisterServiceScreenState extends ConsumerState<RegisterServiceScreen> {
   final _attachments = GlobalKey<LogAttachmentsState>();
   bool _allowPop = false;
   Future<void> _cancelAttachments() async {
+    if (_saving) return;
     if (await _attachments.currentState?.confirmDiscard() ?? true) {
       if (!mounted) return;
       setState(() => _allowPop = true);
@@ -85,6 +90,22 @@ class _RegisterServiceScreenState extends ConsumerState<RegisterServiceScreen> {
   @override
   void initState() {
     super.initState();
+    final receipt = widget.receipt;
+    if (receipt != null) {
+      final draft = receipt.draft;
+      _servicedOn = draft.date ?? _servicedOn;
+      _notes.text = draft.merchant ?? '';
+      _total.text = draft.cost ?? '';
+      _totalTouched = _total.text.isNotEmpty;
+      _mileage.text = draft.mileageInput(ref.read(lengthUnitProvider));
+      _mileagePrefill = _mileage.text.isNotEmpty;
+      for (final item in draft.items) {
+        final line = _ServiceLineInput(name: item.description);
+        line.costController.text = item.total;
+        _lines.add(line);
+      }
+      _syncTitleAndTotal();
+    }
     _date.text = DateFormat.yMMMd().format(_servicedOn);
     _hydrateEdit();
   }
@@ -280,6 +301,7 @@ class _RegisterServiceScreenState extends ConsumerState<RegisterServiceScreen> {
   Future<void> _save() async {
     if (_saving || (_attachments.currentState?.isProcessing ?? false)) return;
     final attachments = _attachments.currentState;
+    if (widget.receipt != null && attachments == null) return;
     final draft = _draftOrNull();
     if (draft == null) return;
     final vehicle = ref.read(activeVehicleProvider).valueOrNull;
@@ -295,6 +317,7 @@ class _RegisterServiceScreenState extends ConsumerState<RegisterServiceScreen> {
     try {
       final record = await ref.read(recordDatabaseProvider).transaction(
         () async {
+          await widget.receipt?.consume(ref, vehicle.id);
           final repo = ref.read(maintenanceRepositoryProvider);
           final record = _isEdit
               ? await repo.updateService(
@@ -334,17 +357,15 @@ class _RegisterServiceScreenState extends ConsumerState<RegisterServiceScreen> {
             ? AppLocalizations.of(context)!.maintenanceMileageDecrease
             : failure.message;
         setState(() => _formError = message);
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(message)));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(message)));
       }
     } catch (_) {
       if (mounted) {
         final message = AppLocalizations.of(context)!.registerErrorGeneric;
         setState(() => _formError = message);
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(message)));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(message)));
       }
     } finally {
       await attachments?.endSave();
@@ -355,7 +376,11 @@ class _RegisterServiceScreenState extends ConsumerState<RegisterServiceScreen> {
   Future<void> _pickDate() async {
     final picked = await showDatePicker(
       context: context,
-      initialDate: _servicedOn,
+      initialDate:
+          _servicedOn.year < 1900 ||
+              _servicedOn.year > ServiceRecordValidators.maxServiceYear()
+          ? DateTime.now()
+          : _servicedOn,
       firstDate: DateTime(1900),
       lastDate: DateTime(ServiceRecordValidators.maxServiceYear(), 12, 31),
     );
@@ -552,17 +577,27 @@ class _RegisterServiceScreenState extends ConsumerState<RegisterServiceScreen> {
                       )
                       .valueOrNull ??
                   ref.watch(driverOrganizationIdProvider) != null);
+    if (widget.receipt != null &&
+        (!widget.receipt!.validFor(ref, vehicle.id) || !canWrite)) {
+      return Scaffold(
+        appBar: AppBar(),
+        body: Center(child: Text(s.receiptNoAccess)),
+      );
+    }
     return PopScope(
-      canPop: _allowPop || !(_attachments.currentState?.hasChanges ?? false),
+      canPop:
+          _allowPop ||
+          (!_saving && !(_attachments.currentState?.hasChanges ?? false)),
       onPopInvokedWithResult: (didPop, result) {
-        if (!didPop) _cancelAttachments();
+        if (!didPop && !_saving) _cancelAttachments();
       },
       child: Scaffold(
         appBar: AppBar(title: Text(title)),
         body: Column(
           children: [
             Expanded(
-              child: ListView(
+              child: LogFormBody(
+                scanning: widget.receipt != null,
                 padding: EdgeInsets.all(tokens.space.s5),
                 children: [
                   if (!_isReading) ...[
@@ -639,13 +674,14 @@ class _RegisterServiceScreenState extends ConsumerState<RegisterServiceScreen> {
                                 Row(
                                   crossAxisAlignment: CrossAxisAlignment.center,
                                   children: [
-                                    Text(
-                                      line.name,
-                                      style: Theme.of(
-                                        context,
-                                      ).textTheme.titleMedium,
+                                    Expanded(
+                                      child: Text(
+                                        line.name,
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .titleMedium,
+                                      ),
                                     ),
-                                    const Spacer(),
                                     IconButton(
                                       tooltip: 'Remove',
                                       padding: EdgeInsets.zero,
@@ -721,9 +757,9 @@ class _RegisterServiceScreenState extends ConsumerState<RegisterServiceScreen> {
                                 Expanded(
                                   child: Text(
                                     part.name,
-                                    style: Theme.of(
-                                      context,
-                                    ).textTheme.titleMedium,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .titleMedium,
                                   ),
                                 ),
                                 IconButton(
@@ -774,6 +810,7 @@ class _RegisterServiceScreenState extends ConsumerState<RegisterServiceScreen> {
                   SizedBox(height: tokens.space.s4),
                   LogAttachments(
                     key: _attachments,
+                    receipt: widget.receipt,
                     kind: 'service_record',
                     category: DocumentCategory.invoice,
                     vehicleId: vehicle.id,

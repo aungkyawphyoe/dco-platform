@@ -5651,4 +5651,109 @@ class AppLocalizationsMy extends AppLocalizations {
 
   @override
   String get routesSkipReason => 'ကျော်ရသည့် အကြောင်းရင်း';
+
+  @override
+  String get receiptScan => 'ပြေစာ စကင်ဖတ်ရန်';
+
+  @override
+  String get receiptReview => 'ပြေစာကို စစ်ဆေးပါ';
+
+  @override
+  String get receiptSource => 'ပြေစာ ရွေးပါ';
+
+  @override
+  String get receiptShare =>
+      'ယာဉ်ကို ကြည့်ခွင့်ရှိသူများက သိမ်းထားသော ပြေစာများကို မြင်နိုင်ပါသည်။';
+
+  @override
+  String get receiptCrop => 'ဖြတ်ရန် သို့မဟုတ် လှည့်ရန်';
+
+  @override
+  String get receiptRead => 'ပြေစာ ဖတ်ရန်';
+
+  @override
+  String get receiptManual => 'မှတ်တမ်း အမျိုးအစား ရွေးပါ';
+
+  @override
+  String get receiptUnreadable =>
+      'အချက်အလက် မဖတ်နိုင်ပါ။ မှတ်တမ်းအမျိုးအစား ရွေးပြီး ကိုယ်တိုင် ထည့်ပါ။';
+
+  @override
+  String get receiptDuplicate => 'ပြေစာကို တွဲထားပြီး ဖြစ်သည်';
+
+  @override
+  String get receiptView => 'ရှိပြီးသားကို ကြည့်ရန်';
+
+  @override
+  String get receiptAnyway => 'ဆက်လုပ်ရန်';
+
+  @override
+  String get receiptResume => 'ပြေစာ ဆက်လုပ်ရန်';
+
+  @override
+  String get receiptDiscard => 'ပြေစာ မူကြမ်းကို ဖျက်မလား။';
+
+  @override
+  String get receiptProblem =>
+      'ပြေစာကို ဖွင့်မရပါ။ ဖိုင်နှင့် ချိတ်ဆက်မှုကို စစ်ဆေးပါ သို့မဟုတ် အခြားဖိုင်ကို ရွေးပါ။';
+
+  @override
+  String get receiptCheck =>
+      'မသိမ်းမီ အမှတ်အသားပြထားသော တန်ဖိုးများကို ပြေစာနှင့် စစ်ဆေးပါ။';
+
+  @override
+  String get receiptMerchant => 'ဆိုင်အမည်';
+
+  @override
+  String get receiptTax => 'အခွန်';
+
+  @override
+  String get receiptPrice => 'တစ်ယူနစ်ဈေး';
+
+  @override
+  String get receiptRows => 'ပစ္စည်းစာရင်း';
+
+  @override
+  String get receiptContinue => 'ဆက်လုပ်ရန်';
+
+  @override
+  String get receiptEmpty => 'ဤယာဉ်အတွက် ရွေးနိုင်သော စာရွက်စာတမ်း မရှိပါ။';
+
+  @override
+  String get receiptNoAccess => 'မှတ်တမ်း ထည့်နိုင်သည့် ယာဉ် ရွေးပါ။';
+
+  @override
+  String get receiptPage => 'စာမျက်နှာ';
+
+  @override
+  String get receiptUnit => 'ယူနစ်';
+
+  @override
+  String get receiptDescription => 'ဖော်ပြချက်';
+
+  @override
+  String get receiptGallery => 'ဓာတ်ပုံများ';
+
+  @override
+  String get receiptCheckField => 'စစ်ဆေးပါ';
+
+  @override
+  String get receiptPreview => 'ပြေစာ ကြည့်ရန်';
+
+  @override
+  String get receiptLimit => '15 MB အထိ PDF ဖိုင်ကို ရွေးပါ။';
+
+  @override
+  String get receiptInvalid => 'ရက်စွဲနှင့် ကိန်းဂဏန်းများကို စစ်ဆေးပါ။';
+
+  @override
+  String get receiptReading => 'ပြေစာ ဖတ်နေပါသည်…';
+
+  @override
+  String get receiptConfirm =>
+      'အမှတ်အသားပြထားသော တန်ဖိုးများကို စစ်ဆေးပြီးပါပြီ';
+
+  @override
+  String get receiptNote =>
+      'အခွန်နှင့် တစ်ယူနစ်ဈေးကို စစ်ဆေးရန်သာ ပြထားပါသည်။ မူရင်းပြေစာကို တွဲထားပါမည်။';
 }

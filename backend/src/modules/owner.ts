@@ -41,6 +41,7 @@ import { assertPersonalGarageAllowed } from "../lib/personal-garage.js";
 import {
   loadService,
   publicDoc,
+  publicDocumentLink,
   publicExpense,
   publicFuelLog,
   publicPart,
@@ -1318,28 +1319,55 @@ async function recordVehicleScopedChange(
     return payload;
   });
 
-  const documentLinkBody = z.array(z.object({ kind: z.enum(["service_record", "fuel_log"]), record_id: uuid })).max(100);
+  const documentLinkBody = z.array(z.object({ kind: z.enum(["service_record", "fuel_log", "expense"]), record_id: uuid })).max(100);
   type DocumentLinkInput = z.infer<typeof documentLinkBody>[number];
   async function checkLink(request: FastifyRequest, vehicleId: string, link: DocumentLinkInput) {
+    if (link.kind === "expense") {
+      const expense = await loadExpenseFor(db(), uid(request), link.record_id, "write");
+      if (expense.vehicleId !== vehicleId) throw new AppError(422, "invalid_attachment", "Attachments must belong to the same vehicle");
+      return expense;
+    }
     const record = link.kind === "service_record"
       ? await loadServiceRecordFor(db(), uid(request), link.record_id, "write")
       : await loadFuelLogFor(db(), uid(request), link.record_id, "write");
     if (record.vehicleId !== vehicleId) throw new AppError(422, "invalid_attachment", "Attachments must belong to the same vehicle");
   }
+  async function assertIndependentExpense(expense: typeof expenses.$inferSelect) {
+    if (!expense.sourceId && !expense.sourceKind) {
+      // Personal logs create the expense with the source ID but without source metadata.
+      const [source] = await db().select({ id: serviceRecords.id }).from(serviceRecords)
+        .where(and(eq(serviceRecords.id, expense.id), eq(serviceRecords.vehicleId, expense.vehicleId), currentRecord(serviceRecords)))
+        .unionAll(db().select({ id: fuelLogs.id }).from(fuelLogs)
+          .where(and(eq(fuelLogs.id, expense.id), eq(fuelLogs.vehicleId, expense.vehicleId), currentRecord(fuelLogs))));
+      if (!source) return;
+    }
+    throw new AppError(409, "derived_expense", "Attach the receipt to the source service or fuel log");
+  }
+  async function expenseDocument(expenseId: string) {
+    const [link] = await db().select({ id: documentLinks.documentId }).from(documentLinks)
+      .where(eq(documentLinks.expenseId, expenseId));
+    return link?.id;
+  }
   async function replaceDocumentLinks(request: FastifyRequest, documentId: string, vehicleId: string, next: DocumentLinkInput[]) {
     const current = await db().select().from(documentLinks).where(eq(documentLinks.documentId, documentId));
     const key = (link: DocumentLinkInput) => `${link.kind}:${link.record_id}`;
-    const old = current.map(link => ({ kind: link.serviceRecordId ? "service_record" as const : "fuel_log" as const, record_id: (link.serviceRecordId ?? link.fuelLogId)! }));
-    const before = new Set(old.map(key)), after = new Set(next.map(key));
-    for (const link of [...old.filter(link => !after.has(key(link))), ...next.filter(link => !before.has(key(link)))]) await checkLink(request, vehicleId, link);
+    const before = new Set(current.map(link => key(publicDocumentLink(link)))), after = new Set(next.map(key));
     for (const link of current) {
-      const entry = { kind: link.serviceRecordId ? "service_record" as const : "fuel_log" as const, record_id: (link.serviceRecordId ?? link.fuelLogId)! };
-      if (!after.has(key(entry))) await db().delete(documentLinks).where(eq(documentLinks.id, link.id));
+      const entry = publicDocumentLink(link);
+      if (after.has(key(entry))) continue;
+      await checkLink(request, vehicleId, entry);
+      await db().delete(documentLinks).where(eq(documentLinks.id, link.id));
     }
     for (const link of next) if (!before.has(key(link))) {
+      const expense = await checkLink(request, vehicleId, link);
+      if (expense) await assertIndependentExpense(expense);
+      if (expense && (expense.receiptMediaId || await expenseDocument(expense.id))) {
+        throw new AppError(409, "receipt_exists", "Remove the current expense receipt first");
+      }
       await db().insert(documentLinks).values({ id: newId(), documentId,
+        expenseId: expense?.id ?? null,
         serviceRecordId: link.kind === "service_record" ? link.record_id : null,
-        fuelLogId: link.kind === "fuel_log" ? link.record_id : null }).onConflictDoNothing();
+        fuelLogId: link.kind === "fuel_log" ? link.record_id : null });
       before.add(key(link));
     }
   }
@@ -1451,7 +1479,7 @@ async function recordVehicleScopedChange(
     if (row) {
       await loadDocumentFor(db(), uid(request), documentId, "write");
       const linked = await publicDoc(db(), row);
-      for (const link of linked.links) await checkLink(request, row.vehicleId, link as DocumentLinkInput);
+      for (const link of linked.links) await checkLink(request, row.vehicleId, link);
       if (row.mediaId) {
         // Older clients stored a direct receipt pointer. Explicit file deletion
         // must clear that pointer as well as the new reusable links.
@@ -1566,6 +1594,9 @@ async function recordVehicleScopedChange(
     const current = await publicExpense(db(), expenseId);
     if (!current) throw new AppError(404, "not_found", "Expense not found");
     const body = expenseBody.partial().parse(request.body ?? {});
+    if (body.receipt_media_id && await expenseDocument(expenseId)) {
+      throw new AppError(409, "receipt_exists", "Remove the linked expense receipt first");
+    }
     await db()
       .update(expenses)
       .set({
@@ -1601,7 +1632,13 @@ async function recordVehicleScopedChange(
     if (current) {
       await loadExpenseFor(db(), uid(request), expenseId, "write");
       await db().delete(expenseParts).where(eq(expenseParts.expenseId, expenseId));
+      const documentId = await expenseDocument(expenseId);
       await db().delete(expenses).where(and(eq(expenses.id, expenseId), currentRecord(expenses)));
+      if (documentId && !organizationScoped) {
+        const [doc] = await db().select().from(documents).where(and(eq(documents.id, documentId), currentRecord(documents)));
+        if (doc) await recordVehicleScopedChange(db(), { actorUserId: uid(request), vehicleId: doc.vehicleId,
+          entityType: "document", entityId: doc.id, op: "upsert", payload: await publicDoc(db(), doc) });
+      }
       await recordVehicleScopedChange(db(), { actorUserId: uid(request), vehicleId: current.vehicle_id, entityType: "expense", entityId: expenseId, op: "delete", payload: { id: expenseId } });
     }
     reply.code(204); return null;

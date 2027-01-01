@@ -1,4 +1,8 @@
+import 'package:dco_mobile/features/documents/presentation/widgets/log_attachments.dart';
+import 'package:dco_mobile/features/documents/providers.dart';
+import 'package:dco_mobile/features/receipts/domain/receipt_handoff.dart';
 import 'package:dco_mobile/features/trips/trip_repository.dart';
+
 import 'dart:io';
 
 import 'package:dco_mobile/core/media/attachment_image_compressor.dart';
@@ -36,11 +40,13 @@ class ExpenseFormScreen extends ConsumerStatefulWidget {
     this.expenseId,
     this.tripId,
     this.renewal,
+    this.receipt,
   }) : assert(renewal == null || (expenseId == null && tripId == null));
 
   final String? expenseId;
   final String? tripId;
   final Document? renewal;
+  final ReceiptHandoff? receipt;
 
   bool get isEditing => expenseId != null;
 
@@ -49,8 +55,11 @@ class ExpenseFormScreen extends ConsumerStatefulWidget {
 }
 
 class _ExpenseFormScreenState extends ConsumerState<ExpenseFormScreen> {
+  final _attachments = GlobalKey<LogAttachmentsState>();
   bool _attachTrip = true;
-  bool get _eligibleTripCategory => _category == ExpenseCategory.tolls || _category == ExpenseCategory.parking;
+  bool get _eligibleTripCategory =>
+      _category == ExpenseCategory.tolls ||
+      _category == ExpenseCategory.parking;
   String? _recordCurrency;
   final _categoryLabel = TextEditingController();
   final _amount = TextEditingController();
@@ -80,7 +89,15 @@ class _ExpenseFormScreenState extends ConsumerState<ExpenseFormScreen> {
 
   Future<void> _hydrate() async {
     final renewal = widget.renewal;
-    if (renewal != null) {
+    final scan = widget.receipt?.draft;
+    if (scan != null) {
+      _incurredOn = scan.date ?? _incurredOn;
+      _date.text = DateFormat.yMMMd().format(_incurredOn);
+      _category = scan.expenseCategory;
+      _categoryLabel.text = _category?.label ?? '';
+      _notes.text = scan.merchant ?? '';
+      _amount.text = scan.cost ?? '';
+    } else if (renewal != null) {
       _notes.text = renewal.name;
       _category = renewal.category == DocumentCategory.insurance
           ? ExpenseCategory.insurance
@@ -152,6 +169,8 @@ class _ExpenseFormScreenState extends ConsumerState<ExpenseFormScreen> {
 
   Future<void> _save() async {
     if (_saving || _processing) return;
+    final attachments = _attachments.currentState;
+    if (widget.receipt != null && attachments == null) return;
     final draft = _draftOrNull();
     if (draft == null) return;
     final vehicle = ref.read(activeVehicleProvider).valueOrNull;
@@ -171,33 +190,54 @@ class _ExpenseFormScreenState extends ConsumerState<ExpenseFormScreen> {
     _draftFiles.beginSave();
     try {
       final repo = ref.read(expenseRepositoryProvider);
-      Expense? created;
-      if (widget.isEditing) {
-        await repo.update(
-          userId: currentUserId,
-          expenseId: widget.expenseId!,
-          draft: draft,
-        );
-        _draftFiles.retain(_receiptPath);
-        if (mounted) {
-          ref.read(analyticsProvider).track(AnalyticsEvent.expenseUpdated);
+      Future<Expense?> writeExpense() async {
+        await widget.receipt?.consume(ref, vehicle.id);
+        if (widget.isEditing) {
+          await repo.update(
+            userId: currentUserId,
+            expenseId: widget.expenseId!,
+            draft: draft,
+          );
+          await attachments?.save(currentUserId, widget.expenseId!);
+          return null;
         }
-      } else {
-        created = await repo.add(
+        final created = await repo.add(
           userId: currentUserId,
           vehicleId: vehicle.id,
           draft: draft,
         );
-        _draftFiles.retain(_receiptPath);
-        if (_attachTrip && _eligibleTripCategory && widget.tripId != null && mounted) {
+        await attachments?.save(currentUserId, created.id);
+        return created;
+      }
+
+      final created = attachments == null
+          ? await writeExpense()
+          : await ref.read(recordDatabaseProvider).transaction(writeExpense);
+      _draftFiles.retain(_receiptPath);
+      if (created == null) {
+        if (mounted) {
+          ref.read(analyticsProvider).track(AnalyticsEvent.expenseUpdated);
+        }
+      } else {
+        if (_attachTrip &&
+            _eligibleTripCategory &&
+            widget.tripId != null &&
+            mounted) {
           try {
             final trips = ref.read(tripRepositoryProvider);
             final trip = await trips?.read(widget.tripId!);
-            if (trip?.vehicleId != vehicle.id) throw StateError('Trip vehicle changed');
+            if (trip?.vehicleId != vehicle.id) {
+              throw StateError('Trip vehicle changed');
+            }
             await trips!.linkCreated(widget.tripId!, 'expense', created.id);
           } catch (_) {
-            if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text(AppLocalizations.of(context)!.tripLinkFailed)));
+            if (mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(AppLocalizations.of(context)!.tripLinkFailed),
+                ),
+              );
+            }
           }
         }
         if (mounted) {
@@ -213,6 +253,12 @@ class _ExpenseFormScreenState extends ConsumerState<ExpenseFormScreen> {
       }
     } on ExpenseFailure catch (failure) {
       if (mounted) setState(() => _formError = failure.message);
+    } catch (_) {
+      if (mounted) {
+        setState(
+          () => _formError = AppLocalizations.of(context)!.registerErrorGeneric,
+        );
+      }
     } finally {
       await _draftFiles.endSave();
       if (mounted) setState(() => _saving = false);
@@ -274,7 +320,7 @@ class _ExpenseFormScreenState extends ConsumerState<ExpenseFormScreen> {
     final initial = _incurredOn.isAfter(lastDate) ? lastDate : _incurredOn;
     final picked = await showDatePicker(
       context: context,
-      initialDate: initial,
+      initialDate: initial.year < 1900 ? now : initial,
       firstDate: DateTime(1900),
       lastDate: lastDate,
     );
@@ -525,6 +571,13 @@ class _ExpenseFormScreenState extends ConsumerState<ExpenseFormScreen> {
       );
     }
 
+    if (widget.receipt != null &&
+        (!widget.receipt!.validFor(ref, vehicle.id) || !canWrite)) {
+      return Scaffold(
+        appBar: AppBar(),
+        body: Center(child: Text(s.receiptNoAccess)),
+      );
+    }
     if (widget.renewal != null && widget.renewal!.vehicleId != vehicle.id) {
       return Scaffold(
         appBar: AppBar(title: Text(s.expenseFormAddTitle)),
@@ -545,6 +598,17 @@ class _ExpenseFormScreenState extends ConsumerState<ExpenseFormScreen> {
       );
     }
 
+    final documents = widget.isEditing
+        ? ref.watch(documentsForVehicleProvider(vehicle.id))
+        : null;
+    final linked =
+        documents?.valueOrNull?.any(
+          (doc) => doc.links.any(
+            (link) =>
+                link.kind == 'expense' && link.recordId == widget.expenseId,
+          ),
+        ) ??
+        false;
     return Scaffold(
       appBar: AppBar(
         title: Text(
@@ -554,19 +618,23 @@ class _ExpenseFormScreenState extends ConsumerState<ExpenseFormScreen> {
       body: Column(
         children: [
           Expanded(
-            child: ListView(
+            child: LogFormBody(
+                scanning: widget.receipt != null,
               padding: EdgeInsets.all(tokens.space.s5),
               children: [
                 Text(
                   vehicle.displayName,
-                  style: Theme.of(
-                    context,
-                  ).textTheme.bodySmall?.copyWith(color: tokens.text.caption),
+                  style: Theme.of(context).textTheme.bodySmall
+                      ?.copyWith(color: tokens.text.caption),
                 ),
                 SizedBox(height: tokens.space.s4),
                 if (widget.tripId != null && _eligibleTripCategory)
-                  CheckboxListTile(value: _attachTrip, title: Text(s.tripAttachToTrip),
-                    onChanged: (value) => setState(() => _attachTrip = value ?? false)),
+                  CheckboxListTile(
+                    value: _attachTrip,
+                    title: Text(s.tripAttachToTrip),
+                    onChanged: (value) =>
+                        setState(() => _attachTrip = value ?? false),
+                  ),
                 DcoTextField(
                   key: const Key('expense-category'),
                   label: s.expenseFormCategory,
@@ -631,18 +699,36 @@ class _ExpenseFormScreenState extends ConsumerState<ExpenseFormScreen> {
                   const LinearProgressIndicator(),
                   Text(s.attachmentProcessing),
                 ],
-                IgnorePointer(
-                  ignoring: _processing || _saving,
-                  child: _ReceiptPicker(
-                    path: _receiptPath,
-                    onAdd: _chooseReceiptSource,
-                    onRemove: () => setState(() {
-                      _draftFiles.discard(_receiptPath);
-                      _receiptPath = null;
-                      _receiptMediaId = null;
-                    }),
+                if (widget.receipt != null || linked)
+                  LogAttachments(
+                    key: _attachments,
+                    kind: 'expense',
+                    category: DocumentCategory.receipt,
+                    vehicleId: vehicle.id,
+                    recordId: widget.expenseId,
+                    receipt: widget.receipt,
+                    readOnly: _saving || !canWrite,
+                    onChanged: () => setState(() {}),
+                  )
+                else if (documents != null && !documents.hasValue)
+                  Text(
+                    documents.hasError
+                        ? s.documentsLoadError
+                        : s.attachmentProcessing,
+                  )
+                else
+                  IgnorePointer(
+                    ignoring: _processing || _saving,
+                    child: _ReceiptPicker(
+                      path: _receiptPath,
+                      onAdd: _chooseReceiptSource,
+                      onRemove: () => setState(() {
+                        _draftFiles.discard(_receiptPath);
+                        _receiptPath = null;
+                        _receiptMediaId = null;
+                      }),
+                    ),
                   ),
-                ),
                 SizedBox(height: tokens.space.s5),
                 Text(
                   s.expenseFormPartsSection,
