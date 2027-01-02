@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:dio/dio.dart';
+
 import 'package:dco_mobile/core/database/app_database.dart';
 import 'package:drift/drift.dart';
 import 'package:dco_mobile/core/providers.dart';
@@ -105,4 +107,45 @@ final documentFileTypeProvider = StreamProvider.autoDispose
       } catch (_) {
         // Unknown files remain visible under All until metadata is available.
       }
+    });
+
+/// Driver expenses can have an ID distinct from their originating log.
+final expenseDocumentSourceProvider = StreamProvider.autoDispose
+    .family<DocumentLink?, String>((ref, expenseId) {
+      if (ref.watch(driverOrganizationIdProvider) == null) {
+        return Stream.value(null);
+      }
+      final db = ref.watch(recordDatabaseProvider);
+      return (db.select(db.appMeta)
+            ..where((row) => row.key.equals('org_record:expense:$expenseId')))
+          .watchSingleOrNull()
+          .map((row) {
+            if (row?.value == null) return null;
+            final data = jsonDecode(row!.value!) as Map<String, dynamic>;
+            final kind = data['source_kind'];
+            final id = data['source_id'];
+            if (id is! String ||
+                (kind != 'service_record' && kind != 'fuel_log')) {
+              return null;
+            }
+            return DocumentLink(kind: kind as String, recordId: id);
+          });
+    });
+
+/// Legacy receipt photos have a media ID but no document row to cache against.
+final legacyReceiptImageProvider = FutureProvider.autoDispose
+    .family<Uint8List, String>((ref, id) async {
+      final org = ref.watch(driverOrganizationIdProvider);
+      final user = ref.watch(currentUserIdProvider);
+      if (user == null) throw StateError('Signed out');
+      final dio = ref.watch(dioProvider);
+      final url = org == null
+          ? (await ref.watch(mediaApiProvider).get(id)).downloadUrl
+          : '/organizations/$org/media/$id/content';
+      if (url == null) throw StateError('Receipt unavailable');
+      final response = await dio.get<Uint8List>(
+        url,
+        options: Options(responseType: ResponseType.bytes),
+      );
+      return response.data!;
     });

@@ -1,11 +1,9 @@
-import '../../features/receipts/presentation/receipt_screen.dart';
-import 'routes.dart';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../features/onboarding/presentation/widgets/tour_overlay.dart';
+import '../../features/receipts/presentation/receipt_sheet.dart';
 import '../../generated/app_localizations.dart';
 import '../onboarding/tour_targets.dart';
 import '../theme/dco_tokens.dart';
@@ -91,24 +89,7 @@ class _AppShellState extends ConsumerState<AppShell> {
                           foregroundColor: tokens.button.primary.text,
                         ),
                         icon: const Icon(Icons.add_rounded, size: 30),
-                        onPressed: () async {
-                          final scan = await showModalBottomSheet<bool>(
-                            context: context,
-                            showDragHandle: true,
-                            builder: (ctx) => SafeArea(
-                              child: ListTile(
-                                leading: const Icon(
-                                  Icons.document_scanner_outlined,
-                                ),
-                                title: Text(s.receiptScan),
-                                onTap: () => Navigator.pop(ctx, true),
-                              ),
-                            ),
-                          );
-                          if (scan == true && context.mounted) {
-                            context.push(AppRoutes.receiptScan);
-                          }
-                        },
+                        onPressed: () => showReceiptSheet(context),
                       ),
                     ),
                   ],

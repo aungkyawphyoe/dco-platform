@@ -78,7 +78,8 @@ void main(){
       tester.view.physicalSize=const Size(320,640);tester.view.devicePixelRatio=1;
       addTearDown(tester.view.resetPhysicalSize);addTearDown(tester.view.resetDevicePixelRatio);
       final catalog=[FuelCatalogType(id:'d',userId:'owner',name:'Diesel',kind:FuelCatalogKind.liquid,unit:'L',createdAt:DateTime(2026),updatedAt:DateTime(2026))];
-      final draft=ReceiptParser().parse('Diesel\n20 L\nTotal 54300',catalog:catalog);
+      final mileage = locale == 'en' ? ' km' : '';
+      final draft=ReceiptParser().parse('Diesel\n20 L\nTotal 54300\nOdometer 12345$mileage',catalog:catalog);
       ReceiptDraft? reviewed;
       final dark=locale=='my';
       await tester.pumpWidget(MaterialApp(theme:ThemeData(brightness:dark?Brightness.dark:Brightness.light,extensions:[dark?DcoTokens.asciiGarageDark:DcoTokens.asciiGarageLight]),locale:Locale(locale),localizationsDelegates:AppLocalizations.localizationsDelegates,supportedLocales:AppLocalizations.supportedLocales,home:Scaffold(body:Column(children:[
@@ -87,12 +88,18 @@ void main(){
       ]))));
       await tester.pumpAndSettle();
       final s=AppLocalizations.of(tester.element(find.byType(ReceiptReview)))!;
+      expect(find.text(s.serviceDetailMileage), findsNothing);
+      expect(find.text(s.receiptUnit), findsOneWidget);
+      expect(find.text('L'), findsOneWidget);
+      expect(find.byType(CheckboxListTile), findsNothing);
       await tester.enterText(find.widgetWithText(TextField,'54300'),'57000');
       await tester.ensureVisible(find.text(s.receiptContinue));
       await tester.tap(find.text(s.receiptContinue));
       await tester.pumpAndSettle();
       expect(reviewed?.cost,'57000');
       expect(reviewed?.fuelTypeId,'d');
+      expect(reviewed?.odometer, '12345');
+      expect(reviewed?.odometerUnit, locale == 'en' ? 'km' : null);
       expect(tester.takeException(),isNull);
     });
   }

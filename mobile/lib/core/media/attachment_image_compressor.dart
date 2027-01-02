@@ -103,12 +103,20 @@ final attachmentImagePickerProvider = Provider<AttachmentImagePicker>(
 
 class AttachmentImagePicker {
   Future<File?> pick(ImageSource source, {required String folder}) async {
-    // Decode/encode once in our compressor, not once here and again afterward.
+    final file = await pickOriginal(source);
+    if (file == null) return null;
+    return compress(file, folder: folder);
+  }
+
+  Future<File?> pickOriginal(ImageSource source) async {
     final picked = await ImagePicker().pickImage(source: source);
-    if (picked == null) return null;
+    return picked == null ? null : File(picked.path);
+  }
+
+  Future<File> compress(File source, {required String folder}) async {
     final root = await getApplicationDocumentsDirectory();
     return const AttachmentImageCompressor().compress(
-      File(picked.path),
+      source,
       Directory('${root.path}/$folder'),
     );
   }

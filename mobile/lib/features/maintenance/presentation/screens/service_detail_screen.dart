@@ -1,3 +1,4 @@
+import 'package:dco_mobile/features/documents/presentation/widgets/history_attachments.dart';
 import 'package:dco_mobile/core/widgets/delete_record_action.dart';
 import 'package:dco_mobile/core/providers.dart';
 import 'package:dco_mobile/core/router/routes.dart';
@@ -173,6 +174,14 @@ class ServiceDetailScreen extends ConsumerWidget {
                   ),
                 ),
               ],
+              HistoryAttachments(
+                vehicleId: record.vehicleId,
+                kind: 'service_record',
+                recordId: record.id,
+                receiptPath: record.receiptLocalPath,
+                receiptMediaId: record.receiptMediaId,
+                createdAt: record.createdAt,
+              ),
             ],
           );
         },

@@ -1,3 +1,4 @@
+import 'package:dco_mobile/features/documents/presentation/widgets/history_attachments.dart';
 import 'package:dco_mobile/core/widgets/delete_record_action.dart';
 import 'package:dco_mobile/core/providers.dart';
 import 'package:dco_mobile/core/router/routes.dart';
@@ -127,6 +128,12 @@ class FuelLogDetailScreen extends ConsumerWidget {
                 MoneyFormat.labeled(log.cost, log.currency),
               ),
               _kv(context, s.loggedBy, nameAsync.valueOrNull ?? '—'),
+              HistoryAttachments(
+                vehicleId: log.vehicleId,
+                kind: 'fuel_log',
+                recordId: log.id,
+                createdAt: log.createdAt,
+              ),
             ],
           );
         },

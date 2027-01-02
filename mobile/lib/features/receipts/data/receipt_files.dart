@@ -46,6 +46,7 @@ Future<Document?> duplicateReceipt(
   List<Document> documents,
 ) async {
   if (selected != null && selected.links.isNotEmpty) return selected;
+  if (documents.isEmpty) return null;
   final size = await file.length();
   Hash? digest;
   for (final doc in documents) {

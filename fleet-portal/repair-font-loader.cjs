@@ -1,4 +1,4 @@
-const { readFileSync, writeFileSync } = require("node:fs");
+const { readFileSync, writeFileSync } = process.getBuiltinModule("node:fs");
 const path = require.resolve("next/dist/compiled/@next/font/dist/google/loader.js");
 const contents = readFileSync(path, "utf8");
 const original = String.raw`const ext = /\.(woff|woff2|eot|ttf|otf)$/.exec(googleFontFileUrl)[1];`;

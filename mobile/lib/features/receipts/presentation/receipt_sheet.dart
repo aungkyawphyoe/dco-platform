@@ -32,8 +32,23 @@ const receiptScanningEnabled = bool.fromEnvironment(
   defaultValue: true,
 );
 
-class ReceiptScreen extends ConsumerWidget {
-  const ReceiptScreen({super.key});
+Future<void> showReceiptSheet(BuildContext context) =>
+    showModalBottomSheet<void>(
+      context: context,
+      useRootNavigator: true,
+      useSafeArea: true,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (context) => Padding(
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.viewInsetsOf(context).bottom,
+        ),
+        child: const SafeArea(top: false, child: _ReceiptSheet()),
+      ),
+    );
+
+class _ReceiptSheet extends ConsumerWidget {
+  const _ReceiptSheet();
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = AppLocalizations.of(context)!;
@@ -46,28 +61,26 @@ class ReceiptScreen extends ConsumerWidget {
         vehicle.archived ||
         !ref.watch(vehicleAccessProvider(vehicle)).canCreate) {
       final vehicles = ref.watch(garageVehiclesProvider).valueOrNull ?? [];
-      return Scaffold(
-        appBar: AppBar(title: Text(s.receiptScan)),
-        body: active.isLoading
-            ? const Center(child: CircularProgressIndicator())
-            : ListView(
-                padding: const EdgeInsets.all(16),
-                children: [
-                  Text(s.receiptNoAccess),
-                  for (final v in vehicles)
-                    if (!v.archived &&
-                        ref.watch(vehicleAccessProvider(v)).canCreate)
-                      ListTile(
-                        title: Text(v.displayName),
-                        onTap: () => ref.read(setActiveVehicleProvider)(v.id),
-                      ),
-                  TextButton(
-                    onPressed: () => context.push(AppRoutes.garage),
-                    child: Text(s.navGarage),
-                  ),
-                ],
-              ),
-      );
+      return active.isLoading
+          ? const LinearProgressIndicator()
+          : ListView(
+              shrinkWrap: true,
+              padding: const EdgeInsets.all(16),
+              children: [
+                Text(s.receiptNoAccess),
+                for (final v in vehicles)
+                  if (!v.archived &&
+                      ref.watch(vehicleAccessProvider(v)).canCreate)
+                    ListTile(
+                      title: Text(v.displayName),
+                      onTap: () => ref.read(setActiveVehicleProvider)(v.id),
+                    ),
+                TextButton(
+                  onPressed: () => context.push(AppRoutes.garage),
+                  child: Text(s.navGarage),
+                ),
+              ],
+            );
     }
     final db = ref.watch(recordDatabaseProvider);
     return _Scan(
@@ -93,7 +106,9 @@ class _ScanState extends ConsumerState<_Scan> {
   AppLocalizations get s => AppLocalizations.of(context)!;
   bool get canRefuel => fuelLogKindFor(widget.vehicle) == FuelLogKind.refuel;
   bool get active => mounted && store.valid(ref);
-  File? original, preview;
+  // Photos stay in preview until we need the final bytes for duplicate checks.
+  File? attachment, preview;
+  bool get isPdf => attachment?.path.toLowerCase().endsWith('.pdf') ?? false;
   Document? selected;
   int page = 0, pages = 1;
   ReceiptDraft? draft;
@@ -151,8 +166,8 @@ class _ScanState extends ConsumerState<_Scan> {
     if (m['document'] != null) {
       await openDocument(m['document']);
     } else {
-      original = File(m['path']);
-      if (!await original!.exists()) throw StateError('Missing file');
+      attachment = File(m['path']);
+      if (!await attachment!.exists()) throw StateError('Missing file');
     }
     if (!mounted || !active) return;
     await prepare(m['page']);
@@ -188,7 +203,7 @@ class _ScanState extends ConsumerState<_Scan> {
         doc.vehicleId != store.vehicleId) {
       throw StateError('Missing document');
     }
-    original = File(path);
+    attachment = File(path);
     selected = doc;
   }
 
@@ -235,33 +250,28 @@ class _ScanState extends ConsumerState<_Scan> {
       );
       if (id == null || !active) return;
       await openDocument(id);
+    } else if (source == 'pdf') {
+      final files = await FilePicker.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: ['pdf'],
+      );
+      if (files.isEmpty || files.first.path == null) return;
+      attachment = await importReceiptPdf(File(files.first.path!));
+      await owned.add(attachment!.path);
     } else {
-      final File? file;
-      if (source == 'pdf') {
-        final files = await FilePicker.pickFiles(
-          type: FileType.custom,
-          allowedExtensions: ['pdf'],
-        );
-        if (files.isEmpty || files.first.path == null) return;
-        file = await importReceiptPdf(File(files.first.path!));
-      } else {
-        file = await ref
-            .read(attachmentImagePickerProvider)
-            .pick(
-              source == 'camera' ? ImageSource.camera : ImageSource.gallery,
-              folder: 'documents',
-            );
-      }
-      if (file == null) return;
-      await owned.add(file.path);
-      original = file;
+      preview = await ref
+          .read(attachmentImagePickerProvider)
+          .pickOriginal(
+            source == 'camera' ? ImageSource.camera : ImageSource.gallery,
+          );
+      return;
     }
     if (active) await prepare(0);
   }
 
   Future<void> prepare(int index) async {
-    final file = original!;
-    if (!file.path.toLowerCase().endsWith('.pdf')) {
+    final file = attachment!;
+    if (!isPdf) {
       preview = file;
       return;
     }
@@ -276,7 +286,7 @@ class _ScanState extends ConsumerState<_Scan> {
   Future<void> crop() async {
     final result = await ImageCropper().cropImage(
       sourcePath: preview!.path,
-      compressQuality: 95,
+      compressFormat: ImageCompressFormat.png,
       uiSettings: [
         AndroidUiSettings(toolbarTitle: s.receiptCrop),
         IOSUiSettings(title: s.receiptCrop),
@@ -286,6 +296,11 @@ class _ScanState extends ConsumerState<_Scan> {
     await previews.add(result.path);
     await previews.discard(preview?.path);
     preview = File(result.path);
+    // An edited document image becomes a new attachment. PDFs stay intact.
+    if (!isPdf) {
+      attachment = null;
+      selected = null;
+    }
   }
 
   Future<void> readReceipt() async {
@@ -308,7 +323,7 @@ class _ScanState extends ConsumerState<_Scan> {
     final docs = await ref.read(
       documentsForVehicleProvider(store.vehicleId).future,
     );
-    final match = await duplicateReceipt(original!, selected, docs);
+    final match = await duplicateReceipt(attachment!, selected, docs);
     if (!mounted || !active) return false;
     if (match == null) return true;
     final proceed = await showDialog<bool>(
@@ -344,8 +359,16 @@ class _ScanState extends ConsumerState<_Scan> {
     bool unreadable = false,
   }) async {
     draft = reviewed;
+    if (attachment == null) {
+      final image = await ref
+          .read(attachmentImagePickerProvider)
+          .compress(preview!, folder: 'documents');
+      await owned.add(image.path);
+      if (!active) return;
+      attachment = image;
+    }
     if (!await duplicateWarning() || !active) return;
-    final path = selected == null ? original!.path : null;
+    final path = selected == null ? attachment!.path : null;
     owned.beginSave();
     try {
       revision = await store.checkpoint(
@@ -411,13 +434,13 @@ class _ScanState extends ConsumerState<_Scan> {
         await store.read() == null &&
         mounted &&
         ModalRoute.of(context)?.isCurrent == true) {
-      context.pop();
+      Navigator.of(context).pop();
     }
   }
 
   Future<void> leave() async {
     if (busy) return;
-    if (original != null || revision != null) {
+    if (preview != null || attachment != null || revision != null) {
       final discard = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
@@ -440,12 +463,14 @@ class _ScanState extends ConsumerState<_Scan> {
         ),
         barrierDismissible: false,
       );
-      if (!mounted || discard == false || (discard == null && revision == null)) {
+      if (!mounted ||
+          discard == false ||
+          (discard == null && revision == null)) {
         return;
       }
       if (discard == true && revision != null) await store.discard(revision!);
     }
-    if (mounted) context.pop();
+    if (mounted) Navigator.of(context).pop();
   }
 
   @override
@@ -453,191 +478,195 @@ class _ScanState extends ConsumerState<_Scan> {
     final file = preview;
     final review = draft;
     return PopScope(
-      canPop: !busy && original == null && revision == null,
+      canPop:
+          !busy && preview == null && attachment == null && revision == null,
       onPopInvokedWithResult: (popped, _) {
         if (!popped) leave();
       },
-      child: Scaffold(
-        appBar: AppBar(
-          leading: BackButton(onPressed: leave),
-          title: Text(review == null ? s.receiptScan : s.receiptReview),
-        ),
-        body: SafeArea(
-          child: Column(
-            children: [
-              if (error != null)
-                Padding(
-                  padding: const EdgeInsets.all(12),
-                  child: Text(
-                    error!,
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.error,
+      child: Column(
+        mainAxisSize: file == null ? MainAxisSize.min : MainAxisSize.max,
+        children: [
+          if (file != null)
+            ListTile(
+              title: Text(
+                review == null ? s.receiptPreview : s.receiptReview,
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
+              trailing: CloseButton(onPressed: leave),
+            ),
+          if (error != null)
+            Padding(
+              padding: const EdgeInsets.all(12),
+              child: Text(
+                error!,
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
+            ),
+          if (file == null)
+            Flexible(
+              child: AbsorbPointer(
+                absorbing: busy,
+                child: ListView(
+                  shrinkWrap: true,
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+                  children: [
+                    Text(
+                      widget.vehicle.displayName,
+                      style: Theme.of(context).textTheme.titleLarge,
                     ),
-                  ),
-                ),
-              if (busy)
-                Expanded(
-                  child: Center(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const CircularProgressIndicator(),
-                        if (file != null) Text(s.receiptReading),
-                      ],
-                    ),
-                  ),
-                )
-              else if (file == null)
-                Expanded(
-                  child: ListView(
-                    padding: const EdgeInsets.all(16),
-                    children: [
+                    const SizedBox(height: 8),
+                    Text(s.receiptShare),
+                    const SizedBox(height: 16),
+                    if (busy) const LinearProgressIndicator(),
+                    if (revision != null || attachment != null) ...[
+                      DcoButton(
+                        label: s.retry,
+                        onPressed: () =>
+                            run(revision == null ? () => prepare(0) : restore),
+                      ),
+                      TextButton(onPressed: leave, child: Text(s.delete)),
+                    ] else ...[
                       Text(
-                        widget.vehicle.displayName,
-                        style: Theme.of(context).textTheme.titleLarge,
+                        s.receiptSource,
+                        style: Theme.of(context).textTheme.titleMedium,
                       ),
-                      const SizedBox(height: 8),
-                      Text(s.receiptShare),
-                      const SizedBox(height: 20),
-                      if (revision != null || original != null) ...[
-                        DcoButton(
-                          label: s.retry,
-                          onPressed: () => run(
-                            revision == null ? () => prepare(0) : restore,
-                          ),
+                      for (final item in [
+                        (
+                          'camera',
+                          s.documentFormCameraOption,
+                          Icons.photo_camera_outlined,
                         ),
-                        TextButton(onPressed: leave, child: Text(s.delete)),
-                      ] else ...[
-                        Text(
-                          s.receiptSource,
-                          style: Theme.of(context).textTheme.titleMedium,
+                        (
+                          'gallery',
+                          s.receiptGallery,
+                          Icons.photo_library_outlined,
                         ),
-                        for (final item in [
-                          (
-                            'camera',
-                            s.documentFormCameraOption,
-                            Icons.photo_camera_outlined,
-                          ),
-                          (
-                            'gallery',
-                            s.receiptGallery,
-                            Icons.photo_library_outlined,
-                          ),
-                          ('pdf', 'PDF', Icons.picture_as_pdf_outlined),
-                          (
-                            'documents',
-                            s.documentsTitle,
-                            Icons.folder_open_outlined,
-                          ),
-                        ])
-                          ListTile(
-                            contentPadding: EdgeInsets.zero,
-                            leading: Icon(item.$3),
-                            title: Text(item.$2),
-                            trailing: const Icon(Icons.chevron_right),
-                            onTap: () => run(() => pick(item.$1)),
-                          ),
-                      ],
+                        ('pdf', 'PDF', Icons.picture_as_pdf_outlined),
+                        (
+                          'documents',
+                          s.documentsTitle,
+                          Icons.folder_open_outlined,
+                        ),
+                      ])
+                        ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          leading: Icon(item.$3),
+                          title: Text(item.$2),
+                          trailing: const Icon(Icons.chevron_right),
+                          onTap: () => run(() => pick(item.$1)),
+                        ),
                     ],
-                  ),
-                )
-              else ...[
-                Flexible(
-                  flex: review == null ? 4 : 1,
-                  child: Semantics(
-                    label: s.receiptPreview,
-                    button: true,
-                    child: GestureDetector(
-                      onTap: () => showDialog<void>(
-                        context: context,
-                        builder: (ctx) => Dialog.fullscreen(
-                          child: Scaffold(
-                            appBar: AppBar(),
-                            body: Center(
-                              child: InteractiveViewer(
-                                maxScale: 8,
-                                child: Image.file(file),
-                              ),
-                            ),
+                  ],
+                ),
+              ),
+            )
+          else if (busy)
+            Expanded(
+              child: Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const CircularProgressIndicator(),
+                    Text(s.receiptReading),
+                  ],
+                ),
+              ),
+            )
+          else ...[
+            Flexible(
+              flex: review == null ? 4 : 1,
+              child: Semantics(
+                label: s.receiptPreview,
+                button: true,
+                child: GestureDetector(
+                  onTap: () => showDialog<void>(
+                    context: context,
+                    builder: (ctx) => Dialog.fullscreen(
+                      child: Scaffold(
+                        appBar: AppBar(),
+                        body: Center(
+                          child: InteractiveViewer(
+                            maxScale: 8,
+                            child: Image.file(file),
                           ),
                         ),
                       ),
-                      child: SizedBox(
-                        width: double.infinity,
-                        child: Image.file(
-                          file,
-                          fit: BoxFit.contain,
-                          cacheWidth: 900,
-                        ),
-                      ),
+                    ),
+                  ),
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: Image.file(
+                      file,
+                      fit: BoxFit.contain,
+                      cacheWidth: 900,
                     ),
                   ),
                 ),
-                if (review != null)
-                  Expanded(
-                    flex: 4,
-                    child: ReceiptReview(
-                      draft: review,
-                      catalog: catalog,
-                      canRefuel: canRefuel,
-                      onContinue: (d, choose) => run(() => proceed(d, choose)),
-                    ),
-                  )
-                else
-                  Flexible(
-                    flex: 3,
-                    child: ListView(
-                      shrinkWrap: true,
-                      padding: const EdgeInsets.all(16),
-                      children: [
-                        if (pages > 1)
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              IconButton(
-                                onPressed: page > 0
-                                    ? () => run(() => prepare(page - 1))
-                                    : null,
-                                icon: const Icon(Icons.chevron_left),
-                              ),
-                              Text('${s.receiptPage} ${page + 1} / $pages'),
-                              IconButton(
-                                onPressed: page + 1 < pages
-                                    ? () => run(() => prepare(page + 1))
-                                    : null,
-                                icon: const Icon(Icons.chevron_right),
-                              ),
-                            ],
+              ),
+            ),
+            if (review != null)
+              Expanded(
+                flex: 4,
+                child: ReceiptReview(
+                  draft: review,
+                  catalog: catalog,
+                  canRefuel: canRefuel,
+                  onContinue: (d, choose) => run(() => proceed(d, choose)),
+                ),
+              )
+            else
+              Flexible(
+                flex: 3,
+                child: ListView(
+                  shrinkWrap: true,
+                  padding: const EdgeInsets.all(16),
+                  children: [
+                    if (pages > 1)
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          IconButton(
+                            onPressed: page > 0
+                                ? () => run(() => prepare(page - 1))
+                                : null,
+                            icon: const Icon(Icons.chevron_left),
                           ),
-                        TextButton.icon(
-                          onPressed: () => run(crop),
-                          icon: const Icon(Icons.crop_rotate),
-                          label: Text(s.receiptCrop),
-                        ),
-                        DcoButton(
-                          label: s.receiptRead,
-                          onPressed: () => run(readReceipt),
-                        ),
-                        TextButton(
-                          onPressed: () => run(
-                            () => proceed(
-                              const ReceiptDraft(
-                                kind: ReceiptKind.unknown,
-                                items: [],
-                                issues: {},
-                              ),
-                              true,
-                            ),
+                          Text('${s.receiptPage} ${page + 1} / $pages'),
+                          IconButton(
+                            onPressed: page + 1 < pages
+                                ? () => run(() => prepare(page + 1))
+                                : null,
+                            icon: const Icon(Icons.chevron_right),
                           ),
-                          child: Text(s.receiptManual),
-                        ),
-                      ],
+                        ],
+                      ),
+                    TextButton.icon(
+                      onPressed: () => run(crop),
+                      icon: const Icon(Icons.crop_rotate),
+                      label: Text(s.receiptCrop),
                     ),
-                  ),
-              ],
-            ],
-          ),
-        ),
+                    DcoButton(
+                      label: s.receiptRead,
+                      onPressed: () => run(readReceipt),
+                    ),
+                    TextButton(
+                      onPressed: () => run(
+                        () => proceed(
+                          const ReceiptDraft(
+                            kind: ReceiptKind.unknown,
+                            items: [],
+                            issues: {},
+                          ),
+                          true,
+                        ),
+                      ),
+                      child: Text(s.receiptManual),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        ],
       ),
     );
   }

@@ -1,5 +1,4 @@
 import '../../features/receipts/domain/receipt_handoff.dart';
-import '../../features/receipts/presentation/receipt_screen.dart';
 import '../../features/fleet_routes/driver_routes_screen.dart';
 import '../../features/trips/trip_log_screen.dart';
 import '../storage/account_lifecycle.dart';
@@ -183,8 +182,6 @@ final goRouterProvider = Provider<GoRouter>((ref) {
       return null;
     },
     routes: [
-      if (receiptScanningEnabled)
-        GoRoute(path: AppRoutes.receiptScan, builder: (context,state)=>const ReceiptScreen()),
       GoRoute(
         path: AppRoutes.pricing,
         builder: (context, state) => const PricingScreen(),

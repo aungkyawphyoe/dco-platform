@@ -23,7 +23,12 @@ import 'package:uuid/uuid.dart';
 /// Keep the attachment editor mounted even when the driver saves from the
 /// top of a long form. Its state owns unsaved files and link changes.
 class LogFormBody extends StatelessWidget {
-  const LogFormBody({super.key, required this.padding, required this.children, required this.scanning});
+  const LogFormBody({
+    super.key,
+    required this.padding,
+    required this.children,
+    required this.scanning,
+  });
   final bool scanning;
   final EdgeInsets padding;
   final List<Widget> children;
@@ -31,10 +36,13 @@ class LogFormBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) => scanning
       ? SingleChildScrollView(
-          padding:padding,
-          child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:children),
+          padding: padding,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: children,
+          ),
         )
-      : ListView(padding:padding,children:children);
+      : ListView(padding: padding, children: children);
 }
 
 /// A draft attachment editor. File bytes stay local until the enclosing form
@@ -62,7 +70,8 @@ class LogAttachments extends ConsumerStatefulWidget {
   ConsumerState<LogAttachments> createState() => LogAttachmentsState();
 }
 
-class LogAttachmentsState extends ConsumerState<LogAttachments> with AutomaticKeepAliveClientMixin {
+class LogAttachmentsState extends ConsumerState<LogAttachments>
+    with AutomaticKeepAliveClientMixin {
   @override
   bool get wantKeepAlive => true;
   final List<DocumentDraft> _files = [];
@@ -462,17 +471,28 @@ class LogAttachmentsState extends ConsumerState<LogAttachments> with AutomaticKe
           Wrap(
             spacing: 8,
             children: [
-              PopupMenuButton<String>(
-                enabled: !_processing,
-                onSelected: _pick,
-                itemBuilder: (_) => const [
-                  PopupMenuItem(value: 'camera', child: Text('Take photo')),
-                  PopupMenuItem(value: 'gallery', child: Text('Choose image')),
-                  PopupMenuItem(value: 'pdf', child: Text('Choose PDF')),
+              MenuAnchor(
+                menuChildren: [
+                  MenuItemButton(
+                    onPressed: () => _pick('camera'),
+                    child: const Text('Take photo'),
+                  ),
+                  MenuItemButton(
+                    onPressed: () => _pick('gallery'),
+                    child: const Text('Choose image'),
+                  ),
+                  MenuItemButton(
+                    onPressed: () => _pick('pdf'),
+                    child: const Text('Choose PDF'),
+                  ),
                 ],
-                child: const Padding(
-                  padding: EdgeInsets.all(12),
-                  child: Text('Upload file'),
+                builder: (context, controller, child) => TextButton(
+                  onPressed: _processing
+                      ? null
+                      : controller.isOpen
+                      ? controller.close
+                      : controller.open,
+                  child: const Text('Upload file'),
                 ),
               ),
               TextButton(

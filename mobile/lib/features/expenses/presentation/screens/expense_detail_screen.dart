@@ -1,5 +1,4 @@
-import 'package:dco_mobile/features/documents/presentation/widgets/log_attachments.dart';
-import 'package:dco_mobile/features/documents/domain/entities/document.dart';
+import 'package:dco_mobile/features/documents/presentation/widgets/history_attachments.dart';
 import 'package:dco_mobile/core/providers.dart';
 import 'package:dco_mobile/core/router/routes.dart';
 import 'package:dco_mobile/core/theme/dco_tokens.dart';
@@ -115,13 +114,13 @@ class ExpenseDetailScreen extends ConsumerWidget {
                   expense.parts.map((part) => part.name).join(', '),
                 ),
               _kv(context, s.loggedBy, nameAsync?.valueOrNull ?? '—'),
-              LogAttachments(
-                kind: 'expense',
-                category: DocumentCategory.receipt,
+              HistoryAttachments(
                 vehicleId: expense.vehicleId,
+                kind: 'expense',
                 recordId: expense.id,
-                readOnly: true,
-                onChanged: () {},
+                receiptPath: expense.receiptLocalPath,
+                receiptMediaId: expense.receiptMediaId,
+                createdAt: expense.createdAt,
               ),
             ],
           );

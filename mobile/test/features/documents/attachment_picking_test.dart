@@ -1,8 +1,10 @@
 import 'dart:async';
 import 'dart:io';
+
 import 'package:image/image.dart' as img;
 import 'package:dco_mobile/core/media/attachment_image_compressor.dart';
 import 'package:dco_mobile/core/providers.dart';
+import 'package:dco_mobile/core/theme/dco_theme.dart';
 import 'package:dco_mobile/core/theme/dco_tokens.dart';
 import 'package:dco_mobile/core/widgets/dco_text_field.dart';
 import 'package:dco_mobile/features/documents/domain/entities/document.dart';
@@ -52,6 +54,56 @@ void main() {
     createdAt: DateTime(2026),
   );
 
+  for (final brightness in Brightness.values) {
+    for (final language in ['en', 'my']) {
+      testWidgets(
+        'Attachment actions match on narrow screens ($brightness, $language)',
+        (tester) async {
+          await tester.binding.setSurfaceSize(const Size(320, 640));
+          addTearDown(() => tester.binding.setSurfaceSize(null));
+          await tester.pumpWidget(
+            ProviderScope(
+              overrides: [
+                documentsForVehicleProvider('car')
+                    .overrideWith((ref) => Stream.value([])),
+              ],
+              child: MaterialApp(
+                theme: buildDcoTheme(brightness),
+                localizationsDelegates: AppLocalizations.localizationsDelegates,
+                supportedLocales: AppLocalizations.supportedLocales,
+                locale: Locale(language),
+                home: Scaffold(
+                  body: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: LogAttachments(
+                      kind: 'fuel_log',
+                      category: DocumentCategory.receipt,
+                      vehicleId: 'car',
+                      onChanged: () {},
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          TextStyle labelStyle(String label) {
+            final button = find.widgetWithText(TextButton, label);
+            expect(tester.getSize(button).height, greaterThanOrEqualTo(44));
+            return DefaultTextStyle.of(tester.element(find.text(label))).style;
+          }
+
+          final upload = labelStyle('Upload file');
+          final choose = labelStyle('Choose from Documents');
+          expect(upload.color, choose.color);
+          expect(upload.fontSize, choose.fontSize);
+          expect(upload.fontWeight, choose.fontWeight);
+          expect(tester.takeException(), isNull);
+        },
+      );
+    }
+  }
+
   for (final screen in ['document', 'expense', 'service_record', 'fuel_log']) {
     for (final outcome in ['failure', 'cancel', 'success', 'leave']) {
       testWidgets('$screen blocks saving while processing; handles $outcome', (
@@ -80,18 +132,15 @@ void main() {
               activeVehicleProvider.overrideWith(
                 (ref) => Stream.value(vehicle),
               ),
-              vehicleByIdProvider(
-                'car',
-              ).overrideWith((ref) => Stream.value(vehicle)),
-              vehicleAccessProvider(
-                vehicle,
-              ).overrideWithValue(VehicleAccess.of(vehicle, 'owner')),
+              vehicleByIdProvider('car')
+                  .overrideWith((ref) => Stream.value(vehicle)),
+              vehicleAccessProvider(vehicle)
+                  .overrideWithValue(VehicleAccess.of(vehicle, 'owner')),
               driverOrganizationIdProvider.overrideWithValue(null),
               currencyProvider.overrideWithValue(AppCurrency.mmk),
               vehiclePartsProvider.overrideWith((ref) => Stream.value([])),
-              documentsForVehicleProvider(
-                'car',
-              ).overrideWith((ref) => Stream.value([])),
+              documentsForVehicleProvider('car')
+                  .overrideWith((ref) => Stream.value([])),
             ],
             child: MaterialApp(
               theme: ThemeData(extensions: [DcoTokens.asciiGarageLight]),
@@ -147,9 +196,8 @@ void main() {
         if (outcome == 'success' || outcome == 'leave') {
           await tester.runAsync(() async {
             directory = await Directory.systemTemp.createTemp('picked-image');
-            generated = await File(
-              '${directory!.path}/prepared.jpg',
-            ).writeAsBytes(img.encodeJpg(img.Image(width: 20, height: 20)));
+            generated = await File('${directory!.path}/prepared.jpg')
+                .writeAsBytes(img.encodeJpg(img.Image(width: 20, height: 20)));
           });
         }
         if (outcome == 'leave') {

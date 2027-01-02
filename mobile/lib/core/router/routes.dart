@@ -1,5 +1,4 @@
 abstract final class AppRoutes {
-  static const receiptScan = '/scan-receipt';
   static const verifyEmail = '/verify-email';
   static const firstVehicle = '/first-vehicle';
   static const accountConnections = '/account-connections';

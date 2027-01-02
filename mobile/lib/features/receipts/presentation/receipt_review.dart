@@ -27,7 +27,7 @@ class ReceiptReview extends StatefulWidget {
 class _ReceiptReviewState extends State<ReceiptReview> {
   final fields = <String, TextEditingController>{};
   final rows = <List<TextEditingController>>[];
-  String? fuel, unit, distance;
+  String? fuel, unit;
   bool confirmed = false, invalid = false;
   ReceiptDraft get original => widget.draft;
   bool get hasFuel =>
@@ -42,13 +42,11 @@ class _ReceiptReviewState extends State<ReceiptReview> {
     final d = original;
     fuel = d.fuelTypeId;
     unit = d.unit;
-    distance = d.odometerUnit;
     for (final entry in {
       'amount': d.amount,
       'cost': d.cost,
       'date': d.date?.toIso8601String().split('T').first,
       'merchant': d.merchant,
-      'odometer': d.odometer,
       'tax': d.tax,
       'unitPrice': d.unitPrice,
     }.entries) {
@@ -83,13 +81,9 @@ class _ReceiptReviewState extends State<ReceiptReview> {
         s.trim().isEmpty || RegExp(r'^\d+(?:\.\d+)?$').hasMatch(s.trim());
     if ((value('date') != null &&
             date?.toIso8601String().split('T').first != value('date')) ||
-        [
-          'amount',
-          'cost',
-          'odometer',
-          'tax',
-          'unitPrice',
-        ].any((k) => !numeric(fields[k]!.text)) ||
+        ['amount', 'cost', 'tax', 'unitPrice'].any(
+          (k) => !numeric(fields[k]!.text),
+        ) ||
         rows.any(
           (r) =>
               r.first.text.trim().isEmpty ||
@@ -114,8 +108,8 @@ class _ReceiptReviewState extends State<ReceiptReview> {
       cost: value('cost'),
       date: date,
       merchant: value('merchant'),
-      odometer: value('odometer'),
-      odometerUnit: distance,
+      odometer: original.odometer,
+      odometerUnit: original.odometerUnit,
       tax: value('tax'),
       unitPrice: value('unitPrice'),
       expenseCategory: original.expenseCategory,
@@ -136,7 +130,9 @@ class _ReceiptReviewState extends State<ReceiptReview> {
   Widget build(BuildContext context) {
     final s = AppLocalizations.of(context)!;
     final issues = original.issues;
-    final needsCheck = issues.isNotEmpty;
+    final needsCheck = issues.keys.any(
+      (key) => key != 'odometer' && key != 'odometerUnit',
+    );
     final suggest = widget.canRefuel && original.kind == ReceiptKind.refuel;
     final canSubmit = confirmed || !needsCheck;
     Widget field(String key, String label, {bool number = true}) => Padding(
@@ -217,20 +213,6 @@ class _ReceiptReviewState extends State<ReceiptReview> {
           number: false,
         ),
         field('merchant', s.receiptMerchant, number: false),
-        if (original.odometer != null ||
-            original.kind == ReceiptKind.refuel ||
-            original.kind == ReceiptKind.service)
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(child: field('odometer', s.serviceDetailMileage)),
-              const SizedBox(width: 10),
-              SizedBox(
-                width: 105,
-                child: units(['km', 'mi'], distance, (v) => distance = v),
-              ),
-            ],
-          ),
         if (original.tax != null || original.unitPrice != null)
           Padding(
             padding: const EdgeInsets.only(bottom: 12),
